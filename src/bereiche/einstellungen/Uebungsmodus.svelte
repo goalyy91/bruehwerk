@@ -564,10 +564,30 @@
    * Antippen bleibt Form A genau so kurz wie vorher.
    */
   let mitbenennen = $state(false);
+  /**
+   * Direkt benennen (Nachzug 29.11.2026): auf einem Platz in Familienform
+   * (A oder B) darf das Aroma gleich frei benannt werden — Form C, aus allen
+   * 60 Namen wie dort, also ohne etwas über den Durchgang zu verraten. Anlass:
+   * ein schon sitzendes Aroma (Stufe C), das auf einem Familien-Platz gezogen
+   * wird, blieb `ohneAussage` — eine leichtere Form beweist für Stufe C
+   * nichts, ein freier Abruf schon. Für ein Aroma auf Stufe A gilt weiter
+   * „direkt auf B, nie weiter" (domain/uebung.ts::werteAntwortAus).
+   */
+  let direktBenennen = $state(false);
   /** Die Form, die tatsächlich beantwortet wurde — nicht die gezeigte. */
   const antwortForm = $derived<'a' | 'b' | 'c' | undefined>(
-    item?.formStufe === 'a' && mitbenennen && tipAroma !== '' ? 'b' : item?.formStufe,
+    direktBenennen && item?.formStufe !== 'c'
+      ? 'c'
+      : item?.formStufe === 'a' && mitbenennen && tipAroma !== ''
+        ? 'b'
+        : item?.formStufe,
   );
+  function direktBenennenUmschalten(an: boolean) {
+    direktBenennen = an;
+    tipFamilie = '';
+    tipAroma = '';
+    mitbenennen = false;
+  }
   let tipNummer = $state('');
   /** "nur geraten" — ein Treffer zählt dann für die Box wie ein Teilerfolg (domain/uebung.ts::werteAntwortAus). */
   let tipGeraten = $state(false);
@@ -612,6 +632,7 @@
     tipFamilie = '';
     tipAroma = '';
     mitbenennen = false;
+    direktBenennen = false;
     tipNummer = '';
     nummerRueckfrage = undefined;
     tipGeraten = false;
@@ -621,7 +642,9 @@
   }
 
   const tippVollstaendig = $derived(
-    item?.formStufe === 'a'
+    antwortForm === 'c'
+      ? tipAroma !== ''
+      : item?.formStufe === 'a'
       ? tipFamilie !== ''
       : item?.formStufe === 'b'
         ? tipFamilie !== '' && tipAroma !== ''
@@ -774,7 +797,7 @@
     // "teilweise" war die Familie schon richtig (nur das Aroma nicht), bei
     // Stufe C gab es gar keinen Familientipp.
     const korrekteFamilie =
-      auswertung.ergebnis === 'falsch' && item.formStufe !== 'c' && tatsaechlicheOption.kategorieId
+      auswertung.ergebnis === 'falsch' && antwortForm !== 'c' && tatsaechlicheOption.kategorieId
         ? familieVon(tatsaechlicheOption.kategorieId)
         : undefined;
 
@@ -1448,6 +1471,12 @@
      schließt sich in 25 Sekunden, statt nur eine Zahl im Knopf herunterzu-
      zählen. Die eine erlaubte Uhr der App (CLAUDE.md, "Kein Timer") — sie
      soll das Warten zur Atempause machen, nicht zum Countdown. -->
+{#snippet direktKnopf()}
+  <div class="knopfreihe">
+    <Knopf stufe="still" onKlick={() => direktBenennenUmschalten(true)}>ich weiß es — direkt benennen</Knopf>
+  </div>
+{/snippet}
+
 {#snippet nummernraster(gewaehlt: string, onWahl: (id: string) => void)}
   <div class="nummernraster" role="group" aria-label="Fläschchennummer">
     {#each alleNachNummer as a (a.id)}
@@ -1611,11 +1640,18 @@
     <div class="frage-block">
       {#if itemPhase === 'raten'}
         <p class="frage-satz">Zieh eins, ohne hinzusehen. Riech in Ruhe, ruhig zweimal.</p>
-        {#if item.formStufe === 'a'}
+        {#if direktBenennen && item.formStufe !== 'c'}
+          <p class="frage-titel">Was riechst du?</p>
+          <AuswahlListe optionen={namenOptionen} wert={tipAroma} onWahl={(w) => (tipAroma = w)} platzhalter="dein Tipp …" suchbar />
+          <div class="knopfreihe">
+            <Knopf stufe="still" onKlick={() => direktBenennenUmschalten(false)}>doch über die Familie</Knopf>
+          </div>
+        {:else if item.formStufe === 'a'}
           <p class="frage-titel">Welche Familie riechst du?</p>
           {#key item}
             <AuswahlListe optionen={familien} wert={tipFamilie} onWahl={familieGewaehlt} platzhalter="Familie wählen …" />
           {/key}
+          {#if !tipFamilie}{@render direktKnopf()}{/if}
           {#if tipFamilie && !mitbenennen}
             <div class="knopfreihe">
               <Knopf stufe="still" onKlick={() => (mitbenennen = true)}>auch das Aroma benennen</Knopf>
@@ -1640,6 +1676,7 @@
           {#key item}
             <AuswahlListe optionen={familien} wert={tipFamilie} onWahl={familieGewaehlt} platzhalter="Familie wählen …" />
           {/key}
+          {#if !tipFamilie}{@render direktKnopf()}{/if}
           {#if tipFamilie}
             <p class="frage-titel zweite-frage">Und welches Aroma aus „{familieVon(tipFamilie)}“?</p>
             {#key tipFamilie}
@@ -1671,6 +1708,12 @@
       {#if itemPhase === 'nummer'}
         <p class="frage-satz abschnitt">Augen auf. Welche Nummer trägt das Fläschchen?</p>
         {@render nummernraster(tipNummer, nummerGewaehlt)}
+        <!-- Bestätigung klebt am unteren Rand (Rückmeldung 29.11.2026): nach
+             dem Antippen einer Nummer weiter unten im Raster musste zum
+             „auflösen" gescrollt werden. Kein Dialog darüber — „bewusst kein
+             Bottom Sheet" (docs/ux-regeln.md, Regel 4); die Leiste bleibt im
+             Seitenfluss und hängt sich nur an den Rand des Bildausschnitts. -->
+        <div class="bestaetigung">
         {#if nummerRueckfrage}
           {@const nr = alleAromen.find((a) => a.id === tipNummer)}
           <p class="hinweis auftrag">
@@ -1689,9 +1732,12 @@
           </div>
         {:else}
           <div class="knopfreihe">
-            <Knopf stufe="primaer" onKlick={() => nachNummer()} deaktiviert={!tipNummer}>auflösen</Knopf>
+            <Knopf stufe="primaer" onKlick={() => nachNummer()} deaktiviert={!tipNummer}>
+              {tipNummer ? `Nr. ${alleAromen.find((a) => a.id === tipNummer)?.nummer} · auflösen` : 'auflösen'}
+            </Knopf>
           </div>
         {/if}
+        </div>
       {/if}
 
       {#if itemPhase === 'beschreiben'}
@@ -1794,6 +1840,7 @@
       {:else if kontrastSchritt === 'nummer'}
         <p class="frage-satz">Augen auf. Welche Nummer trägt Probe 1?</p>
         {@render nummernraster(kontrastErsteNummer, kontrastNummerGewaehlt)}
+        <div class="bestaetigung">
         {#if kontrastRueckfrage}
           <p class="hinweis auftrag">
             Nr. {alleAromen.find((a) => a.id === kontrastErsteNummer)?.nummer} ist keins der beiden angekündigten Fläschchen. Stimmt die Nummer?
@@ -1804,9 +1851,12 @@
           </div>
         {:else}
           <div class="knopfreihe">
-            <Knopf stufe="primaer" onKlick={() => kontrastAufloesen()} deaktiviert={!kontrastErsteNummer}>auflösen</Knopf>
+            <Knopf stufe="primaer" onKlick={() => kontrastAufloesen()} deaktiviert={!kontrastErsteNummer}>
+              {kontrastErsteNummer ? `Nr. ${alleAromen.find((a) => a.id === kontrastErsteNummer)?.nummer} · auflösen` : 'auflösen'}
+            </Knopf>
           </div>
         {/if}
+        </div>
       {:else if kontrastSchritt === 'aufgeloest'}
         {#if kontrastUnerwartet}
           <p class="hinweis">Diese Nummer gehörte zu keinem der beiden angekündigten Fläschchen — dieses Paar bleibt unbewertet.</p>
@@ -2170,6 +2220,21 @@
   .rasterdeckel.gewaehlt {
     background: var(--fuellung);
     color: var(--auf-fuellung);
+  }
+  /* Klebt am unteren Rand von .inhalt (Rahmen.svelte), solange das Raster
+     darüber hinausreicht — der Knopf ist nach jedem Tipp im Daumenbereich. */
+  .bestaetigung {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    /* Volle Kartenbreite, damit das Raster nicht seitlich darunter
+       hervorschaut; Blattfläche wie die Karte, sonst stünde ein Fremdkörper. */
+    margin: 0 calc(-1 * var(--r4));
+    padding: var(--r2) var(--r4) var(--r3);
+    background: var(--blatt);
+  }
+  .bestaetigung .knopfreihe {
+    margin-top: 0;
   }
   .protokoll {
     font-family: var(--schrift-sans);
