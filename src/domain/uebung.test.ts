@@ -873,3 +873,19 @@ describe('pruefeNummer — Rückfrage vor der Wertung (Nachzug 15.11.2026)', () 
     expect(pruefeNummer('a', ['a', 'b'])).toBe('passt');
   });
 });
+
+describe('werteAntwortAus — direkt benennen auf einem Familien-Platz (Nachzug 29.11.2026)', () => {
+  const SITZT = { tatsaechlicheAromaId: 'mandel', tatsaechlicheFamilieId: 'nussig-kakao', tatsaechlicherStand: STAND({ box: 3, faellig: JETZT - TAG, stufe: 'c' }) };
+
+  it('ein sitzendes Aroma (Stufe C), nur mit Familie beantwortet: ohne Aussage, Box bleibt', () => {
+    const a = werteAntwortAus({ ...SITZT, formStufe: 'a', tipFamilieId: 'nussig-kakao' }, JETZT);
+    expect(a.wertung).toBe('ohneAussage');
+    expect(a.box).toBe(3);
+  });
+
+  it('dasselbe Aroma direkt benannt (Form C): zählt, Box eine hoch', () => {
+    const a = werteAntwortAus({ ...SITZT, formStufe: 'c', tipAromaId: 'mandel', tipAromaFamilieId: 'nussig-kakao' }, JETZT);
+    expect(a.wertung).toBe('richtig');
+    expect(a.box).toBe(4);
+  });
+});

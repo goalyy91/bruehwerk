@@ -67,7 +67,9 @@ export const Uebungsantwort = z.object({
    * true, wenn das Aroma freiwillig mitbenannt wurde, obwohl der Platz nur
    * die Familie fragte (Nachzug 14.11.2026). `form` ist dann
    * "aromaInFamilie", weil genau das beantwortet wurde — dieses Feld hält
-   * nur fest, dass es nicht verlangt war. Fehlt bei allen anderen Antworten.
+   * nur fest, dass es nicht verlangt war. Ebenso bei „direkt benennen"
+   * (Nachzug 29.11.2026): ein Familien-Platz, frei beantwortet — `form` ist
+   * dann "freierAbruf". Fehlt bei allen anderen Antworten.
    */
   freiwillig: z.boolean().optional(),
   /** Beim ersten Kontakt blind gewählte Beschreibungswörter (daten/aroma-merkhilfen.ts::BESCHREIBUNGSWOERTER) — ohne Wertung. */
