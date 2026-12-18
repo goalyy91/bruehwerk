@@ -43,7 +43,7 @@
   import GussplanEditor from './GussplanEditor.svelte';
   import ZielwertKacheln from './ZielwertKacheln.svelte';
   import Auswahl from '../../muster/Auswahl.svelte';
-  import { mahlText, wirksameGeraete } from '../../domain/rezept';
+  import { mahlText, startwerteAusZubereitung, wirksameGeraete } from '../../domain/rezept';
   import { istStartwert } from '../rezepte';
   import type { Profil } from '../../daten/schema';
 
@@ -85,11 +85,32 @@
   async function geraetWaehlen(art: 'muehleId' | 'bruehgeraetId', id: string) {
     if (!profil || !setup) return;
     speicherFehler = undefined;
+    const neu: Profil = { ...$state.snapshot(profil), [art]: id === setup[art] ? undefined : id };
+    // Andere Muehle, anderes Mahlwerk: der bisherige Mahlgrad ist dort keine
+    // Zahl mit Bedeutung (7,20 an der Sculptor waeren 7 Klicks am K6). Das
+    // Ziel startet neu — vom zuletzt genutzten Rezept derselben Art an
+    // dieser Muehle, sonst aus der Skala. Nie 0 (F-12).
+    if (art === 'muehleId' && id !== muehle?.id) {
+      neu.ziel = { ...neu.ziel, mg: mahlgradFuerMuehle(id, neu) };
+    }
     try {
-      await schreiben('profil', { ...$state.snapshot(profil), [art]: id === setup[art] ? undefined : id });
+      await schreiben('profil', neu);
     } catch (fehler) {
       speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
     }
+  }
+
+  function mahlgradFuerMuehle(muehleId: string, rezept: Profil): number {
+    const typ = bestand.bruehgeraetVonProfil(rezept)?.typ;
+    const zuletzt = (p: Profil) => Math.max(0, ...bestand.shots.filter((s) => s.profilId === p.id).map((s) => s.ts));
+    const vorbild = bestand.profile
+      .filter((p) => p.id !== rezept.id && bestand.muehleVonProfil(p)?.id === muehleId && bestand.bruehgeraetVonProfil(p)?.typ === typ)
+      .sort((a, b) => zuletzt(b) - zuletzt(a))[0];
+    const skala = bestand.muehlen.find((m) => m.id === muehleId)?.skala;
+    const zubereitung = bestand.setups.find(
+      (z) => z.muehleId === muehleId && bestand.bruehgeraete.find((g) => g.id === z.bruehgeraetId)?.typ === typ,
+    );
+    return vorbild?.ziel.mg ?? startwerteAusZubereitung({ typ, skala, startwerte: zubereitung?.startwerte }).mg;
   }
 
   function geraeteOptionen(liste: readonly { id: string; name: string }[], standardId: string | undefined) {

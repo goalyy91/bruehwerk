@@ -106,21 +106,36 @@
       <div class="block">
         <h2>Werte</h2>
         <div class="stepper-liste">
-          <Stepper label="Output" wert={entwurf.output} schritt={0.1} stellen={1} min={0} einheit="g" onAendern={(w) => (entwurf!.output = w)} />
+          <div class="wert-zeile">
+            <span class="wert-label" aria-hidden="true">Output</span>
+            <Stepper label="Output" wert={entwurf.output} schritt={0.1} stellen={1} min={0} einheit="g" onAendern={(w) => (entwurf!.output = w)} />
+          </div>
           {#if entwurf.pre !== undefined || bruehgeraet?.typ === 'espresso'}
-            <Stepper label="Preinfusion" wert={entwurf.pre ?? null} schritt={1} stellen={0} min={0} einheit="s" onAendern={(w) => (entwurf!.pre = w)} />
+            <div class="wert-zeile">
+              <span class="wert-label" aria-hidden="true">Preinfusion</span>
+              <Stepper label="Preinfusion" wert={entwurf.pre ?? null} schritt={1} stellen={0} min={0} einheit="s" onAendern={(w) => (entwurf!.pre = w)} />
+            </div>
           {/if}
-          <Stepper label={zeitLabel} wert={entwurf.zeit} schritt={1} stellen={0} min={0} einheit="s" onAendern={(w) => (entwurf!.zeit = w)} />
-          <Stepper label="Input" wert={entwurf.input} schritt={0.1} stellen={1} min={0.1} einheit="g" onAendern={(w) => (entwurf!.input = w)} />
-          <Stepper
-            label={mahlLabel(muehle?.skala.typ)}
-            wert={entwurf.mg}
-            schritt={muehle?.skala.schritt ?? 1}
-            stellen={mahlStellen(muehle?.skala)}
-            min={muehle?.skala.min}
-            max={muehle?.skala.max}
-            onAendern={(w) => (entwurf!.mg = w)}
-          />
+          <div class="wert-zeile">
+            <span class="wert-label" aria-hidden="true">{zeitLabel}</span>
+            <Stepper label={zeitLabel} wert={entwurf.zeit} schritt={1} stellen={0} min={0} einheit="s" onAendern={(w) => (entwurf!.zeit = w)} />
+          </div>
+          <div class="wert-zeile">
+            <span class="wert-label" aria-hidden="true">Input</span>
+            <Stepper label="Input" wert={entwurf.input} schritt={0.1} stellen={1} min={0.1} einheit="g" onAendern={(w) => (entwurf!.input = w)} />
+          </div>
+          <div class="wert-zeile">
+            <span class="wert-label" aria-hidden="true">{mahlLabel(muehle?.skala.typ)}</span>
+            <Stepper
+              label={mahlLabel(muehle?.skala.typ)}
+              wert={entwurf.mg}
+              schritt={muehle?.skala.schritt ?? 1}
+              stellen={mahlStellen(muehle?.skala)}
+              min={muehle?.skala.min}
+              max={muehle?.skala.max}
+              onAendern={(w) => (entwurf!.mg = w)}
+            />
+          </div>
         </div>
         {#if spur}<p class="spur">{spur}</p>{/if}
       </div>
@@ -166,6 +181,17 @@
     display: flex;
     flex-direction: column;
     gap: var(--r3);
+  }
+  .wert-zeile {
+    display: grid;
+    grid-template-columns: 7.5em 1fr;
+    align-items: center;
+    gap: var(--r3);
+  }
+  .wert-label {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-text);
+    color: var(--satz);
   }
   .spur {
     font-family: var(--schrift-sans);

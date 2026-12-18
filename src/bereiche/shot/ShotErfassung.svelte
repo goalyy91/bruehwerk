@@ -462,7 +462,6 @@
         symbol="mahlgrad"
         label={mahlLabel(muehle?.skala.typ)}
         wert={mg}
-        einheit={muehle?.skala.typ === 'klicks' ? 'Klicks' : undefined}
         onAendern={(w) => (mg = w)}
       />
       {#if muehle?.rpmEinstellbar}

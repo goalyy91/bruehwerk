@@ -187,7 +187,7 @@
     <h2>Parameter</h2>
     <div class="parameter-raster">
       <Parameterkachel symbol="input" label="Input" wert={shot.ist.input} einheit="g" />
-      <Parameterkachel symbol="mahlgrad" label={mahlLabel(muehle?.skala.typ)} wert={shot.ist.mg} einheit={muehle?.skala.typ === 'klicks' ? 'Klicks' : undefined} />
+      <Parameterkachel symbol="mahlgrad" label={mahlLabel(muehle?.skala.typ)} wert={shot.ist.mg} />
       {#if shot.ist.rpm !== undefined}
         <Parameterkachel symbol="drehzahl" label="Drehzahl" wert={shot.ist.rpm} einheit="rpm" />
       {/if}

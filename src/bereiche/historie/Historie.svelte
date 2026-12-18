@@ -7,7 +7,7 @@
 
   import { bestand } from '../bestand.svelte';
   import { zaehlform } from '../../domain/bestand';
-  import { mahlText, zeitText } from '../../domain/rezept';
+  import { BRUEHTYP_LABEL, mahlText, zeitText } from '../../domain/rezept';
   import { mitEinheit } from '../../domain/zahl';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
@@ -49,8 +49,14 @@
       ];
       if (namen.length > 0) return namen.join(' + ');
     }
+    // Sonst: die Variante beim Namen, das Hauptrezept bei seiner Art
+    // („Espresso“, „Pour Over“) — der volle Zubereitungsname mit Geraeten
+    // waere hier zu lang und steht im Shot-Sheet.
     const profil = bestand.profile.find((p) => p.id === shot.profilId);
-    return profil ? bestand.rezeptName(profil) : 'Shot';
+    if (!profil) return 'Shot';
+    if (profil.name) return profil.name;
+    const typ = bestand.bruehgeraetVonProfil(profil)?.typ;
+    return typ ? BRUEHTYP_LABEL[typ] : bestand.rezeptName(profil);
   }
 
   function werte(shot: Shot): string {
