@@ -441,6 +441,16 @@
     fastwaySpringen(getraenkId, kaffeeId);
   }
 
+  /**
+   * E1b: das Kachel-Label bricht, wenn überhaupt, vor dem Zeitraum um
+   * („Häufigste Zubereitung / · 30 Tage“), nie mitten darin. Geschützte
+   * Leerzeichen halten „· 30 Tage“ zusammen; passt alles in eine Zeile,
+   * bleibt es eine.
+   */
+  function etikettZeilen(label: string): string {
+    return label.replace(/ · (.+)$/, (_, zeitraum: string) => ` ·\u00a0${zeitraum.replace(/ /g, '\u00a0')}`);
+  }
+
   function fastwaySpringen(getraenkId: string, kaffeeId: string): void {
     const getraenk = bestand.getraenke.find((g) => g.id === getraenkId);
     if (!getraenk) return;
@@ -602,7 +612,7 @@
   <div class="kennzahl-raster" class:einzeln={kennzahlenAuswahl.length === 1}>
     {#each kennzahlenAuswahl as fakt, i (i)}
       <div class="kennzahl-kachel">
-        <span class="kennzahl-label">{fakt.label}</span>
+        <span class="kennzahl-label">{etikettZeilen(fakt.label)}</span>
         <span class="zahl kennzahl-zahl">{fakt.wert}</span>
       </div>
     {/each}
@@ -691,7 +701,11 @@
      Zeilen, damit er als ein Block liest; `text-wrap: balance`, damit zwei
      Zeilen etwa gleich lang brechen statt als lange Zeile plus Rest. Die
      Schriftgröße bleibt unverändert. */
+  /* E1b (Julian, 18.12.2026): der Satz ist Inhalt und trägt wieder Serif,
+     in der Größe von vor E1 (26 px). In Sans las er sich wie eine
+     Systemmeldung. */
   .begruessung {
+    font-family: var(--schrift-serif);
     font-size: var(--fs-titel);
     font-weight: var(--gw-titel);
     letter-spacing: -0.02em;
@@ -745,12 +759,13 @@
     flex: 1.7;
     background: var(--blatt);
   }
+  /* E1b: Objektname in einer Karte — Serif 18 px, 500, in beiden Kacheln
+     gleich. Den Vorrang trägt die Fläche (Blatt, breiter), nicht die Schrift. */
   .kachel-name {
-    font-size: var(--fs-bedienwort);
+    font-size: var(--fs-name);
+    font-weight: var(--gw-name);
+    line-height: 1.25;
     color: var(--tinte);
-  }
-  .kachel.primaer .kachel-name {
-    font-size: var(--fs-objekt);
   }
   .kachel-meta {
     font-family: var(--schrift-sans);
@@ -814,7 +829,9 @@
     min-width: 0;
   }
   .bestandkarte-name {
-    font-size: var(--fs-text);
+    font-size: var(--fs-name);
+    font-weight: var(--gw-name);
+    line-height: 1.25;
     color: var(--tinte);
     display: block;
   }
@@ -887,16 +904,16 @@
      Zeilen, seit die Quittungszeile (K4) aufgehoben ist. */
   .kennzahl-label {
     font-family: var(--schrift-sans);
-    font-size: var(--fs-kachel-label);
-    letter-spacing: var(--label-spacing-kachel);
-    text-transform: uppercase;
+    font-size: var(--fs-gruppenkopf);
     color: var(--gedaempft);
     line-height: 1.35;
+    text-wrap: balance;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    font-weight: var(--gw-stark);
   }
   /* Rückmeldung 2026-09-08: „finde die KPIs noch arg plakativ". 26 px war
      größer als jede andere Zahl der App (--fs-wert ist 19). Die zwei Kacheln

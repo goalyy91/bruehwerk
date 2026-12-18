@@ -102,10 +102,12 @@
     /* Platz für das Auge in der Ecke, damit der Name nicht darunter liegt. */
     padding-right: calc(var(--tap) + var(--r1));
   }
+  /* E1b (Julian, 18.12.2026): Objektname in einer Karte — Serif 18 px, 500.
+     20 px in 600 machte aus jedem Kaffee eine Überschrift. */
   .name {
     font-family: var(--schrift-serif);
-    font-size: var(--fs-abschnitt);
-    font-weight: var(--gw-titel);
+    font-size: var(--fs-name);
+    font-weight: var(--gw-name);
     line-height: 1.25;
     color: var(--tinte);
   }

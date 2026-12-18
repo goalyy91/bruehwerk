@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Regel } from './bildsprache/regel';
+import { INHALT_IN_SERIF, traegtSerif } from './bildsprache/schrift';
 
 /**
  * Die Bildsprache als Test, nicht als Absichtserklaerung.
@@ -116,5 +117,11 @@ describe('Bildsprache — kein Bildschirm baut nach, was es zentral gibt', () =>
     const vorhanden = new Set(bildschirme.map(kurzname));
     const geister = ALTLASTEN.filter((d) => !vorhanden.has(d));
     expect(geister, `Eintraege ohne Datei: ${geister.join(', ')}`).toEqual([]);
+  });
+});
+
+describe('Bildsprache — Inhalt behält Serif (Nachzug E1b)', () => {
+  it.each(INHALT_IN_SERIF)('$was ($datei $selektor) trägt Serif', ({ datei, selektor }) => {
+    expect(traegtSerif(readFileSync(join(SRC, datei), 'utf8'), selektor)).toBe(true);
   });
 });

@@ -67,8 +67,7 @@
     margin: 0 0 var(--r4);
   }
   .zaehlung {
-    font-size: var(--fs-label);
-    letter-spacing: var(--label-spacing);
+    font-size: var(--fs-neben);
     color: var(--gedaempft);
     margin: 0;
   }

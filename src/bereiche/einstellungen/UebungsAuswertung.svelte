@@ -537,10 +537,9 @@
   .kurven-titel {
     margin: 0 0 var(--r2);
     font-family: var(--schrift-sans);
-    font-size: var(--fs-kachel-label);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: var(--fs-gruppenkopf);
     color: var(--gedaempft);
+    font-weight: var(--gw-stark);
   }
   .kurve {
     padding: var(--r3) var(--r2);
@@ -574,6 +573,8 @@
     color: var(--tinte);
   }
   .satz {
+    /* E1b: ein Satz zum Lesen ist Inhalt — Serif. */
+    font-family: var(--schrift-serif);
     margin: 0 0 var(--r3);
     font-size: var(--fs-bedienwort);
     line-height: 1.5;

@@ -777,10 +777,9 @@
   }
   .kennzahl-label {
     font-family: var(--schrift-sans);
-    font-size: var(--fs-kachel-label);
-    letter-spacing: var(--label-spacing-kachel);
-    text-transform: uppercase;
+    font-size: var(--fs-gruppenkopf);
     color: var(--gedaempft);
+    font-weight: var(--gw-stark);
   }
 
   /* Zug E: eine Wertzeile, wie sie die Mühle und die Geräte längst zeigen —
@@ -862,9 +861,8 @@
   .blick-eintrag .label {
     font-family: var(--schrift-sans);
     font-size: var(--fs-gruppenkopf);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
     color: var(--gedaempft);
+    font-weight: var(--gw-stark);
   }
   .blick-trenner {
     align-self: stretch;
@@ -996,10 +994,9 @@
   .icon-auswahl-label {
     font-family: var(--schrift-sans);
     font-size: var(--fs-gruppenkopf);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
     color: var(--gedaempft);
     margin: 0;
+    font-weight: var(--gw-stark);
   }
   .icon-auswahl {
     display: flex;
@@ -1047,10 +1044,9 @@
   }
   .chargen-label {
     font-family: var(--schrift-sans);
-    font-size: var(--fs-kachel-label);
-    letter-spacing: var(--label-spacing-kachel);
-    text-transform: uppercase;
+    font-size: var(--fs-gruppenkopf);
     color: var(--gedaempft);
+    font-weight: var(--gw-stark);
   }
   .chargen-meta {
     font-family: var(--schrift-sans);

@@ -121,9 +121,8 @@
   .geeignet-label {
     font-family: var(--schrift-sans);
     font-size: var(--fs-gruppenkopf);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
     color: var(--gedaempft);
+    font-weight: var(--gw-stark);
   }
   .geeignet-liste {
     display: flex;

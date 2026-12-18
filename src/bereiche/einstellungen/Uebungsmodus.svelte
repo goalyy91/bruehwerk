@@ -2302,10 +2302,9 @@
     gap: 6px;
     margin: 0 0 2px;
     font-family: var(--schrift-sans);
-    font-size: var(--fs-kachel-label);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: var(--fs-gruppenkopf);
     color: var(--gedaempft);
+    font-weight: var(--gw-stark);
   }
   .familie-punkt {
     width: var(--zeichen);
@@ -2388,7 +2387,8 @@
     margin: 0 0 4px;
   }
   .ende-meilenstein {
-    font-family: var(--schrift-sans);
+    /* E1b: ein Satz zum Lesen ist Inhalt — Serif. */
+    font-family: var(--schrift-serif);
     font-size: var(--fs-satz);
     color: var(--gedaempft);
     margin: 0 0 var(--r3);
@@ -2396,6 +2396,8 @@
   /* Rückblick am Ende — Sätze, keine Kennzahlen; derselbe ruhige Ton wie
      die Einordnung auf der Übersicht. */
   .rueckblick {
+    /* E1b: ein Satz zum Lesen ist Inhalt — Serif. */
+    font-family: var(--schrift-serif);
     list-style: none;
     margin: 0 0 var(--r4);
     padding: 0;

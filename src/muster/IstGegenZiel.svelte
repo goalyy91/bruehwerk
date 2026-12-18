@@ -168,10 +168,8 @@
   .gruppenkopf {
     grid-column: 1 / -1;
     font-family: var(--schrift-sans);
-    font-size: var(--fs-klein);
+    font-size: var(--fs-gruppenkopf);
     font-weight: var(--gw-stark);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
     color: var(--gedaempft);
   }
   .zeile {
