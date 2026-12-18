@@ -38,7 +38,12 @@
 
   // UX-Korrekturrunde (Regel 12): Kopfzeile setzt jeder Bildschirm selbst
   // statt Rahmen.svelte sie von aussen aufsetzt (siehe Musterblatt.svelte).
-  let { profilId, onZurueck, onFertig }: { profilId: string; onZurueck: () => void; onFertig: () => void } = $props();
+  let {
+    profilId,
+    onZurueck,
+    onFertig,
+    onChargeAnlegen,
+  }: { profilId: string; onZurueck: () => void; onFertig: () => void; onChargeAnlegen: () => void } = $props();
 
   const profil = $derived(bestand.profile.find((p) => p.id === profilId));
   const kaffee = $derived(profil ? bestand.kaffees.find((k) => k.id === profil.kaffeeId) : undefined);
@@ -114,7 +119,7 @@
     kt = profil.ziel.kt;
   });
 
-  type Phase = 'eingabe' | 'schreibfehler' | 'diagnose' | 'alltagskorrektur' | 'fertig';
+  type Phase = 'eingabe' | 'schreibfehler' | 'keineCharge' | 'diagnose' | 'alltagskorrektur' | 'fertig';
   let phase = $state<Phase>('eingabe');
   let schreibFehlerText = $state('');
   let entwurf = $state<Shot | undefined>(undefined);
@@ -245,8 +250,9 @@
   async function urteilGewaehlt(stufe: 'daneben' | 'okay' | 'sehr gut') {
     if (!profil || !kaffee) return;
     if (!kaffee.aktuelleChargeId) {
-      schreibFehlerText = 'keine aktuelle Charge am Kaffee hinterlegt';
-      phase = 'schreibfehler';
+      // Audit F-11: vorher "Nicht gespeichert · nochmal speichern" — eine
+      // Schleife, die nie gelingen konnte. Jetzt der direkte Weg.
+      phase = 'keineCharge';
       return;
     }
 
@@ -339,6 +345,13 @@
   <p class="hinweis">{schreibFehlerText}</p>
   <div class="knopfreihe">
     <Knopf stufe="primaer" onKlick={nochmalSpeichern}>nochmal speichern</Knopf>
+    <Knopf stufe="still" onKlick={shotVerwerfen}>Shot verwerfen</Knopf>
+  </div>
+{:else if phase === 'keineCharge'}
+  <p class="fehler-titel">Nicht gespeichert</p>
+  <p class="hinweis">Zu {kaffee.name} gibt es noch keine Charge — jeder Shot zählt auf eine Packung. Lege sie an, dann geht es hier weiter.</p>
+  <div class="knopfreihe">
+    <Knopf stufe="primaer" onKlick={onChargeAnlegen}>Charge anlegen</Knopf>
     <Knopf stufe="still" onKlick={shotVerwerfen}>Shot verwerfen</Knopf>
   </div>
 {:else if phase === 'diagnose'}

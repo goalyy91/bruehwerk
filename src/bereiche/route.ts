@@ -25,7 +25,11 @@ export type Route =
   | { name: 'getraenkNeu'; vorlageId: string }
   | { name: 'kaffees' }
   | { name: 'kaffeeNeu' }
-  | { name: 'kaffee'; kaffeeId: string }
+  /**
+   * `neueCharge`: Kaffeeblatt mit offenem Charge-Formular — der direkte Weg
+   * aus der Shot-Erfassung, wenn der Kaffee noch keine Charge hat (Audit F-11).
+   */
+  | { name: 'kaffee'; kaffeeId: string; neueCharge?: true }
   | { name: 'kaffeeBearbeiten'; kaffeeId: string }
   | { name: 'profil'; kaffeeId: string; profilId: string }
   | { name: 'profilBearbeiten'; kaffeeId: string; profilId: string }
@@ -83,7 +87,7 @@ export function zuPfad(route: Route): string {
     case 'kaffeeNeu':
       return '/kaffees/neu';
     case 'kaffee':
-      return `/kaffees/${route.kaffeeId}`;
+      return route.neueCharge ? `/kaffees/${route.kaffeeId}/charge` : `/kaffees/${route.kaffeeId}`;
     case 'kaffeeBearbeiten':
       return `/kaffees/${route.kaffeeId}/bearbeiten`;
     case 'profil':
@@ -168,6 +172,7 @@ export function ausPfad(pfad: string): Route {
     // belegt, auch wenn TypeScript das bei Array-Zugriff nicht selbst sieht.
     if (t.length === 2) return { name: 'kaffee', kaffeeId: t[1]! };
     if (t.length === 3 && t[2] === 'bearbeiten') return { name: 'kaffeeBearbeiten', kaffeeId: t[1]! };
+    if (t.length === 3 && t[2] === 'charge') return { name: 'kaffee', kaffeeId: t[1]!, neueCharge: true };
     if (t.length === 4 && t[2] === 'profil') return { name: 'profil', kaffeeId: t[1]!, profilId: t[3]! };
     if (t.length === 5 && t[2] === 'profil' && t[4] === 'bearbeiten') {
       return { name: 'profilBearbeiten', kaffeeId: t[1]!, profilId: t[3]! };

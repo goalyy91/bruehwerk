@@ -16,6 +16,7 @@ const ALLE_ROUTEN: Route[] = [
   { name: 'kaffees' },
   { name: 'kaffeeNeu' },
   { name: 'kaffee', kaffeeId: 'k1' },
+  { name: 'kaffee', kaffeeId: 'k1', neueCharge: true },
   { name: 'kaffeeBearbeiten', kaffeeId: 'k1' },
   { name: 'profil', kaffeeId: 'k1', profilId: 'p1' },
   { name: 'profilBearbeiten', kaffeeId: 'k1', profilId: 'p1' },
@@ -202,5 +203,19 @@ describe('route — wurzelVon', () => {
     for (const bereich of ['bar', 'historie', 'aromaschule', 'kaffees', 'einstellungen'] as const) {
       expect(tabVon(wurzelVon(bereich))).toBe(bereich);
     }
+  });
+});
+
+describe('Weg „Charge anlegen“ aus der Shot-Erfassung (Audit F-11)', () => {
+  it('ein Kaffeeblatt mit offenem Charge-Formular hat eine eigene Adresse', () => {
+    const route: Route = { name: 'kaffee', kaffeeId: 'k1', neueCharge: true };
+    expect(zuPfad(route)).toBe('/kaffees/k1/charge');
+    expect(ausPfad('/kaffees/k1/charge')).toEqual(route);
+  });
+
+  it('gehört zum Tab Kaffees, zurück führt zur Kaffeeliste wie beim Kaffeeblatt', () => {
+    const route: Route = { name: 'kaffee', kaffeeId: 'k1', neueCharge: true };
+    expect(tabVon(route)).toBe('kaffees');
+    expect(elternVon(route)).toEqual({ name: 'kaffees' });
   });
 });

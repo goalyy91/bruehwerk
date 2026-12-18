@@ -471,7 +471,8 @@
   <!-- K4 aufgehoben (Livebetrieb-Rueckmeldung 2026-09-11): die Quittungszeile
        ("Kaffeename · Urteil") ist raus, der Einstiegs-Hinweis fuer einen
        Nutzer ganz ohne Shots bleibt — das ist Einstieg, keine Quittung. -->
-  <p class="hinweis">Noch kein Shot geloggt. Loggen geht ab einem Kaffee mit Profil — unter „Kaffees".</p>
+  <!-- Audit F-11: die Charge gehört in den Satz — ohne sie scheitert der erste Shot. -->
+  <p class="hinweis">Noch kein Shot geloggt. Loggen geht ab einem Kaffee mit Profil und Charge — unter „Kaffees".</p>
 {/if}
 
 <!-- Zone "Jetzt" — Kacheln + Primäraktion als ein zusammenhängender Block,

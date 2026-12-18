@@ -170,6 +170,7 @@
     {:else if route.name === 'kaffee'}
       <Kaffeeblatt
         kaffeeId={route.kaffeeId}
+        neueCharge={route.neueCharge}
         onZurueck={() => navigation.zurueck()}
         onBearbeiten={() => navigation.gehe({ name: 'kaffeeBearbeiten', kaffeeId: route.kaffeeId })}
         onOeffnenProfil={(profilId) => navigation.gehe({ name: 'profil', kaffeeId: route.kaffeeId, profilId })}
@@ -188,7 +189,12 @@
     {:else if route.name === 'profilBearbeiten'}
       <ProfilBearbeiten profilId={route.profilId} onZurueck={() => navigation.zurueck()} />
     {:else if route.name === 'shot'}
-      <ShotErfassung profilId={route.profilId} onZurueck={() => navigation.zurueck()} onFertig={() => navigation.zurueck()} />
+      <ShotErfassung
+        profilId={route.profilId}
+        onZurueck={() => navigation.zurueck()}
+        onFertig={() => navigation.zurueck()}
+        onChargeAnlegen={() => navigation.gehe({ name: 'kaffee', kaffeeId: route.kaffeeId, neueCharge: true })}
+      />
     {:else if route.name === 'historie'}
       <Historie onOeffnen={(shotId) => navigation.gehe({ name: 'historieShot', shotId })} />
     {:else if route.name === 'historieShot'}
