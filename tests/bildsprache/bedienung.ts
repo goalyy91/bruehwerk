@@ -67,7 +67,9 @@ export const REGELN: readonly Regel[] = [
     /** „Deaktiviert bleibt lesbar“ (Lastenheft E1, Knopf): keine halbe Deckkraft. */
     gilt: 'muster',
     name: 'deaktivierter Zustand über opacity statt lesbarer Farben',
-    pruefen: (s) => /:disabled[^{]*\{[^}]*opacity/.test(s),
+    // Nur halbe Deckkraft zählt; `opacity: 1` setzt die Browser-Dämpfung
+    // gerade zurück (Feld.svelte) und ist das Gegenteil des Verstoßes.
+    pruefen: (s) => /:disabled[^{]*\{[^}]*opacity:\s*(?!1(?:\.0+)?\s*[;}])[\d.]+/.test(s),
   },
   {
     /** Ein Schalter ist ein role="switch" mit aria-checked, kein gedrückter Knopf. */
