@@ -146,6 +146,12 @@
   );
 
   interface MeldungsAnzeige {
+    /**
+     * each-Schlüssel, immer aus IDs (F-02): der Name ist Text, den Menschen
+     * vergeben — zwei Profile „Espresso“ an zwei Kaffees ergaben denselben
+     * Schlüssel, Svelte warf each_key_duplicate, und die Meldungen fehlten.
+     */
+    readonly id: string;
     readonly art: MeldungsArt;
     readonly name: string;
     readonly meta: string;
@@ -173,6 +179,7 @@
     if (wartetSeitAm !== undefined) {
       const tage = Math.floor((jetzt - wartetSeitAm) / (24 * 60 * 60 * 1000));
       kandidaten.push({
+        id: 'sicherungWartet',
         art: 'sicherungWartet',
         name: 'Cloud-Sicherung',
         meta: `lokal gesichert · Sicherung wartet seit ${tage} Tagen`,
@@ -197,6 +204,7 @@
         const fortschritt = wochenfortschritt(zielProWoche, eigeneDurchgaenge.map((d) => d.begonnenAm), jetzt);
         if (fortschritt.hinterher) {
           kandidaten.push({
+            id: 'uebungFaellig',
             art: 'uebungFaellig',
             name: 'Aroma-Training',
             // Dieselbe Formulierung wie die Kennzahl "Durchgänge diese
@@ -217,6 +225,7 @@
         const anzahlFaellig = anzahlUebungFaellig(uebungsZustaende, jetzt);
         if (anzahlFaellig > 0) {
           kandidaten.push({
+            id: 'uebungFaellig',
             art: 'uebungFaellig',
             name: 'Aroma-Training',
             meta: anzahlFaellig === 1 ? '1 Aroma fällig' : `${anzahlFaellig} Aromen fällig`,
@@ -233,6 +242,7 @@
       if (rest === undefined) {
         if (restmengeUnbekannt(charge)) {
           kandidaten.push({
+            id: `restUnbekannt:${k.id}`,
             art: 'restUnbekannt',
             name: k.name,
             meta: 'Restmenge unbekannt — Einwaage nachtragen',
@@ -246,6 +256,7 @@
       const status = brauchtAufmerksamkeit(bezuege, altersTage(charge.roestdatum, jetzt), charge.eingefroren, bestandSchwellen);
       if (!status) continue;
       kandidaten.push({
+        id: `${status}:${k.id}`,
         art: status === 'knapp' ? 'knapp' : 'alt',
         name: k.name,
         meta: `${rest} g${status === 'alt' ? ' · sollte bald raus' : ''}`,
@@ -261,6 +272,7 @@
       const eigeneShots = bestand.shots.filter((s) => s.profilId === profil.id).length;
       if (!dialinOffen(profil, eigeneShots)) continue;
       kandidaten.push({
+        id: `dialinOffen:${profil.id}`,
         art: 'dialinOffen',
         name: profil.name,
         meta: `Dial-in offen · seit ${eigeneShots} Shots`,
@@ -271,6 +283,7 @@
     const beobachtungen = offeneBeobachtungen(bestand.shots, bestand.beobachtungen);
     if (beobachtungen.length > 0) {
       kandidaten.push({
+        id: 'beobachtung',
         art: 'beobachtung',
         name: 'Offene Beobachtungen',
         meta: `${beobachtungen.length} Begriff${beobachtungen.length === 1 ? '' : 'e'} wartet auf eine Entscheidung`,
@@ -545,7 +558,7 @@
     <h2>{meldungen.sichtbar.length > 0 ? 'Meldungen' : 'Im Einsatz'}</h2>
     <div class="bestandliste">
       {#if meldungen.sichtbar.length > 0}
-        {#each meldungen.sichtbar as eintrag (eintrag.art + eintrag.name)}
+        {#each meldungen.sichtbar as eintrag (eintrag.id)}
           <button
             type="button"
             class="bestandkarte"
@@ -595,7 +608,7 @@
      Bauform 1:1 aus Parameterkachel.svelte — Label oben, große Zahl darunter. -->
 {#if kennzahlenAuswahl.length > 0}
   <div class="kennzahl-raster" class:einzeln={kennzahlenAuswahl.length === 1}>
-    {#each kennzahlenAuswahl as fakt (fakt.label)}
+    {#each kennzahlenAuswahl as fakt, i (i)}
       <div class="kennzahl-kachel">
         <span class="kennzahl-label">{fakt.label}</span>
         <span class="zahl kennzahl-zahl">{fakt.wert}</span>

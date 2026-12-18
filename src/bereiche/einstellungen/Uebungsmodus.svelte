@@ -1968,7 +1968,7 @@
       {#if meilenstein}<p class="ende-meilenstein">{meilenstein}</p>{/if}
       {#if rueckblick.length > 0}
         <ul class="rueckblick">
-          {#each rueckblick as satz (satz)}<li>{satz}</li>{/each}
+          {#each rueckblick as satz, i (i)}<li>{satz}</li>{/each}
         </ul>
       {/if}
       <Blattliste>

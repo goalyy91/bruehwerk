@@ -77,7 +77,7 @@
     {bestand.shots.length === 0 ? 'Noch kein Shot geloggt.' : 'Kein Shot passt zur Suche.'}
   </p>
 {:else}
-  {#each tage as tag (tag.label)}
+  {#each tage as tag, i (i)}
     <h2>{tag.label}</h2>
     <Blattliste>
       {#each tag.shots as shot (shot.id)}
