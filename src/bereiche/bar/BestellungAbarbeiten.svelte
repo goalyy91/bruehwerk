@@ -2,9 +2,10 @@
   // Abarbeiten — Paket 06, Etappe F. Eine Flaeche je Durchgang, in
   // derselben Form wie der Alltagspfad (konzept.md:719-723): Ziel im
   // Gruppenkopf, Fuehrungswert gross, Einstellwerte darunter. Kein Urteil
-  // (K57 K58) — der Shot bekommt 'okay' als Platzhalter und wird
-  // nachtraeglich in der Historie korrigiert, genau der Mechanismus, den
-  // Paket 05 dafuer gebaut hat (Shotblatt.svelte).
+  // (K57 K58) — der Shot bekommt das Urteil 'offen' (E3, Audit F-10) und
+  // wird nachtraeglich in der Historie bewertet: dort steht er unter
+  // „Noch offen“. Vorher war es 'okay' als Platzhalter — der sah aus wie
+  // eine Bewertung und zog jede Auswertung Richtung Mitte.
   //
   // Abgehakt wird nur auf Durchgangsebene (K2 K37). "danach" ist eine
   // ruhige Liste, "erledigt" eine Falte — kein eigenes Muster dafuer noetig,
@@ -13,6 +14,8 @@
 
   import { bestand, schreiben, chargeStatusAktualisieren } from '../bestand.svelte';
   import { neueId } from '../../daten/id';
+  import { quittieren } from '../shotAktionen';
+  import { mahlLabel } from '../../domain/rezept';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import Parameterkachel from '../../muster/Parameterkachel.svelte';
@@ -45,8 +48,8 @@
   }
 
   const profil = $derived(aktiv ? bestand.profile.find((p) => p.id === aktiv.profilId) : undefined);
-  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVon(profil.setupId) : undefined);
-  const muehle = $derived(profil ? bestand.muehleVon(profil.setupId) : undefined);
+  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVonProfil(profil) : undefined);
+  const muehle = $derived(profil ? bestand.muehleVonProfil(profil) : undefined);
   // Backlog 2026-09-14: fehlte beim Abarbeiten komplett — K34 "Gussplan im
   // Zubereitungsweg ansehbar". Dieselbe Ableitung wie ShotErfassung.svelte.
   const gussplan = $derived(bestand.gusslpaene.find((g) => g.id === profil?.gussplanId));
@@ -86,20 +89,22 @@
       chargeId: aktiv.chargeId,
       profilId: aktiv.profilId,
       setupId: profil.setupId,
+      muehleId: muehle?.id,
       ist: { input, mg, rpm, kt, output, pre, zeit },
       istHerkunft: {},
       portionen,
-      // K57/K58 — kein Urteil in der Bestellung. 'okay' ist ein Platzhalter,
-      // keine Behauptung; die Historie (Paket 05) ist der Ort, an dem er
-      // nachtraeglich korrigiert wird.
-      urteil: 'okay',
+      // K57/K58 — kein Urteil in der Bestellung: 'offen' bis zur Historie (F-10).
+      urteil: 'offen',
       befunde: [],
     };
     try {
       await schreiben('shot', shot);
       // FIFO-Chargenrotation (Rückmeldung 2026-09-04) — siehe ShotErfassung.svelte.
       await chargeStatusAktualisieren(aktiv.kaffeeId, profil.ziel.input);
-      await schreiben('durchgang', { ...aktiv, shotId: shot.id, erledigt: true });
+      const durchgang = { ...aktiv };
+      await schreiben('durchgang', { ...durchgang, shotId: shot.id, erledigt: true });
+      // F-16: Quittung. Rueckgaengig nimmt den Shot und das Abhaken zurueck.
+      quittieren(shot, () => void schreiben('durchgang', durchgang).catch(() => undefined));
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
     }
@@ -169,7 +174,7 @@
          in der Meta-Zeile und war zwischen zwei Tassen leicht zu uebersehen.
          Bei einem Doppelbezug nennt getraenkNamen() beide, mit "+" verbunden. -->
     <h1>{getraenkNamen(aktiv.positionIds)}</h1>
-    <p class="meta">{kaffeeName(aktiv.kaffeeId)} · {profil.name}</p>
+    <p class="meta">{kaffeeName(aktiv.kaffeeId)} · {bestand.rezeptName(profil)}</p>
 
     {#if bruehgeraet?.typ === 'pourover' && gussplan}
       <!-- K34: Gussplan ist im Zubereitungsweg ansehbar, nur lesend — vor
@@ -185,9 +190,8 @@
         <Parameterkachel symbol="input" label="Input" wert={input} einheit="g" onAendern={(w) => (input = w)} />
         <Parameterkachel
           symbol="mahlgrad"
-          label="Mahlgrad"
+          label={mahlLabel(muehle?.skala.typ)}
           wert={mg}
-          einheit={muehle?.skala.typ === 'klicks' ? 'Klicks' : undefined}
           onAendern={(w) => (mg = w)}
         />
         {#if muehle?.rpmEinstellbar}

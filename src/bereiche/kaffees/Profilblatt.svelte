@@ -30,7 +30,6 @@
   import { findeTotzonen } from '../../domain/totzone';
   import { achsMarken, haeufigsteAromen, verschwundeneAuffaelligkeiten, findeRegimewechsel } from '../../domain/auswertung';
   import { kanonischesAromaLabel } from '../../daten/aromen';
-  import AuswahlListe from '../../muster/AuswahlListe.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import BearbeitenKnopf from '../../muster/BearbeitenKnopf.svelte';
   import ChatKnopf from '../../muster/ChatKnopf.svelte';
@@ -38,11 +37,14 @@
   import Blattliste from '../../muster/Blattliste.svelte';
   import Blattzeile from '../../muster/Blattzeile.svelte';
   import Werteliste, { type WertelisteZeile } from '../../muster/Werteliste.svelte';
-  import Parameterkachel from '../../muster/Parameterkachel.svelte';
   import Knopf from '../../muster/Knopf.svelte';
   import Verlaufskurve from '../../muster/Verlaufskurve.svelte';
   import Rangliste from '../../muster/Rangliste.svelte';
   import GussplanEditor from './GussplanEditor.svelte';
+  import ZielwertKacheln from './ZielwertKacheln.svelte';
+  import Auswahl from '../../muster/Auswahl.svelte';
+  import { mahlText, startwerteAusZubereitung, wirksameGeraete } from '../../domain/rezept';
+  import { istStartwert } from '../rezepte';
   import type { Profil } from '../../daten/schema';
 
   // Shot loggen ist seit dem Navigations-Umbau (UX-1) eine eigene Route
@@ -73,9 +75,56 @@
   }
 
   const profil = $derived(bestand.profile.find((p) => p.id === profilId));
-  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVon(profil.setupId) : undefined);
-  const muehle = $derived(profil ? bestand.muehleVon(profil.setupId) : undefined);
+  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVonProfil(profil) : undefined);
+  const muehle = $derived(profil ? bestand.muehleVonProfil(profil) : undefined);
   const setup = $derived(profil ? bestand.setups.find((s) => s.id === profil.setupId) : undefined);
+  const geraete = $derived(profil ? wirksameGeraete(profil, setup) : undefined);
+  const startwert = $derived(istStartwert(profilId));
+
+  /** E2 (3.3): Geraet im Rezept abweichend waehlen — der Standard der Zubereitung heisst wieder „kein Eintrag“. */
+  async function geraetWaehlen(art: 'muehleId' | 'bruehgeraetId', id: string) {
+    if (!profil || !setup) return;
+    speicherFehler = undefined;
+    const neu: Profil = { ...$state.snapshot(profil), [art]: id === setup[art] ? undefined : id };
+    // Andere Muehle, anderes Mahlwerk: der bisherige Mahlgrad ist dort keine
+    // Zahl mit Bedeutung (7,20 an der Sculptor waeren 7 Klicks am K6). Das
+    // Ziel startet neu — vom zuletzt genutzten Rezept derselben Art an
+    // dieser Muehle, sonst aus der Skala. Nie 0 (F-12).
+    if (art === 'muehleId' && id !== muehle?.id) {
+      neu.ziel = { ...neu.ziel, mg: mahlgradFuerMuehle(id, neu) };
+    }
+    try {
+      await schreiben('profil', neu);
+    } catch (fehler) {
+      speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
+    }
+  }
+
+  function mahlgradFuerMuehle(muehleId: string, rezept: Profil): number {
+    const typ = bestand.bruehgeraetVonProfil(rezept)?.typ;
+    const zuletzt = (p: Profil) => Math.max(0, ...bestand.shots.filter((s) => s.profilId === p.id).map((s) => s.ts));
+    const vorbild = bestand.profile
+      .filter((p) => p.id !== rezept.id && bestand.muehleVonProfil(p)?.id === muehleId && bestand.bruehgeraetVonProfil(p)?.typ === typ)
+      .sort((a, b) => zuletzt(b) - zuletzt(a))[0];
+    const skala = bestand.muehlen.find((m) => m.id === muehleId)?.skala;
+    const zubereitung = bestand.setups.find(
+      (z) => z.muehleId === muehleId && bestand.bruehgeraete.find((g) => g.id === z.bruehgeraetId)?.typ === typ,
+    );
+    return vorbild?.ziel.mg ?? startwerteAusZubereitung({ typ, skala, startwerte: zubereitung?.startwerte }).mg;
+  }
+
+  // Ausgemustertes Gerät mit Kurzname, sonst schneidet die Zeile den Hinweis ab.
+  function geraeteOptionen(liste: readonly { id: string; name: string; kurzname?: string; ausgemustert?: boolean }[], standardId: string | undefined) {
+    return liste.map((g) => ({
+      wert: g.id,
+      label:
+        g.id === standardId
+          ? `${g.name} · Standard`
+          : g.ausgemustert
+            ? `${g.kurzname ?? g.name} · nicht mehr vorhanden`
+            : g.name,
+    }));
+  }
 
   // Verlauf — K40 (Totzonen als schraffierter Streifen in der Kurve, keine
   // eigene Karte), Chargenwechsel als gestrichelte Senkrechte. Die Shots
@@ -115,11 +164,9 @@
   function formatMg(mg: number): string {
     const schritt = muehle?.skala.schritt ?? 1;
     const gerundet = Math.round(mg / schritt) * schritt;
-    if (muehle?.skala.typ === 'klicks') return String(Math.round(gerundet));
-    // Nachkommastellen aus der Schrittgroesse ableiten (0,05 -> 2 Stellen) —
-    // damit steht dieselbe Genauigkeit da, mit der auch eingestellt wird.
-    const nachkommastellen = Math.max(0, Math.round(-Math.log10(schritt)));
-    return zahl(gerundet, { stellen: nachkommastellen, fest: true });
+    // E2: dieselbe Schreibweise wie ueberall (domain/rezept.ts::mahlText) —
+    // vorher rundete die Stellenzahl 0,05 auf eine Stelle („2,6“ statt „2,55“).
+    return mahlText(gerundet, muehle?.skala);
   }
 
   // Temperaturwechsel als zweites Ereignis (Rueckmeldung 2026-09-17): ein
@@ -139,7 +186,11 @@
       x: normiereFolge(i),
       y: normiereMg(s.ist.mg),
       zustand:
-        s.urteil === 'daneben' ? ('kritisch' as const) : s.urteil === 'okay' ? ('achtung' as const) : ('gut' as const),
+        s.urteil === 'daneben'
+          ? ('kritisch' as const)
+          : s.urteil === 'okay' || s.urteil === 'offen'
+            ? ('achtung' as const)
+            : ('gut' as const),
       frueher: letzterTemperaturWechsel !== undefined && i < letzterTemperaturWechsel,
     })),
   );
@@ -298,18 +349,6 @@
     }
   }
 
-  let setupWahlOffen = $state(false);
-
-  async function setupWechseln(neueSetupId: string) {
-    if (!profil) return;
-    speicherFehler = undefined;
-    try {
-      await schreiben('profil', { ...profil, setupId: neueSetupId });
-    } catch (fehler) {
-      speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
-    }
-  }
-
   const GROESSE_LABEL: Record<GemesseneGroesse, string> = {
     zeit: 'Zeit ±',
     output: 'Output ±',
@@ -339,10 +378,10 @@
 </script>
 
 {#if !profil}
-  <Kopfzeile titel="Profil" onZurueck={onZurueck} />
-  <p class="hinweis">Profil nicht gefunden.</p>
+  <Kopfzeile titel="Rezept" onZurueck={onZurueck} />
+  <p class="hinweis">Rezept nicht gefunden.</p>
 {:else}
-  <Kopfzeile titel={profil.name} {onZurueck} gross>
+  <Kopfzeile titel={bestand.rezeptName(profil)} {onZurueck} gross>
     {#snippet aktion()}
       <div class="kopf-aktionen">
         {#if profil.chatLink}<ChatKnopf href={profil.chatLink} />{/if}
@@ -359,75 +398,57 @@
   <!-- Reihenfolge Titel -> Setup-Kette -> Primäraktion laut Handoff-
        Screen-Mapping ("Profil/Espresso-Setup"): vorher stand die Pille vor
        der Setup-Kette. -->
-  <p class="setup">{setup?.name ?? 'Setup unbekannt'}{profil.modus === 'dialin' ? ' · Dial-in' : ''}</p>
+  <p class="setup">
+    {bestand.kaffees.find((k) => k.id === profil.kaffeeId)?.name ?? ''}{profil.name ? ` · Variante von ${setup?.name ?? '?'}` : ''}
+  </p>
+  <!-- E2: „Stand“ bleibt eine einfache Zeile; der Dial-in-Modus wird in E4 neu gedacht. -->
+  <p class="stand">
+    Stand: {profil.modus === 'dialin' ? 'Dial-in' : 'eingestellt'}{startwert ? ' · Startwerte, noch kein Shot' : ''}
+  </p>
   <div class="knopfreihe">
     <Knopf stufe="primaer" onKlick={onOeffnenShot}>Shot loggen</Knopf>
   </div>
 
-  <section class="ziel">
-    <h2>Ziel</h2>
-    <!-- Parameterkachel-Raster statt Werteliste (Handoff Abschnitt 6) — kein
-         Herkunftszeichen (hier wird nichts gemessen, nur das Rezept
-         gepflegt) und keine Führungswert-Emphase: das Rezept zeigt alle
-         Werte gleich groß, die Größenbetonung gehört ausschließlich in den
-         Live-Kontext (ShotErfassung.svelte, dort über IstGegenZiel).
-         Anordnung nach Rückmeldung: Preinfusion/Brühgruppe/Output/Zeit als
-         eigener 2×2-Block nach Input/Mahlgrad/[Drehzahl]/[Kessel]/
-         [Temperatur]. Die Brühgruppe (umgerechnete Temperatur, K54) ist
-         eine eigene Kachel mit eigenem Symbol statt eines Text-Hinweises
-         unter "Kessel" — "Kessel" bezeichnet nur noch den eingestellten
-         Maschinenwert. "Temperatur" (Rückmeldung 2026-09-11) ist das
-         Pour-Over-Gegenstück dazu: die direkt aus der Schwanenhalskanne
-         eingegossene Wassertemperatur, ohne K54-Umrechnung, weil sie schon
-         die Brühtemperatur ist. Preinfusion nur am Siebträger (Rückmeldung
-         2026-09-08): am V60/Moka/Cold Brew gibt es sie nicht, das Feld
-         stand dort immer leer. Die Zeit-Kachel liest sich als m:ss, wenn
-         der Führungswert (K7) die Durchlaufzeit ist — gespeichert bleiben
-         Sekunden (Parameterkachel `mmss`-Prop, domain/zeit.ts). -->
-    <div class="parameter-raster">
-      <Parameterkachel symbol="input" label="Input" wert={profil.ziel.input} einheit="g" onAendern={(w) => zielSpeichern('input', w)} />
-      <Parameterkachel
-        symbol="mahlgrad"
-        label="Mahlgrad"
-        wert={profil.ziel.mg}
-        einheit={muehle?.skala.typ === 'klicks' ? 'Klicks' : undefined}
-        onAendern={(w) => zielSpeichern('mg', w)}
+  <section class="geraete">
+    <h2>Geräte</h2>
+    <div class="geraete-zeilen">
+      <Auswahl
+        form="zeile"
+        label={geraete?.bruehgeraetAbweichend ? 'Brühgerät · abweichend' : 'Brühgerät'}
+        titel="Brühgerät"
+        optionen={geraeteOptionen(bestand.bruehgeraete, setup?.bruehgeraetId)}
+        wert={geraete?.bruehgeraetId ?? ''}
+        onWahl={(w) => void geraetWaehlen('bruehgeraetId', w)}
       />
-      {#if muehle?.rpmEinstellbar}
-        <Parameterkachel symbol="drehzahl" label="Drehzahl" wert={profil.ziel.rpm ?? ''} einheit="rpm" onAendern={(w) => zielSpeichern('rpm', w)} />
-      {/if}
-      {#if bruehgeraet?.ktEinstellbar}
-        <Parameterkachel symbol="kessel" label="Kessel" wert={profil.ziel.kt ?? ''} einheit="°C" onAendern={(w) => zielSpeichern('kt', w)} />
-      {/if}
-      {#if bruehgeraet?.typ === 'pourover'}
-        <!-- Kein eigenes Symbol: dieselbe Thermometer-Zeichnung wie "Kessel"
-             passt inhaltlich (beides eine einstellbare Zieltemperatur), nur
-             ohne dessen K54-Umrechnung — die Kanne liefert die Bruehtemperatur
-             direkt (Rueckmeldung 2026-09-11). -->
-        <Parameterkachel symbol="kessel" label="Temperatur" wert={profil.ziel.temperatur ?? ''} einheit="°C" onAendern={(w) => zielSpeichern('temperatur', w)} />
-      {/if}
-      {#if bruehgeraet?.typ === 'espresso'}
-        <Parameterkachel symbol="preinfusion" label="Preinfusion" wert={profil.ziel.pre ?? ''} einheit="s" onAendern={(w) => zielSpeichern('pre', w)} />
-      {/if}
-      {#if bruehgruppeWert}
-        <Parameterkachel symbol="bruehgruppe" label="Brühgruppe" wert={bruehgruppeWert} einheit="°C" />
-      {:else if bruehgruppeAusserhalbMessreihe}
-        <div class="hinweis-kachel">
-          <span class="halbzeichen" aria-hidden="true"></span>
-          <span class="hinweis-text">Brühgruppe außerhalb der Messreihe</span>
-        </div>
-      {/if}
-      <Parameterkachel symbol="output" label="Output" wert={profil.ziel.output} einheit="g" onAendern={(w) => zielSpeichern('output', w)} />
-      <Parameterkachel
-        symbol="zeit"
-        label={bruehgeraet?.fuehrungswert === 'durchlaufzeit' ? 'Durchlaufzeit' : 'Zeit'}
-        wert={profil.ziel.zeit}
-        einheit="s"
-        mmss={bruehgeraet?.fuehrungswert === 'durchlaufzeit'}
-        onAendern={(w) => zielSpeichern('zeit', w)}
+      <Auswahl
+        form="zeile"
+        label={geraete?.muehleAbweichend ? 'Mühle · abweichend' : 'Mühle'}
+        titel="Mühle"
+        optionen={geraeteOptionen(bestand.muehlenZurAuswahl(muehle?.id), setup?.muehleId)}
+        wert={geraete?.muehleId ?? ''}
+        onWahl={(w) => void geraetWaehlen('muehleId', w)}
       />
     </div>
+    <p class="hinweis-text">Standard der Zubereitung „{setup?.name ?? '?'}“. Eine andere Wahl gilt nur für dieses Rezept.</p>
   </section>
+
+  <section class="ziel">
+    <h2>Ziel</h2>
+    <ZielwertKacheln
+      ziel={profil.ziel}
+      {muehle}
+      {bruehgeraet}
+      {startwert}
+      onAendern={(feld, w) => void zielSpeichern(feld, w)}
+    />
+    {#if bruehgruppeWert}
+      <p class="hinweis-text bruehgruppe">Brühgruppe {bruehgruppeWert} °C — geschätzt aus dem Kessel.</p>
+    {:else if bruehgruppeAusserhalbMessreihe}
+      <p class="hinweis-text bruehgruppe">Brühgruppe außerhalb der Messreihe.</p>
+    {/if}
+  </section>
+
+  
 
   {#if bruehgeraet?.typ === 'pourover'}
     <GussplanEditor {profilId} />
@@ -479,7 +500,7 @@
       {#if haeufigeAromen.length > 0}
         <p class="teiltitel">Häufigste Aromen</p>
         <Rangliste
-          person={profil.name}
+          person={bestand.rezeptName(profil)}
           eintraege={haeufigeAromen.map((a) => ({ id: a.label, name: a.label, wert: a.anzahl }))}
           mitBalken
         />
@@ -491,21 +512,7 @@
     </section>
   {/if}
 
-  <!-- Tiefer gelegt (Regel 2/4): reine Korrekturfunktion fuer eine falsch
-       zugeordnete Migration (Teil D), keine Alltagsaktion. -->
-  <section class="setup-wahl">
-    <button type="button" class="aufklappbar" aria-expanded={setupWahlOffen} onclick={() => (setupWahlOffen = !setupWahlOffen)}>
-      <span>Setup ändern</span>
-      <span class="pfeil" class:offen={setupWahlOffen} aria-hidden="true">▾</span>
-    </button>
-    {#if setupWahlOffen}
-      <AuswahlListe
-        optionen={bestand.setups.map((s) => ({ wert: s.id, label: s.name }))}
-        wert={profil.setupId}
-        onWahl={setupWechseln}
-      />
-    {/if}
-  </section>
+
 
   {#if speicherFehler}
     <p class="fehler">Nicht gespeichert: {speicherFehler} — nochmal versuchen.</p>
@@ -515,6 +522,20 @@
 <style>
   .knopfreihe {
     margin-bottom: var(--r4);
+  }
+  .stand {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-meta);
+    color: var(--gedaempft);
+    margin: calc(-1 * var(--r3)) 0 var(--r4);
+  }
+  .geraete-zeilen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--r2);
+  }
+  .bruehgruppe {
+    margin: var(--r2) 0 0;
   }
   .setup {
     font-family: var(--schrift-sans);
@@ -528,22 +549,6 @@
     color: var(--gedaempft);
     font-weight: var(--gw-stark);
     margin: var(--r5) 0 var(--r-kachelabstand);
-  }
-  .hinweis-kachel {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--blatt);
-    border-radius: var(--r-kachel);
-    padding: 13px 15px;
-  }
-  .halbzeichen {
-    flex: none;
-    width: var(--zeichen-fuehrung);
-    height: var(--zeichen-fuehrung);
-    border-radius: 50%;
-    border: 1.5px solid var(--achtung);
-    background: linear-gradient(90deg, var(--achtung) 50%, transparent 50%);
   }
   .hinweis-text {
     font-family: var(--schrift-sans);
@@ -573,9 +578,6 @@
     font-size: var(--fs-meta);
     color: var(--gedaempft);
     margin: var(--r2) 0 0;
-  }
-  .setup-wahl {
-    margin-top: var(--r5);
   }
   .aufklappbar {
     display: flex;

@@ -30,29 +30,21 @@
     onZurueck,
     onOeffnenMuehle,
     onOeffnenBruehgeraet,
-    onOeffnenSetup,
   }: {
     onZurueck: () => void;
     onOeffnenMuehle: (id?: string) => void;
     onOeffnenBruehgeraet: (id?: string) => void;
-    onOeffnenSetup: (id?: string) => void;
   } = $props();
 </script>
 
 <Kopfzeile titel="Geräte" {onZurueck} />
 
-<h2>Setups</h2>
-<Blattliste>
-  {#each bestand.setups as s (s.id)}
-    <Blattzeile label={s.name} betont onKlick={() => onOeffnenSetup(s.id)} />
-  {/each}
-  <Blattzeile label="+ Setup" akzent chevron={false} onKlick={() => onOeffnenSetup()} />
-</Blattliste>
-
+<!-- E2: Setups heißen Zubereitungen und haben einen eigenen Eintrag in den
+     Einstellungen (Zubereitungen.svelte) — hier bleiben die Bausteine. -->
 <h2>Mühlen</h2>
 <Blattliste>
   {#each bestand.muehlen as m (m.id)}
-    <Blattzeile label={m.name} onKlick={() => onOeffnenMuehle(m.id)} />
+    <Blattzeile label={m.name} meta={m.ausgemustert ? 'nicht mehr vorhanden' : undefined} onKlick={() => onOeffnenMuehle(m.id)} />
   {/each}
   <Blattzeile label="+ Mühle" akzent chevron={false} onKlick={() => onOeffnenMuehle()} />
 </Blattliste>

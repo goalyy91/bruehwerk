@@ -101,7 +101,7 @@
   <p class="hinweis">Noch keine Verkostung erfasst.</p>
 {:else}
   <h1>{kaffee?.name ?? 'Unbekannter Kaffee'}</h1>
-  <p class="meta">{profil?.name} · {new Date(shot.ts).toLocaleDateString('de-DE')}</p>
+  <p class="meta">{profil ? bestand.rezeptName(profil) : ''} · {new Date(shot.ts).toLocaleDateString('de-DE')}</p>
 
   <div class="treppen">
     {#each GROESSEN as g (g.id)}

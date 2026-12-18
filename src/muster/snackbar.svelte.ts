@@ -10,8 +10,9 @@
  * die Zeit nicht weiter (WCAG 2.2.1: wer „Rückgängig“ ansteuert, soll es
  * auch erreichen).
  *
- * Einbau in den Rahmen und in Bildschirme kommt mit E3 (Rückgängig) bzw.
- * Schritt 3 — in E1 nur auf dem Musterblatt.
+ * Seit E3 im Rahmen eingebaut: Quittung nach jedem geloggten Shot
+ * („Shot gespeichert · Rückgängig“, F-16) und Löschen mit Rückgängig (5 s,
+ * Lastenheft E2+E3, `dauerMs`).
  */
 
 export const SNACKBAR_DAUER_MS = 4000;
@@ -40,10 +41,11 @@ function zeitStarten(ms: number): void {
 }
 
 /** Zeigt eine Meldung. Gibt ihre Nummer zurück. */
-export function melden(meldung: { text: string; rueckgaengig?: () => void; aktionText?: string }): number {
+export function melden(meldung: { text: string; rueckgaengig?: () => void; aktionText?: string; dauerMs?: number }): number {
   zaehler += 1;
-  snackbar.aktuell = { nummer: zaehler, ...meldung };
-  zeitStarten(SNACKBAR_DAUER_MS);
+  const { dauerMs, ...rest } = meldung;
+  snackbar.aktuell = { nummer: zaehler, ...rest };
+  zeitStarten(dauerMs ?? SNACKBAR_DAUER_MS);
   return zaehler;
 }
 

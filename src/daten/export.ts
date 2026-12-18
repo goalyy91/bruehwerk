@@ -12,8 +12,14 @@ import type { IDBPTransaction } from 'idb';
 import { SAMMLUNGEN, oeffneDB, type Sammlung, type BruehwerkSchema } from './db';
 import { alle, schreiben, SCHEMA_FUER, type SammlungWert } from './ablage';
 import { aenderungMelden } from './aenderung';
+import { STAMM_V1, stelleAufV2, type UmstellungsBericht } from './migration/v2';
 
-export const EXPORT_SCHEMA_VERSION = 1;
+/**
+ * 2 seit E2 + E3: Rezepte ohne Pflichtnamen, Zubereitungen am Kaffee, Urteil
+ * „offen“. Eine Datei mit Version 1 wird beim Import umgestellt
+ * (daten/migration/v2.ts) — alte Sicherungen bleiben einspielbar.
+ */
+export const EXPORT_SCHEMA_VERSION = 2;
 
 export type ExportSammlungen = { [S in Sammlung]: SammlungWert[S][] };
 
@@ -96,7 +102,34 @@ function pruefeSammlung<S extends Sammlung>(
   (ziel as Record<Sammlung, unknown>)[sammlung] = eintraege;
 }
 
-function pruefeSammlungen(aussen: z.infer<typeof AUSSENSCHEMA>): Partial<ExportSammlungen> {
+/**
+ * Bringt eine aeltere Datei auf den heutigen Stand, bevor sie geprueft wird.
+ * Eine Datei von Stand 2 geht unveraendert durch.
+ */
+export function aufAktuellenStand(
+  aussen: z.infer<typeof AUSSENSCHEMA>,
+  kontext: Record<string, unknown[]> = {},
+): {
+  aussen: z.infer<typeof AUSSENSCHEMA>;
+  bericht?: UmstellungsBericht;
+} {
+  if (aussen.schemaVersion >= EXPORT_SCHEMA_VERSION) return { aussen };
+  // Eine Datei ohne Geraete (der Beispielbestand, eine Teilsicherung) wird
+  // gegen die Geraete dieses Geraets umgestellt — sonst wuesste die
+  // Umstellung nicht, wie die Zubereitung eines Rezepts heisst.
+  const { sammlungen, bericht } = stelleAufV2({ ...kontext, ...aussen.sammlungen });
+  const zurueck: Record<string, unknown[]> = {};
+  for (const [name, eintraege] of Object.entries(sammlungen)) {
+    if (name in aussen.sammlungen || name === 'profil' || name === 'kaffee') zurueck[name] = eintraege;
+  }
+  return { aussen: { ...aussen, schemaVersion: EXPORT_SCHEMA_VERSION, sammlungen: zurueck }, bericht };
+}
+
+/** Was die Umstellung einer alten Datei aus diesem Geraet wissen muss. */
+const KONTEXT_SAMMLUNGEN = ['setup', 'muehle', 'bruehgeraet', 'getraenk'] as const;
+
+function pruefeSammlungen(roh: z.infer<typeof AUSSENSCHEMA>): Partial<ExportSammlungen> {
+  const { aussen } = aufAktuellenStand(roh);
   const einzelfehler: ImportEinzelfehler[] = [];
   const geparst: Partial<ExportSammlungen> = {};
   for (const sammlung of SAMMLUNGEN) {
@@ -136,11 +169,35 @@ export async function importiere(datei: unknown, optionen: { modus?: ImportModus
   const modus = optionen.modus ?? 'ueberschreiben';
   const aussen = AUSSENSCHEMA.parse(datei); // wirft ZodError bei kaputter Grundstruktur — bewusst ungefangen, das ist ein Programmierfehler des Aufrufers, kein erwarteter Fall
 
-  const geparst = pruefeSammlungen(aussen);
+  const kontext: Record<string, unknown[]> = {};
+  if (aussen.schemaVersion < EXPORT_SCHEMA_VERSION) {
+    for (const name of KONTEXT_SAMMLUNGEN) {
+      if (name in aussen.sammlungen) continue;
+      const hier = (await alle(name)) as unknown[];
+      // Muehlen und Zubereitungen gelten so, wie sie zur Zeit der Datei
+      // aussahen (Stamm vor E2), ergaenzt um eigene dieses Geraets — die
+      // umgestellten Stammgeraete hier wuerden der Umstellung vorgaukeln,
+      // der Geraetepark sei schon neu (migration/v2.ts::STAMM_V1).
+      if (name === 'muehle' || name === 'setup') {
+        const stamm = STAMM_V1[name];
+        const stammIds = new Set(stamm.map((e) => e['id']));
+        const stammHeute = new Set(name === 'muehle' ? ['muehle-c5-pro'] : []);
+        kontext[name] = [
+          ...stamm,
+          ...hier.filter((e) => !stammIds.has((e as { id: string }).id) && !stammHeute.has((e as { id: string }).id)),
+        ];
+      } else {
+        kontext[name] = hier;
+      }
+    }
+  }
+  const umgestellt = aufAktuellenStand(aussen, kontext).aussen;
+  const geparst = pruefeSammlungen(umgestellt);
 
   const db = await oeffneDB();
   const tx = db.transaction(SAMMLUNGEN, 'readwrite');
-  const vorhandenInDatei = new Set(Object.keys(aussen.sammlungen));
+  // Nach der Umstellung, denn sie kann Sammlungen ergaenzen (Rezepte).
+  const vorhandenInDatei = new Set(Object.keys(umgestellt.sammlungen));
   const arbeit: Promise<unknown>[] = [];
   for (const sammlung of SAMMLUNGEN) {
     const eintraege = geparst[sammlung] ?? [];

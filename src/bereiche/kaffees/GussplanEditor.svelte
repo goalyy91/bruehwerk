@@ -63,7 +63,7 @@
     speicherFehler = undefined;
     const neu: Gussplan = {
       id: neueId(),
-      name: profil.name,
+      name: bestand.rezeptName(profil),
       gesamtwasser: profil.ziel.output || 1,
       lesart: 'kumulativ',
       bausteine: [

@@ -26,6 +26,8 @@
   import Kontextmenue from '../../muster/Kontextmenue.svelte';
   import BearbeitenKnopf from '../../muster/BearbeitenKnopf.svelte';
   import Werteliste from '../../muster/Werteliste.svelte';
+  import { startwerteAusZubereitung, mahlLabel, mahlText } from '../../domain/rezept';
+  import { mitEinheit } from '../../domain/zahl';
 
   let {
     setupId,
@@ -42,6 +44,19 @@
   const setup = $derived(bestand.setups.find((s) => s.id === setupId));
   const muehle = $derived(setup ? bestand.muehleVon(setup.id) : undefined);
   const bruehgeraet = $derived(setup ? bestand.bruehgeraetVon(setup.id) : undefined);
+  const rezepte = $derived(setup ? bestand.profile.filter((p) => p.setupId === setup.id).length : 0);
+  // E2: was ein neues Rezept bekommt, wenn es kein aehnliches gibt (domain/rezept.ts).
+  const start = $derived(
+    setup
+      ? startwerteAusZubereitung({
+          typ: bruehgeraet?.typ,
+          startwerte: setup.startwerte,
+          skala: muehle?.skala,
+          ktEinstellbar: bruehgeraet?.ktEinstellbar,
+          ktReferenz: bruehgeraet?.tempReferenz.map((t) => t.kt),
+        })
+      : undefined,
+  );
 
   let fehler = $state<string | undefined>(undefined);
 
@@ -50,7 +65,7 @@
     fehler = undefined;
     const anzahl = bestand.profile.filter((p) => p.setupId === setup.id).length;
     if (anzahl > 0) {
-      fehler = `wird noch von ${anzahl} Profil${anzahl === 1 ? '' : 'en'} benutzt und kann nicht gelöscht werden`;
+      fehler = `${anzahl === 1 ? 'ein Rezept nutzt' : `${anzahl} Rezepte nutzen`} sie noch — erst dort eine andere Zubereitung wählen`;
       return;
     }
     await loeschen('setup', setup.id);
@@ -59,8 +74,8 @@
 </script>
 
 {#if !setup}
-  <Kopfzeile titel="Setup" {onZurueck} />
-  <p class="hinweis">Setup nicht gefunden.</p>
+  <Kopfzeile titel="Zubereitung" {onZurueck} />
+  <p class="hinweis">Zubereitung nicht gefunden.</p>
 {:else}
   <Kopfzeile titel={setup.name} {onZurueck}>
     {#snippet aktion()}
@@ -76,14 +91,31 @@
   {/if}
 
   <section class="gruppe">
-    <h2>Geräte</h2>
+    <h2>Standardgeräte</h2>
     <Werteliste
       zeilen={[
-        { label: 'Mühle', wert: muehle?.name ?? '—' },
         { label: 'Brühgerät', wert: bruehgeraet?.name ?? '—' },
+        { label: 'Mühle', wert: muehle?.name ?? '—' },
       ]}
     />
   </section>
+
+  {#if start}
+    <section class="gruppe">
+      <h2>Startwerte für neue Rezepte</h2>
+      <Werteliste
+        zeilen={[
+          { label: 'Input', wert: mitEinheit(start.input, 'g', { stellen: 1 }) },
+          { label: mahlLabel(muehle?.skala.typ), wert: mahlText(start.mg, muehle?.skala) },
+          { label: 'Output', wert: mitEinheit(start.output, 'g', { stellen: 1 }) },
+          { label: 'Zeit', wert: mitEinheit(start.zeit, 's', { stellen: 0 }) },
+        ]}
+      />
+      <p class="hinweis klein">Gilt nur, wenn es noch kein ähnliches Rezept dieser Zubereitung gibt — sonst startet ein neues Rezept von dort.</p>
+    </section>
+  {/if}
+
+  <p class="hinweis klein">{rezepte === 0 ? 'Noch kein Rezept.' : rezepte === 1 ? 'Ein Rezept nutzt diese Zubereitung.' : `${rezepte} Rezepte nutzen diese Zubereitung.`}</p>
 {/if}
 
 <style>
@@ -101,6 +133,11 @@
   .hinweis {
     color: var(--gedaempft);
     font-size: var(--fs-satz);
+  }
+  .klein {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-erklaerung);
+    margin: var(--r2) 0 0;
   }
   .fehler {
     color: var(--kritisch);

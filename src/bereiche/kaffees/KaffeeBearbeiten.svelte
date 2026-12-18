@@ -1,20 +1,21 @@
 <script lang="ts">
   import Feld from '../../muster/Feld.svelte';
-  // Kaffee bearbeiten — eigene Route (UX-2), abgetrennt vom Kaffeeblatt
-  // (das ist jetzt reine Leseansicht). Folgt dem Entwurfs-Muster, das die
-  // Geraete-Blaetter schon verwenden (Muehleblatt.svelte): ein lokaler
-  // Entwurf per untrack()+structuredClone, ein Knopf "speichern", ein
-  // echtes "abbrechen" — kein Autosave je Tastenanschlag mehr wie vorher im
-  // eingebetteten Kaffeeblatt-Formular.
+  // Kaffee anlegen UND bearbeiten — ein Formular (Lastenheft E2, Abschnitt
+  // „Kaffee anlegen“, Audit F-11). Vorher gab es ein Minimalformular zum
+  // Anlegen und ein zweites zum Bearbeiten; nach dem Anlegen war der Kaffee
+  // ohne Packung und ohne Rezept nicht loggbar. Jetzt: ein Entwurf, ein
+  // Knopf (Feld im Formularmodus), beim Anlegen zusaetzlich die erste
+  // Packung — danach ist der Kaffee sofort loggbar, weil das Speichern die
+  // Rezepte der angehakten Zubereitungen gleich mit anlegt (rezepteAbgleichen).
   //
-  // Visueller Redesign-Reset, Paket 4: Formularzeilen/Textfeld ueber die
-  // globalen Utilities aus tokens.css (.formularzeile, muster/Feld),
-  // Roestgrad/Bewertung als Blattzeile mit senkrechter Haarlinie wie in
-  // der Leseansicht (Kaffeeblatt.svelte ".blick", Paket 2) statt der
-  // vorherigen randlosen Zeile.
+  // Entwurfs-Muster wie Muehleblatt.svelte: lokaler Entwurf per
+  // untrack()+$state.snapshot, ein Knopf „speichern“, ein echtes „abbrechen“.
 
   import { untrack } from 'svelte';
-  import { bestand, schreiben } from '../bestand.svelte';
+  import { bestand, schreiben, chargeStatusAktualisieren } from '../bestand.svelte';
+  import { geeignetFuerAus, rezepteAbgleichen } from '../rezepte';
+  import { komponentenSumme } from '../../domain/rezept';
+  import { neueId } from '../../daten/id';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Bohnen from '../../muster/Bohnen.svelte';
   import Sterne from '../../muster/Sterne.svelte';
@@ -23,19 +24,56 @@
   import Schalter from '../../muster/Schalter.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import Knopf from '../../muster/Knopf.svelte';
-  import type { Kaffee, Aufbereitung } from '../../daten/schema';
+  import type { Kaffee, Aufbereitung, Charge, Komponente } from '../../daten/schema';
 
-  let { kaffeeId, onZurueck }: { kaffeeId: string; onZurueck: () => void } = $props();
+  let {
+    kaffeeId,
+    onZurueck,
+    onAngelegt,
+  }: { kaffeeId?: string; onZurueck: () => void; onAngelegt?: (kaffeeId: string) => void } = $props();
 
-  const bestehend = $derived(bestand.kaffees.find((k) => k.id === kaffeeId));
+  const neu = untrack(() => kaffeeId === undefined);
+  const bestehend = $derived(kaffeeId ? bestand.kaffees.find((k) => k.id === kaffeeId) : undefined);
+
+  function leererKaffee(): Kaffee {
+    return {
+      id: neueId(),
+      name: '',
+      roester: '',
+      aktiv: true,
+      art: 'single',
+      herkunft: [],
+      entkoffeiniert: false,
+      geeignetFuer: [],
+      zubereitungIds: [],
+      komponenten: [],
+      chargeIds: [],
+      erkenntnisse: [],
+    };
+  }
 
   // $state.snapshot() statt structuredClone(): bestehend ist ein Svelte-
-  // reaktives Objekt (bestand.kaffees ist $state) — structuredClone
-  // scheitert daran, sobald ein Array-Feld drin ist (hier z. B. herkunft),
-  // mit "could not be cloned". snapshot() ist Sveltes eigene Antwort genau
-  // darauf: ein echter, flacher Klon aus reinen Werten, sicher fuer diesen Zweck.
-  let entwurf = $state<Kaffee | undefined>(untrack(() => (bestehend ? $state.snapshot(bestehend) : undefined)));
+  // reaktives Objekt — structuredClone scheitert an seinen Array-Feldern.
+  let entwurf = $state<Kaffee | undefined>(
+    untrack(() => (neu ? leererKaffee() : bestehend ? $state.snapshot(bestehend) : undefined)),
+  );
   let fehler = $state<string | undefined>(undefined);
+  let speichert = $state(false);
+
+  // Erste Packung — nur beim Anlegen. Roestdatum vorbelegt mit heute wie
+  // beim „+ Packung“ am Kaffeeblatt; Menge 250 g (uebliche Beutelgroesse).
+  let roestdatum = $state(new Date().toISOString().slice(0, 10));
+  let menge = $state<number | null>(250);
+  let eingefroren = $state(false);
+
+  const zubereitungen = $derived(bestand.zubereitungen());
+
+  function zubereitungUmschalten(id: string, an: boolean) {
+    if (!entwurf) return;
+    const ids = an ? [...entwurf.zubereitungIds, id] : entwurf.zubereitungIds.filter((z) => z !== id);
+    // In der Reihenfolge der Zubereitungen halten, nicht in Tipp-Reihenfolge.
+    entwurf.zubereitungIds = zubereitungen.map((z) => z.id).filter((z) => ids.includes(z));
+  }
 
   function herkunftAendern(text: string) {
     if (!entwurf) return;
@@ -51,43 +89,68 @@
     entwurf.botanik = { ...basis, [feld]: wert };
   }
 
-  /**
-   * Redesign v2, Rückmeldung 2026-09-04 — "geeignet für" hatte bisher gar
-   * keine Bedienung: KaffeeNeu.svelte setzte hart [], nichts konnte es
-   * danach aendern. Folge: bohnenSchnittmenge() (domain/getraenk.ts) fand
-   * fuer jeden selbst angelegten Kaffee nie eine Bohne — "keine passende
-   * Bohne aktiv" in der Bestellung, unabhaengig vom Aufnahme-Modus.
-   * Optionen kommen aus den tatsaechlich vorhandenen Getraenken statt aus
-   * einer festen Liste, die mit neuen Zubereitungsarten veralten wuerde.
-   */
-  const ZUBEREITUNG_LABEL: Readonly<Record<string, string>> = {
-    espresso: 'Espresso',
-    moka: 'Moka',
-    pourover: 'Pour Over',
-    coldbrew: 'Cold Brew',
-  };
-  const zubereitungOptionen = $derived(
-    [...new Set(bestand.getraenke.map((g) => g.zubereitung))].map((z) => ({
-      wert: z,
-      label: ZUBEREITUNG_LABEL[z] ?? z,
-    })),
+  // Blend: Komponenten statt einer Herkunftszeile. Ein Blend ohne
+  // Komponenten bekommt beim Umschalten eine leere erste Zeile.
+  function artWaehlen(art: Kaffee['art']) {
+    if (!entwurf) return;
+    entwurf.art = art;
+    if (art === 'blend' && entwurf.komponenten.length === 0) {
+      entwurf.komponenten = entwurf.herkunft.length > 0 ? [{ herkunft: entwurf.herkunft.join(', ') }] : [{ herkunft: '' }];
+    }
+  }
+  function komponenteHinzufuegen() {
+    entwurf?.komponenten.push({ herkunft: '' });
+  }
+  function komponenteEntfernen(i: number) {
+    entwurf?.komponenten.splice(i, 1);
+  }
+  const summe = $derived(entwurf ? komponentenSumme(entwurf.komponenten.map((k) => k.anteil)) : undefined);
+
+  const vollstaendig = $derived(
+    entwurf !== undefined && entwurf.name.trim() !== '' && entwurf.roester.trim() !== '' && (!neu || roestdatum !== ''),
   );
 
-  function geeignetFuerUmschalten(zubereitung: string, an: boolean) {
-    if (!entwurf) return;
-    entwurf.geeignetFuer = an
-      ? [...entwurf.geeignetFuer, zubereitung]
-      : entwurf.geeignetFuer.filter((z) => z !== zubereitung);
-  }
-
   async function speichern() {
-    if (!entwurf) return;
+    if (!entwurf || !vollstaendig || speichert) return;
     fehler = undefined;
+    speichert = true;
+    const komponenten: Komponente[] =
+      entwurf.art === 'blend' ? entwurf.komponenten.filter((k) => k.herkunft.trim() !== '').map((k) => ({ ...k, herkunft: k.herkunft.trim() })) : entwurf.komponenten;
+    const kaffee: Kaffee = {
+      ...$state.snapshot(entwurf),
+      name: entwurf.name.trim(),
+      roester: entwurf.roester.trim(),
+      komponenten,
+      // Blend: die Herkunftszeile folgt den Komponenten, damit Liste und
+      // Suche weiter etwas zu zeigen haben.
+      herkunft: entwurf.art === 'blend' ? komponenten.map((k) => k.herkunft) : entwurf.herkunft,
+      geeignetFuer: geeignetFuerAus(entwurf.zubereitungIds),
+    };
     try {
-      await schreiben('kaffee', entwurf);
-      onZurueck();
+      if (neu) {
+        const packung: Charge = {
+          id: neueId(),
+          kaffeeId: kaffee.id,
+          roestdatum: new Date(`${roestdatum}T00:00:00`).getTime(),
+          leer: false,
+          einwaage: menge !== null && menge > 0 ? menge : undefined,
+          eingefroren,
+        };
+        kaffee.chargeIds = [packung.id];
+        await schreiben('charge', packung);
+        await schreiben('kaffee', kaffee);
+        await rezepteAbgleichen(kaffee);
+        await chargeStatusAktualisieren(kaffee.id);
+        onAngelegt?.(kaffee.id);
+      } else {
+        await schreiben('kaffee', kaffee);
+        await rezepteAbgleichen(kaffee);
+        onZurueck();
+      }
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
+    } finally {
+      speichert = false;
     }
   }
 
@@ -99,145 +162,214 @@
     { wert: 'wet-hulled', label: 'Wet-hulled' },
     { wert: 'sonstige', label: 'Sonstige' },
   ];
+
+  const titel = neu ? 'Neuer Kaffee' : 'Kaffee bearbeiten';
 </script>
 
+<Kopfzeile {titel} {onZurueck} />
+
 {#if !entwurf}
-  <Kopfzeile titel="Kaffee bearbeiten" {onZurueck} />
   <p class="hinweis">Kaffee nicht gefunden.</p>
 {:else}
-  <Kopfzeile titel="Kaffee bearbeiten" {onZurueck} />
+  <section class="gruppe">
+    <Blattliste>
+      <div class="formularzeile">
+        <Feld label="Name" modus="formular" anordnung="links" bind:wert={entwurf.name} />
+      </div>
+      <div class="formularzeile">
+        <Feld label="Röster" modus="formular" anordnung="links" bind:wert={entwurf.roester} />
+      </div>
+      <div class="formularzeile spalte">
+        <span class="formularzeile-label">Art</span>
+        <Segment
+          optionen={[
+            { wert: 'single', label: 'Single Origin' },
+            { wert: 'blend', label: 'Blend' },
+          ]}
+          wert={entwurf.art}
+          onWahl={(w) => artWaehlen(w as Kaffee['art'])}
+        />
+      </div>
+      <div class="formularzeile">
+        <Schalter label="entkoffeiniert" an={entwurf.entkoffeiniert} onWahl={(a) => (entwurf!.entkoffeiniert = a)} />
+      </div>
+    </Blattliste>
+  </section>
 
   <section class="gruppe">
-    <h2>Grunddaten</h2>
+    <h2>Geeignet für</h2>
     <Blattliste>
-    <div class="formularzeile">
-      <Feld label="Name" modus="formular" anordnung="links" bind:wert={entwurf.name} />
-    </div>
-    <div class="formularzeile">
-      <Feld label="Röster" modus="formular" anordnung="links" bind:wert={entwurf.roester} />
-    </div>
-    <div class="formularzeile spalte">
-      <span class="formularzeile-label">Art</span>
-      <Segment
-        optionen={[
-          { wert: 'single', label: 'Single Origin' },
-          { wert: 'blend', label: 'Blend' },
-        ]}
-        wert={entwurf.art}
-        onWahl={(w) => (entwurf!.art = w as Kaffee['art'])}
-      />
-    </div>
-    <div class="formularzeile">
-      <Schalter label="entkoffeiniert" an={entwurf.entkoffeiniert} onWahl={(a) => (entwurf!.entkoffeiniert = a)} />
-    </div>
-    <!-- "aktiv" ist ab Etappe 8, Block B keine Formularzeile mehr — die
-         Verwaltungsaktion sitzt jetzt im ⋯-Kontextmenü des Kaffeeblatts
-         (Kaffeeblatt.svelte), außerhalb des Editiermodus. `entwurf.aktiv`
-         bleibt im Schema/Snapshot unverändert und wird beim Speichern hier
-         nur unangetastet mitgeschrieben. -->
-    <div class="formularzeile spalte">
-      <span class="formularzeile-label">Geeignet für</span>
-      <div class="geeignet-liste">
-        {#each zubereitungOptionen as opt (opt.wert)}
-          <Schalter label={opt.label} an={entwurf.geeignetFuer.includes(opt.wert)} onWahl={(a) => geeignetFuerUmschalten(opt.wert, a)} />
-        {/each}
+      {#each zubereitungen as z (z.id)}
+        <div class="formularzeile">
+          <Schalter label={z.name} an={entwurf.zubereitungIds.includes(z.id)} onWahl={(a) => zubereitungUmschalten(z.id, a)} />
+        </div>
+      {/each}
+    </Blattliste>
+    {#if zubereitungen.length === 0}
+      <p class="hinweis">Noch keine Zubereitung angelegt — unter Einstellungen → Zubereitungen.</p>
+    {:else}
+      <p class="hinweis">Für jede angehakte Zubereitung legt Brühwerk ein Rezept an, mit Startwerten aus dem ähnlichsten Kaffee.</p>
+    {/if}
+  </section>
+
+  <section class="gruppe">
+    <h2>Röstung &amp; Herkunft</h2>
+    <Blattliste>
+      <div class="blick-zeile">
+        <div class="blick-eintrag">
+          <span class="blick-label">Röstgrad</span>
+          <Bohnen stufe={entwurf.roestgrad} onWahl={(s) => (entwurf!.roestgrad = s)} />
+        </div>
+        {#if !neu}
+          <div class="blick-trenner" aria-hidden="true"></div>
+          <div class="blick-eintrag">
+            <span class="blick-label">Bewertung</span>
+            <Sterne wert={entwurf.bewertung} onWahl={(w) => (entwurf!.bewertung = w)} />
+          </div>
+        {/if}
       </div>
-      {#if zubereitungOptionen.length === 0}
-        <p class="hinweis">Noch keine Getränke angelegt.</p>
+      {#if entwurf.art === 'single'}
+        <div class="formularzeile">
+          <Feld
+            label="Herkunft"
+            modus="formular"
+            anordnung="links"
+            platzhalter="Land, Region"
+            bind:wert={() => entwurf!.herkunft.join(', '), (w) => herkunftAendern(w)}
+          />
+        </div>
+        <div class="formularzeile">
+          <Feld
+            label="Varietät"
+            modus="formular"
+            anordnung="links"
+            bind:wert={() => entwurf!.varietaet ?? '', (w) => (entwurf!.varietaet = w || undefined)}
+          />
+        </div>
+        <div class="formularzeile spalte">
+          <span class="formularzeile-label">Aufbereitung</span>
+          <AuswahlListe
+            optionen={AUFBEREITUNG_OPTIONEN}
+            wert={entwurf.aufbereitung ?? ''}
+            onWahl={(w) => (entwurf!.aufbereitung = w as Aufbereitung)}
+          />
+        </div>
       {/if}
-    </div>
     </Blattliste>
   </section>
 
-  <section class="gruppe">
-    <h2>Röstung &amp; Bewertung</h2>
-    <Blattliste>
-    <div class="blick-zeile">
-      <div class="blick-eintrag">
-        <span class="blick-label">Röstgrad</span>
-        <Bohnen stufe={entwurf.roestgrad} onWahl={(s) => (entwurf!.roestgrad = s)} />
+  {#if entwurf.art === 'blend'}
+    <section class="gruppe">
+      <h2>Komponenten</h2>
+      {#each entwurf.komponenten as k, i (i)}
+        <Blattliste>
+          <div class="formularzeile">
+            <Feld label="Herkunft" modus="formular" anordnung="links" platzhalter="Land, Region" bind:wert={k.herkunft} />
+          </div>
+          <div class="formularzeile">
+            <Feld
+              label="Varietät"
+              modus="formular"
+              anordnung="links"
+              hinweis="optional"
+              bind:wert={() => k.varietaet ?? '', (w) => (k.varietaet = w || undefined)}
+            />
+          </div>
+          <div class="formularzeile">
+            <Feld
+              label="Aufbereitung"
+              modus="formular"
+              anordnung="links"
+              hinweis="optional"
+              bind:wert={() => k.aufbereitung ?? '', (w) => (k.aufbereitung = w || undefined)}
+            />
+          </div>
+          <div class="formularzeile">
+            <Feld
+              label="Anteil"
+              typ="zahl"
+              modus="formular"
+              anordnung="links"
+              stellen={0}
+              einheit="%"
+              bind:wert={() => k.anteil ?? null, (w) => (k.anteil = w ?? undefined)}
+            />
+          </div>
+          {#if entwurf.komponenten.length > 1}
+            <div class="formularzeile">
+              <Knopf stufe="still" onKlick={() => komponenteEntfernen(i)}>Komponente entfernen</Knopf>
+            </div>
+          {/if}
+        </Blattliste>
+      {/each}
+      <div class="komponenten-fuss">
+        <Knopf stufe="sekundaer" onKlick={komponenteHinzufuegen}>Komponente hinzufügen</Knopf>
+        {#if summe}
+          <span class="summe" class:aus={!summe.stimmt}>{summe.satz}</span>
+        {/if}
       </div>
-      <div class="blick-trenner" aria-hidden="true"></div>
-      <div class="blick-eintrag">
-        <span class="blick-label">Bewertung</span>
-        <Sterne wert={entwurf.bewertung} onWahl={(w) => (entwurf!.bewertung = w)} />
-      </div>
-    </div>
-    </Blattliste>
-    <!-- Rückmeldung 2026-09-04: "Röstgrad (Röster)" entfernt — ein
-         Röstgrad-Zeichen (oben) reicht. Schema-Feld bleibt (unbenutzt),
-         damit alte Werte gültig bleiben. -->
-  </section>
+    </section>
+  {/if}
 
-  <section class="gruppe">
-    <h2>Herkunft &amp; Botanik</h2>
-    <Blattliste>
-    <div class="formularzeile">
-      <Feld
-        label="Herkunft"
-        modus="formular"
-        anordnung="links"
-        platzhalter="Land, Land …"
-        bind:wert={() => entwurf.herkunft.join(', '), (w) => herkunftAendern(w)}
-      />
-    </div>
-    <div class="formularzeile">
-      <Feld
-        label="Varietät"
-        modus="formular"
-        anordnung="links"
-        bind:wert={() => entwurf.varietaet ?? '', (w) => (entwurf!.varietaet = w || undefined)}
-      />
-    </div>
-    <div class="formularzeile">
-      <Feld
-        label="Anbauhöhe"
-        typ="zahl"
-        modus="formular"
-        anordnung="links"
-        stellen={0}
-        einheit="m"
-        bind:wert={() => entwurf.anbauhoehe ?? null, (w) => (entwurf!.anbauhoehe = (w ?? 0) || undefined)}
-      />
-    </div>
-    <div class="formularzeile spalte">
-      <span class="formularzeile-label">Aufbereitung</span>
-      <AuswahlListe
-        optionen={AUFBEREITUNG_OPTIONEN}
-        wert={entwurf.aufbereitung ?? ''}
-        onWahl={(w) => (entwurf!.aufbereitung = w as Aufbereitung)}
-      />
-    </div>
-    <!-- Botanik: zwei Felder mit eigenem Label statt zwei Zahlen in einer
-         Zeile (E1, Feld): jedes Feld trägt seinen Namen sichtbar. -->
-    <div class="formularzeile">
-      <Feld
-        label="Arabica"
-        typ="zahl"
-        modus="formular"
-        anordnung="links"
-        stellen={0}
-        einheit="%"
-        bind:wert={() => entwurf.botanik?.arabicaProzent ?? null, (w) => botanikAendern('arabicaProzent', w ?? 0)}
-      />
-    </div>
-    <div class="formularzeile">
-      <Feld
-        label="Robusta"
-        typ="zahl"
-        modus="formular"
-        anordnung="links"
-        stellen={0}
-        einheit="%"
-        bind:wert={() => entwurf.botanik?.robustaProzent ?? null, (w) => botanikAendern('robustaProzent', w ?? 0)}
-      />
-    </div>
-    </Blattliste>
-  </section>
+  {#if neu}
+    <section class="gruppe">
+      <h2>Erste Packung</h2>
+      <Blattliste>
+        <div class="formularzeile">
+          <Feld label="Röstdatum" typ="datum" modus="formular" anordnung="links" bind:wert={roestdatum} />
+        </div>
+        <div class="formularzeile">
+          <Feld label="Menge" typ="zahl" modus="formular" anordnung="links" stellen={0} einheit="g" hinweis="optional" bind:wert={menge} />
+        </div>
+        <div class="formularzeile">
+          <Schalter label="eingefroren" an={eingefroren} onWahl={(a) => (eingefroren = a)} />
+        </div>
+      </Blattliste>
+    </section>
+  {:else}
+    <section class="gruppe">
+      <h2>Botanik</h2>
+      <Blattliste>
+        <div class="formularzeile">
+          <Feld
+            label="Anbauhöhe"
+            typ="zahl"
+            modus="formular"
+            anordnung="links"
+            stellen={0}
+            einheit="m"
+            bind:wert={() => entwurf!.anbauhoehe ?? null, (w) => (entwurf!.anbauhoehe = (w ?? 0) || undefined)}
+          />
+        </div>
+        <div class="formularzeile">
+          <Feld
+            label="Arabica"
+            typ="zahl"
+            modus="formular"
+            anordnung="links"
+            stellen={0}
+            einheit="%"
+            bind:wert={() => entwurf!.botanik?.arabicaProzent ?? null, (w) => botanikAendern('arabicaProzent', w ?? 0)}
+          />
+        </div>
+        <div class="formularzeile">
+          <Feld
+            label="Robusta"
+            typ="zahl"
+            modus="formular"
+            anordnung="links"
+            stellen={0}
+            einheit="%"
+            bind:wert={() => entwurf!.botanik?.robustaProzent ?? null, (w) => botanikAendern('robustaProzent', w ?? 0)}
+          />
+        </div>
+      </Blattliste>
+    </section>
+  {/if}
 
   <div class="knopfreihe">
-    <Knopf stufe="primaer" onKlick={speichern} deaktiviert={entwurf.name.trim() === '' || entwurf.roester.trim() === ''}>
-      speichern
+    <Knopf stufe="primaer" onKlick={speichern} deaktiviert={!vollstaendig || speichert}>
+      {neu ? 'anlegen' : 'speichern'}
     </Knopf>
     <Knopf stufe="still" onKlick={onZurueck}>abbrechen</Knopf>
   </div>
@@ -251,25 +383,18 @@
   .gruppe :global(.formularzeile) {
     border-bottom: none;
   }
-
-  /* Beide Anteile als geschlossene Einheit, damit das Trennzeichen nicht
-     allein am Zeilenende landet (Rueckmeldung 2026-09-07). */
   h2 {
     margin: 0 0 var(--r-kachelabstand);
   }
   .gruppe {
     margin-bottom: var(--r5);
   }
+  .gruppe :global(.blattliste + .blattliste) {
+    margin-top: var(--r3);
+  }
   .formularzeile.spalte .formularzeile-label {
     width: auto;
   }
-  /* Roestgrad + Bewertung als Blattzeile mit senkrechter Haarlinie, wie in
-     der Leseansicht (Kaffeeblatt.svelte ".blick", Paket 2) — dieselbe
-     Komposition in Lese- und Bearbeiten-Ansicht. */
-  /* War eine weitere Kartenkopie (Blattfläche + Radius, nur ohne Schatten),
-     unter anderem Namen als .panel — deshalb vom Wächter zunächst nicht
-     gefunden. Fläche, Radius und Schatten kommen jetzt aus Blattliste, hier
-     bleibt die Anordnung der zwei Einträge. */
   .blick-zeile {
     display: flex;
     align-items: center;
@@ -292,6 +417,21 @@
     width: 1px;
     background: var(--linie);
   }
+  .komponenten-fuss {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--r3);
+    margin-top: var(--r3);
+  }
+  .summe {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-satz);
+    color: var(--gedaempft);
+  }
+  .summe.aus {
+    color: var(--achtung);
+  }
   .knopfreihe {
     display: flex;
     gap: var(--r3);
@@ -300,14 +440,7 @@
   .hinweis {
     color: var(--gedaempft);
     font-size: var(--fs-satz);
-  }
-  /* Mehrfachauswahl "Geeignet für" — eine Reihe Schalter statt einer neuen
-     Auswahlkomponente, passend zur kleinen, festen Anzahl Zubereitungsarten. */
-  .geeignet-liste {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: var(--r5);
-    row-gap: var(--r2);
+    margin-top: var(--r2);
   }
   .fehler {
     color: var(--kritisch);

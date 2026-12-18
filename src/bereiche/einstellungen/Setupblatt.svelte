@@ -27,6 +27,7 @@
   import AuswahlListe from '../../muster/AuswahlListe.svelte';
   import Knopf from '../../muster/Knopf.svelte';
   import type { Setup } from '../../daten/schema';
+  import { mahlLabel, mahlStellen } from '../../domain/rezept';
 
   let {
     setupId,
@@ -42,10 +43,11 @@
     return {
       id: neueId(),
       name: '',
-      muehleId: bestand.muehlen[0]?.id ?? '',
+      muehleId: bestand.muehlenZurAuswahl()[0]?.id ?? '',
       bruehgeraetId: bestand.bruehgeraete[0]?.id ?? '',
       zubehoerIds: [],
       ablaufId: ABLAUF_LEER.id,
+      reihenfolge: bestand.setups.length,
     };
   }
 
@@ -56,10 +58,24 @@
   let entwurf = $state<Setup>(untrack(() => (bestehend ? $state.snapshot(bestehend) : leererEntwurf())));
   let fehler = $state<string | undefined>(undefined);
 
+  // E2: Startwerte fuer neue Rezepte dieser Zubereitung — leer heisst
+  // „aus dem Geraet“ (domain/rezept.ts::startwerteAusZubereitung), nie 0.
+  const muehle = $derived(bestand.muehlen.find((m) => m.id === entwurf.muehleId));
+  type StartFeld = 'input' | 'mg' | 'output' | 'zeit';
+  function startwert(feld: StartFeld): number | null {
+    return entwurf.startwerte?.[feld] ?? null;
+  }
+  function startwertSetzen(feld: StartFeld, wert: number | null) {
+    const neu = { ...(entwurf.startwerte ?? {}) };
+    if (wert === null || wert <= 0) delete neu[feld];
+    else neu[feld] = wert;
+    entwurf.startwerte = Object.keys(neu).length > 0 ? neu : undefined;
+  }
+
   async function speichern() {
     fehler = undefined;
     try {
-      await schreiben('setup', entwurf);
+      await schreiben('setup', $state.snapshot(entwurf));
       onZurueck();
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
@@ -67,22 +83,14 @@
   }
 </script>
 
-<Kopfzeile titel={bestehend ? 'Setup bearbeiten' : 'Neues Setup'} {onZurueck} />
+<Kopfzeile titel={bestehend ? 'Zubereitung bearbeiten' : 'Neue Zubereitung'} {onZurueck} />
 
 {#if bestand.muehlen.length === 0 || bestand.bruehgeraete.length === 0}
-  <p class="hinweis">Erst eine Mühle und ein Brühgerät anlegen.</p>
+  <p class="hinweis">Erst eine Mühle und ein Brühgerät anlegen (Einstellungen → Geräte).</p>
 {:else}
 <Blattliste>
   <div class="formularzeile">
-    <Feld label="Name" modus="formular" anordnung="links" bind:wert={entwurf.name} />
-  </div>
-  <div class="formularzeile spalte">
-    <span class="formularzeile-label">Mühle</span>
-    <AuswahlListe
-      optionen={bestand.muehlen.map((m) => ({ wert: m.id, label: m.name }))}
-      wert={entwurf.muehleId}
-      onWahl={(w) => (entwurf.muehleId = w)}
-    />
+    <Feld label="Name" modus="formular" anordnung="links" platzhalter="z. B. Espresso, V60" bind:wert={entwurf.name} />
   </div>
   <div class="formularzeile spalte">
     <span class="formularzeile-label">Brühgerät</span>
@@ -92,8 +100,32 @@
       onWahl={(w) => (entwurf.bruehgeraetId = w)}
     />
   </div>
-
+  <div class="formularzeile spalte">
+    <span class="formularzeile-label">Mühle</span>
+    <AuswahlListe
+      optionen={bestand.muehlenZurAuswahl(entwurf.muehleId).map((m) => ({ wert: m.id, label: m.ausgemustert ? `${m.name} · nicht mehr vorhanden` : m.name }))}
+      wert={entwurf.muehleId}
+      onWahl={(w) => (entwurf.muehleId = w)}
+    />
+  </div>
 </Blattliste>
+
+<h2>Startwerte für neue Rezepte</h2>
+<Blattliste>
+  <div class="formularzeile">
+    <Feld label="Input" typ="zahl" modus="formular" anordnung="links" einheit="g" stellen={1} platzhalter="aus dem Gerät" bind:wert={() => startwert('input'), (w) => startwertSetzen('input', w)} />
+  </div>
+  <div class="formularzeile">
+    <Feld label={mahlLabel(muehle?.skala.typ)} typ="zahl" modus="formular" anordnung="links" stellen={mahlStellen(muehle?.skala)} platzhalter="zuletzt an der Mühle" bind:wert={() => startwert('mg'), (w) => startwertSetzen('mg', w)} />
+  </div>
+  <div class="formularzeile">
+    <Feld label="Output" typ="zahl" modus="formular" anordnung="links" einheit="g" stellen={1} platzhalter="aus dem Gerät" bind:wert={() => startwert('output'), (w) => startwertSetzen('output', w)} />
+  </div>
+  <div class="formularzeile">
+    <Feld label="Zeit" typ="zahl" modus="formular" anordnung="links" einheit="s" stellen={0} platzhalter="aus dem Gerät" bind:wert={() => startwert('zeit'), (w) => startwertSetzen('zeit', w)} />
+  </div>
+</Blattliste>
+<p class="hinweis">Leer lassen heißt: Werte, die zum Brühgerät passen; beim Mahlgrad der zuletzt an dieser Mühle eingestellte. Nie 0.</p>
 
   <div class="knopfreihe">
     <Knopf stufe="primaer" onKlick={speichern} deaktiviert={entwurf.name.trim() === ''}>
@@ -115,7 +147,9 @@
   }
   .hinweis {
     color: var(--gedaempft);
-    font-size: var(--fs-satz);
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-erklaerung);
+    margin: var(--r1) 0 0;
   }
   .knopfreihe {
     margin-top: var(--r4);

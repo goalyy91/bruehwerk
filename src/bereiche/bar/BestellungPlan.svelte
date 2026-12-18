@@ -63,7 +63,7 @@
       }
       const profil = bestand.profilFuerZubereitung(pos.kaffeeId, getraenk.zubereitung);
       if (!profil) {
-        unplanbar.push({ position: pos, grund: `kein Profil für ${getraenk.zubereitung} an ${kaffeeName(pos.kaffeeId)}` });
+        unplanbar.push({ position: pos, grund: `kein Rezept für ${getraenk.zubereitung} an ${kaffeeName(pos.kaffeeId)}` });
         continue;
       }
       const kaffee = bestand.kaffees.find((k) => k.id === pos.kaffeeId);
@@ -116,7 +116,7 @@
   const reihenfolgeEingabe = $derived(
     bezugsplan.durchgaenge.map((d, i) => {
       const profil = bestand.profile.find((p) => p.id === d.profilId);
-      const bruehgeraet = profil ? bestand.bruehgeraetVon(profil.setupId) : undefined;
+      const bruehgeraet = profil ? bestand.bruehgeraetVonProfil(profil) : undefined;
       const maxEmpfindlichkeit = Math.max(
         0,
         ...d.positionIds.map((id) => bestand.getraenke.find((g) => g.id === planbar.planbare.find((p) => p.position.id === id)?.position.getraenkId)?.empfindlichkeit ?? 0),

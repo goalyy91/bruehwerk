@@ -505,8 +505,19 @@ Commits.
 | **Übungsdurchgang** (Aroma-Training) | Session, Runde, Übung |
 | **verdeckt bereitlegen** (Aroma-Training) | in den Beutel legen, in die Box legen |
 | **Zusatzfläschchen** (Aroma-Training) | Distraktor |
+| **Zubereitung** (Oberfläche; im Code `Setup`) | Setup |
+| **Rezept**, **Variante** (Oberfläche; im Code `Profil`) | Profil |
+| **Packung** (Oberfläche; im Code `Charge`) | Charge |
+| **Klicks** (an einer Klickmühle) | Mahlgrad |
 
-Die letzten drei Zeilen betreffen den Übungsmodus: „Übungsdurchgang" ist die neue
+Die vier Zeilen zu Zubereitung, Rezept, Packung und Klicks kamen mit E2
+(`docs/umbau/lastenheft-e2-e3.md`): die Oberfläche spricht so, die Bezeichner
+im Code blieben, damit Stores und Export nicht umziehen mussten
+(`docs/umbau/annahmen-e2-e3.md`, A1). Ob „Mahlgrad“ oder „Klicks“ dasteht,
+entscheidet die Mühle (`domain/rezept.ts::mahlLabel`, `fuerMuehle`) — nie
+fest im Bildschirm.
+
+Die Zeilen davor zum Übungsmodus: „Übungsdurchgang" ist die neue
 Sitzungseinheit — weder „Runde" (schon oben an Bestellung vergeben) noch „Übung"
 (schon der Trefferstand je Aroma, `daten/schema/uebung.ts`). „Verdeckt
 bereitlegen" und „Zusatzfläschchen" formulieren die Anforderung, nicht das

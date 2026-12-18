@@ -84,6 +84,21 @@ export const Shot = z.object({
   freitext: z.string().optional(),
   tastingId: Id.optional(),
   durchgangId: Id.optional(),
+  /**
+   * E2 — die Muehle, mit der tatsaechlich gemahlen wurde (Rezept-Abweichung
+   * eingerechnet). Fehlt bei Shots vor E2: dann gilt die des Rezepts.
+   */
+  muehleId: Id.optional(),
+  /**
+   * E3 — Spur einer Korrektur: die Werte vor der ersten Korrektur und der
+   * Zeitpunkt der letzten. Wer korrigiert, ueberschreibt nicht still.
+   */
+  bearbeitet: z
+    .object({
+      am: Zeitpunkt,
+      urspruenglich: ZielWerte,
+    })
+    .optional(),
 });
 export type Shot = z.infer<typeof Shot>;
 
@@ -124,14 +139,18 @@ const Stufe = z.number().int().min(0).max(4);
  * Struktur mehr. Fuenf Stufen (Index 0..4, Mitte bei 2) statt eines
  * 0-10-Kontinuums, deckungsgleich mit den fuenf Staeben von Treppe.svelte —
  * siehe domain/tasting.ts::GROESSEN fuer die Woerter je Stufe.
+ *
+ * E3 (Audit F-21): jede Groesse optional. Fehlt sie, wurde sie nicht
+ * erhoben — vorher stand der Bogen auf den Idealwerten, und wer nur die
+ * Saeure antippte, speicherte fuenf erfundene Angaben mit.
  */
 export const Groessen = z.object({
-  saeure: Stufe,
-  koerper: Stufe,
-  bitterkeit: Stufe,
-  aroma: Stufe,
-  suesse: Stufe,
-  nachklang: Stufe,
+  saeure: Stufe.optional(),
+  koerper: Stufe.optional(),
+  bitterkeit: Stufe.optional(),
+  aroma: Stufe.optional(),
+  suesse: Stufe.optional(),
+  nachklang: Stufe.optional(),
 });
 export type Groessen = z.infer<typeof Groessen>;
 

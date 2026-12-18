@@ -109,6 +109,15 @@
     bind:wert={() => entwurf.skala.schritt, (w) => (entwurf.skala = { ...entwurf.skala, schritt: (w ?? 0) })}
   />
 </div>
+<!-- Julian, 18.12.2026: eine Muehle, die nicht mehr da ist, bleibt fuer alte
+     Shots und Rezepte, erscheint aber nicht mehr in Auswahlen. -->
+<div class="formularzeile">
+  <Schalter
+    label="nicht mehr vorhanden"
+    an={entwurf.ausgemustert === true}
+    onWahl={(a) => (entwurf.ausgemustert = a || undefined)}
+  />
+</div>
 <div class="formularzeile">
   <Schalter label="Drehzahl einstellbar" an={entwurf.rpmEinstellbar} onWahl={(a) => (entwurf.rpmEinstellbar = a)} />
 </div>

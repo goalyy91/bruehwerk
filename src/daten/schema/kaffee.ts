@@ -64,6 +64,15 @@ export const Erkenntnis = z.object({
   shotId: Id.optional(),
 });
 
+/** E2 — eine Komponente eines Blends. */
+export const Komponente = z.object({
+  herkunft: z.string(),
+  varietaet: z.string().optional(),
+  aufbereitung: z.string().optional(),
+  anteil: z.number().min(0).max(100).optional(),
+});
+export type Komponente = z.infer<typeof Komponente>;
+
 /**
  * Roestgrad und Bewertung sind feste fuenfstufige Skalen (Bohnen bzw. Sterne
  * in der Oberflaeche) — kein Freitext, keine vereinfachte Ersatzform im
@@ -119,6 +128,19 @@ export const Kaffee = z.object({
   aktuelleChargeId: Id.optional(),
   bewertung: z.number().min(0).max(5).optional(),
   erkenntnisse: z.array(Erkenntnis).default([]),
+  /**
+   * E2 — „Geeignet für“ als Zubereitungen (Setup-Ids). Je angehakter
+   * Zubereitung gibt es mindestens ein Rezept (bereiche/rezepte.ts). Ein
+   * Abhaken versteckt das Rezept nur, geloescht wird nichts.
+   * `geeignetFuer` (Bruehgeraet-Typen) bleibt daneben die Kopplung an die
+   * Getraenke und wird beim Speichern aus diesen Zubereitungen abgeleitet.
+   */
+  zubereitungIds: z.array(Id).default([]),
+  /**
+   * E2 — Blend-Komponenten. Anteil optional: ein migrierter Blend traegt
+   * seinen bisherigen Text als erste Komponente ohne Anteil.
+   */
+  komponenten: z.array(Komponente).default([]),
 });
 export type Kaffee = z.infer<typeof Kaffee>;
 
@@ -293,11 +315,21 @@ const AnsatzCold = z.object({
   filtern: z.boolean(),
 });
 
+/**
+ * E2 — in der Oberflaeche ein **Rezept**: ein Kaffee × eine Zubereitung
+ * (`setupId`). Ohne `name` heisst es wie seine Zubereitung; mit `name` ist es
+ * eine **Variante** („Ristretto“). `muehleId`/`bruehgeraetId` sind nur
+ * gesetzt, wenn das Rezept vom Standardgeraet der Zubereitung abweicht
+ * (domain/rezept.ts::wirksameGeraete).
+ */
 export const Profil = z.object({
   id: Id,
   kaffeeId: Id,
   setupId: Id,
-  name: z.string().min(1),
+  name: z.string().min(1).optional(),
+  muehleId: Id.optional(),
+  bruehgeraetId: Id.optional(),
+  reihenfolge: z.number().optional(),
   standard: z.boolean(),
   ziel: ZielWerte,
   /** K6, K34, K56 — je Groesse pflegbar. Input und Mahlgrad haben keinen. */

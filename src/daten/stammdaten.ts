@@ -16,22 +16,43 @@ import { SYMPTOME } from '../domain/diagnose';
 export const MUEHLE_SCULPTOR: Muehle = {
   id: 'muehle-sculptor',
   name: 'Timemore Sculptor 076S',
-  // Nur der Espresso-Bereich ist im Konzept beziffert. Der Pour-Over-Bereich
-  // ist offen und wird nachgetragen, sobald er feststeht.
-  skala: { typ: 'numerisch', min: 3.6, max: 4.0, schritt: 0.05 },
+  kurzname: 'Sculptor',
+  // E2 (Audit F-12): hinterlegt war 3,60–4,00 — die echten Werte liegen um
+  // 2,55. Die Skala ist jetzt bewusst weit (0–10), damit kein Stepper einen
+  // echten Wert abschneidet; die Grenzen der Muehle selbst sind nicht
+  // gemessen (docs/umbau/annahmen-e2-e3.md, A6).
+  skala: { typ: 'numerisch', min: 0, max: 10, schritt: 0.05 },
   rpmEinstellbar: true,
 };
 
+/** Geliehen und zurueckgegeben (Julian, 18.12.2026) — bleibt fuer alte Shots und Rezepte, nie mehr als Vorschlag. */
 export const MUEHLE_K6: Muehle = {
   id: 'muehle-k6',
   name: 'KINGrinder K6',
+  kurzname: 'K6',
   skala: { typ: 'klicks', min: 10, max: 240, schritt: 1 },
+  rpmEinstellbar: false,
+  ausgemustert: true,
+};
+
+/**
+ * Handmuehle, Klicks, ohne Drehzahl — Standard fuer Pour Over, Moka und
+ * Cold Brew (Julian, 18.12.2026). Die Grenzen der Skala sind bewusst
+ * grosszuegig und keine Herstellerangabe (docs/umbau/annahmen-e2-e3.md, A26):
+ * eine zu enge Grenze wuerde den Stepper an einer echten Einstellung stoppen.
+ */
+export const MUEHLE_C5_PRO: Muehle = {
+  id: 'muehle-c5-pro',
+  name: 'Timemore Chestnut C5 Pro',
+  kurzname: 'C5 Pro',
+  skala: { typ: 'klicks', min: 0, max: 200, schritt: 1 },
   rpmEinstellbar: false,
 };
 
 export const BRUEHGERAET_MOZZAFIATO: Bruehgeraet = {
   id: 'bruehgeraet-mozzafiato',
   name: 'Rocket Mozzafiato R',
+  kurzname: 'Mozzafiato',
   typ: 'espresso',
   gruppen: 1,
   dampflanze: true,
@@ -53,6 +74,7 @@ export const BRUEHGERAET_MOZZAFIATO: Bruehgeraet = {
 export const BRUEHGERAET_BIALETTI_1: Bruehgeraet = {
   id: 'bruehgeraet-bialetti-1',
   name: 'Bialetti 1 Tasse',
+  kurzname: 'Bialetti 1',
   typ: 'moka',
   gruppen: 1,
   dampflanze: false,
@@ -65,6 +87,7 @@ export const BRUEHGERAET_BIALETTI_1: Bruehgeraet = {
 export const BRUEHGERAET_BIALETTI_3: Bruehgeraet = {
   id: 'bruehgeraet-bialetti-3',
   name: 'Bialetti 3 Tassen',
+  kurzname: 'Bialetti 3',
   typ: 'moka',
   gruppen: 1,
   dampflanze: false,
@@ -77,6 +100,7 @@ export const BRUEHGERAET_BIALETTI_3: Bruehgeraet = {
 export const BRUEHGERAET_HARIO_V60: Bruehgeraet = {
   id: 'bruehgeraet-hario-v60',
   name: 'Hario V60 02',
+  kurzname: 'V60',
   typ: 'pourover',
   gruppen: 1,
   dampflanze: false,
@@ -94,6 +118,7 @@ export const BRUEHGERAET_HARIO_V60: Bruehgeraet = {
 export const BRUEHGERAET_COLDBREW_KARAFFE: Bruehgeraet = {
   id: 'bruehgeraet-coldbrew-karaffe',
   name: 'Cold-Brew-Karaffe',
+  kurzname: 'Karaffe',
   typ: 'coldbrew',
   gruppen: 1,
   dampflanze: false,
@@ -127,7 +152,7 @@ export const ZUBEHOER_SCHWANENHALS: Zubehoer = {
   temperaturEinstellbar: true,
 };
 
-export const MUEHLEN: readonly Muehle[] = [MUEHLE_SCULPTOR, MUEHLE_K6];
+export const MUEHLEN: readonly Muehle[] = [MUEHLE_SCULPTOR, MUEHLE_C5_PRO, MUEHLE_K6];
 
 export const BRUEHGERAETE: readonly Bruehgeraet[] = [
   BRUEHGERAET_MOZZAFIATO,
@@ -157,34 +182,32 @@ export const ABLAUF_LEER: Ablauf = {
 };
 
 /**
- * Vier Setups aus "Dein Geraetepark": jedes Profil haengt an einem Setup,
- * damit ein Mahlgrad nie ohne Muehle gelesen wird (Befund 2). Sculptor und
- * K6 stehen fuer Pour Over gleichberechtigt nebeneinander — beide Muehlen
- * sind fuer den Hario V60 vorgesehen, ihre Mahlgrade sind nicht
- * ineinander umrechenbar.
+ * Eine Zubereitung je Art, kurze Namen, die Geraete stehen nur in der
+ * Unterzeile (Julian, 18.12.2026). Jedes Rezept haengt an einer Zubereitung,
+ * damit ein Mahlgrad nie ohne Muehle gelesen wird (Befund 2); ein Rezept mit
+ * anderer Muehle traegt sie selbst (`Profil.muehleId`, „abweichend“).
+ *
+ * Bis E2 gab es zwei Pour-Over-Setups (Sculptor und K6). Sie sind in
+ * `setup-pourover-sculptor` zusammengelegt — die Id bleibt, obwohl die Muehle
+ * jetzt die C5 Pro ist: Ids sind Verweise, keine Beschreibung. Die
+ * Umstellung (daten/migration/v2.ts) haengt Rezepte und Shots von
+ * `setup-pourover-k6` um.
  */
 export const SETUP_ESPRESSO: Setup = {
   id: 'setup-espresso',
-  name: 'Espresso · Sculptor · Mozzafiato',
+  reihenfolge: 0,
+  name: 'Espresso',
   muehleId: MUEHLE_SCULPTOR.id,
   bruehgeraetId: BRUEHGERAET_MOZZAFIATO.id,
   zubehoerIds: [ZUBEHOER_KAENNCHEN_350.id, ZUBEHOER_KAENNCHEN_500.id],
   ablaufId: ABLAUF_LEER.id,
 };
 
-export const SETUP_POUR_OVER_SCULPTOR: Setup = {
+export const SETUP_POUR_OVER: Setup = {
   id: 'setup-pourover-sculptor',
-  name: 'Pour Over · Sculptor · V60',
-  muehleId: MUEHLE_SCULPTOR.id,
-  bruehgeraetId: BRUEHGERAET_HARIO_V60.id,
-  zubehoerIds: [ZUBEHOER_SCHWANENHALS.id],
-  ablaufId: ABLAUF_LEER.id,
-};
-
-export const SETUP_POUR_OVER_K6: Setup = {
-  id: 'setup-pourover-k6',
-  name: 'Pour Over · K6 · V60',
-  muehleId: MUEHLE_K6.id,
+  reihenfolge: 1,
+  name: 'Pour Over',
+  muehleId: MUEHLE_C5_PRO.id,
   bruehgeraetId: BRUEHGERAET_HARIO_V60.id,
   zubehoerIds: [ZUBEHOER_SCHWANENHALS.id],
   ablaufId: ABLAUF_LEER.id,
@@ -192,8 +215,9 @@ export const SETUP_POUR_OVER_K6: Setup = {
 
 export const SETUP_MOKA_1: Setup = {
   id: 'setup-moka-1',
-  name: 'Moka · K6 · Bialetti 1 Tasse',
-  muehleId: MUEHLE_K6.id,
+  reihenfolge: 2,
+  name: 'Moka 1 Tasse',
+  muehleId: MUEHLE_C5_PRO.id,
   bruehgeraetId: BRUEHGERAET_BIALETTI_1.id,
   zubehoerIds: [],
   ablaufId: ABLAUF_LEER.id,
@@ -201,18 +225,20 @@ export const SETUP_MOKA_1: Setup = {
 
 export const SETUP_MOKA_3: Setup = {
   id: 'setup-moka-3',
-  name: 'Moka · K6 · Bialetti 3 Tassen',
-  muehleId: MUEHLE_K6.id,
+  reihenfolge: 3,
+  name: 'Moka 3 Tassen',
+  muehleId: MUEHLE_C5_PRO.id,
   bruehgeraetId: BRUEHGERAET_BIALETTI_3.id,
   zubehoerIds: [],
   ablaufId: ABLAUF_LEER.id,
 };
 
-/** Cold Brew mahlt an der K6 — "deutlich groeber" als der Moka-Bereich (konzept.md:949), die konkrete Zahl liefert der erste Ansatz. */
+/** Cold Brew — "deutlich groeber" als der Moka-Bereich (konzept.md:949), die konkrete Zahl liefert der erste Ansatz. */
 export const SETUP_COLDBREW: Setup = {
   id: 'setup-coldbrew',
-  name: 'Cold Brew · K6 · Karaffe',
-  muehleId: MUEHLE_K6.id,
+  reihenfolge: 4,
+  name: 'Cold Brew',
+  muehleId: MUEHLE_C5_PRO.id,
   bruehgeraetId: BRUEHGERAET_COLDBREW_KARAFFE.id,
   zubehoerIds: [],
   ablaufId: ABLAUF_LEER.id,
@@ -265,8 +291,7 @@ export const PERSON_JULIAN: Person = {
 
 export const SETUPS: readonly Setup[] = [
   SETUP_ESPRESSO,
-  SETUP_POUR_OVER_SCULPTOR,
-  SETUP_POUR_OVER_K6,
+  SETUP_POUR_OVER,
   SETUP_MOKA_1,
   SETUP_MOKA_3,
   SETUP_COLDBREW,

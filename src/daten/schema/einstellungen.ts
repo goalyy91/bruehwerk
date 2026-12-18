@@ -61,6 +61,13 @@ export const AppEinstellungen = z.object({
    * erscheint von selbst statt stillschweigend zu fehlen.
    */
   uebungStatistikAus: z.array(z.string()).optional(),
+  /**
+   * E2 + E3 — welche Umstellung des Bestands schon gelaufen ist
+   * (daten/migration/v2.ts). Fehlt = Stand 1 (vor Zubereitungen/Rezepten).
+   * Steht hier, weil dieser Datensatz mit exportiert wird: eine Datei traegt
+   * ihren Stand damit selbst mit, und ein Zurueckspielen setzt ihn zurueck.
+   */
+  datenstand: z.number().int().positive().optional(),
 });
 export type AppEinstellungen = z.infer<typeof AppEinstellungen>;
 

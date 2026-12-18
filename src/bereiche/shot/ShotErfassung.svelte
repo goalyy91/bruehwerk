@@ -20,6 +20,8 @@
   // unterschiedliche fachliche Bedeutung: eingestellt vs. gemessen).
 
   import { bestand, schreiben, chargeStatusAktualisieren } from '../bestand.svelte';
+  import { quittieren } from '../shotAktionen';
+  import { fuerMuehle, mahlLabel, mahlText } from '../../domain/rezept';
   import { neueId } from '../../daten/id';
   import { istAusErfassung } from '../../domain/erfassung';
   import { bildeMessreihe, messreiheSatz } from '../../domain/messreihe';
@@ -47,8 +49,8 @@
 
   const profil = $derived(bestand.profile.find((p) => p.id === profilId));
   const kaffee = $derived(profil ? bestand.kaffees.find((k) => k.id === profil.kaffeeId) : undefined);
-  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVon(profil.setupId) : undefined);
-  const muehle = $derived(profil ? bestand.muehleVon(profil.setupId) : undefined);
+  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVonProfil(profil) : undefined);
+  const muehle = $derived(profil ? bestand.muehleVonProfil(profil) : undefined);
   // Nur ansehbar hier (K7 "Was je Gerät gilt") — bearbeitet wird der Plan
   // ausschliesslich im Profilblatt (GussplanEditor.svelte).
   const gussplan = $derived(bestand.gusslpaene.find((g) => g.id === profil?.gussplanId));
@@ -208,6 +210,7 @@
 
   async function diagnoseAbschliessen(uebernommen: boolean) {
     if (!entwurf || !profil) return;
+    if (!bestand.shots.some((s) => s.id === entwurf!.id)) return; // inzwischen zurueckgenommen
     let aktualisiert: Shot = { ...entwurf, befunde: diagnoseBefunde, freitext: diagnoseFreitext.trim() || undefined };
     const ergebnis = diagnoseErgebnis;
     if (ergebnis && !ausserhalbMessreihe) {
@@ -273,6 +276,10 @@
       chargeId,
       profilId: profil.id,
       setupId: profil.setupId,
+      // E2: die Muehle, mit der wirklich gemahlen wurde — weicht das Rezept
+      // von der Zubereitung ab, gilt seine. Haelt die Einheit des Mahlgrads
+      // (Klicks oder Skala) am Shot fest, auch wenn das Rezept spaeter wechselt.
+      muehleId: muehle?.id,
       ist: istAusErfassung({ input, mg, rpm, kt }, istWerte, profil.ziel),
       istHerkunft: {},
       portionen: 1,
@@ -286,6 +293,16 @@
   async function schreibversuch(shot: Shot) {
     try {
       await schreiben('shot', shot);
+      // E3 / F-16: Quittung mit Rueckgaengig, egal wie es danach weitergeht.
+      // Wer zuruecknimmt, waehrend Diagnose oder Uebernahme-Frage noch
+      // offen sind, landet wieder auf der Eingabe — nichts schreibt den
+      // Shot danach noch einmal.
+      quittieren(shot, () => {
+        if (entwurf?.id === shot.id) {
+          entwurf = undefined;
+          if (phase !== 'fertig') phase = 'eingabe';
+        }
+      });
       // FIFO-Chargenrotation (Rückmeldung 2026-09-04): reicht der Rest der
       // genutzten Charge nach diesem Bezug fuer keinen weiteren mehr,
       // uebernimmt hier automatisch die naechste Charge.
@@ -348,7 +365,7 @@
 </Kopfzeile>
 
 {#if !profil || !kaffee}
-  <p class="hinweis">Profil nicht gefunden.</p>
+  <p class="hinweis">Rezept nicht gefunden.</p>
 {:else if phase === 'schreibfehler'}
   <p class="fehler-titel">Nicht gespeichert</p>
   <p class="hinweis">{schreibFehlerText}</p>
@@ -358,9 +375,9 @@
   </div>
 {:else if phase === 'keineCharge'}
   <p class="fehler-titel">Nicht gespeichert</p>
-  <p class="hinweis">Zu {kaffee.name} gibt es noch keine Charge — jeder Shot zählt auf eine Packung. Lege sie an, dann geht es hier weiter.</p>
+  <p class="hinweis">Zu {kaffee.name} gibt es noch keine Packung — jeder Shot zählt auf eine. Lege sie an, dann geht es hier weiter.</p>
   <div class="knopfreihe">
-    <Knopf stufe="primaer" onKlick={onChargeAnlegen}>Charge anlegen</Knopf>
+    <Knopf stufe="primaer" onKlick={onChargeAnlegen}>Packung anlegen</Knopf>
     <Knopf stufe="still" onKlick={shotVerwerfen}>Shot verwerfen</Knopf>
   </div>
 {:else if phase === 'diagnose'}
@@ -376,8 +393,8 @@
   {#if diagnoseErgebnis && !diagnoseUnterdrueckt}
     <div class="diagnose-vorschlag">
       <Vorschlag
-        diagnose={diagnoseErgebnis.diagnose}
-        empfehlung={diagnoseErgebnis.empfehlungstext}
+        diagnose={fuerMuehle(diagnoseErgebnis.diagnose, muehle?.skala.typ)}
+        empfehlung={fuerMuehle(diagnoseErgebnis.empfehlungstext, muehle?.skala.typ)}
         herkunft={diagnoseErgebnis.geschaetzt ? 'geschätzt aus Einzelbefund' : undefined}
         start={ausserhalbMessreihe ? 'fehlt' : 'offen'}
         begruendungFehlt={ausserhalbMessreihe}
@@ -406,7 +423,7 @@
   {/if}
 {:else if phase === 'alltagskorrektur' && mgAbweichung}
   <p class="frage-titel">
-    {mgAbweichung.neu} statt {mgAbweichung.alt} — und er war sehr gut.
+    {mahlText(mgAbweichung.neu, muehle?.skala, true)} statt {mahlText(mgAbweichung.alt, muehle?.skala)} — und er war sehr gut.
   </p>
   <p class="frage">Als neuen Ausgangswert übernehmen?</p>
   <!-- K12: eine Rezepturaenderung wird nie vorbelegt — deshalb kein
@@ -419,7 +436,7 @@
     <Knopf stufe="still" onKlick={() => alltagskorrekturAntwort(false)}>Nein</Knopf>
   </div>
 {:else}
-  <p class="setup">{profil.name}</p>
+  <p class="setup">{bestand.rezeptName(profil)}</p>
 
   {#if chargenHinweisText}
     <p class="hinweis charge-hinweis">{chargenHinweisText}</p>
@@ -443,9 +460,8 @@
       <Parameterkachel symbol="input" label="Input" wert={input} einheit="g" onAendern={(w) => (input = w)} />
       <Parameterkachel
         symbol="mahlgrad"
-        label="Mahlgrad"
+        label={mahlLabel(muehle?.skala.typ)}
         wert={mg}
-        einheit={muehle?.skala.typ === 'klicks' ? 'Klicks' : undefined}
         onAendern={(w) => (mg = w)}
       />
       {#if muehle?.rpmEinstellbar}

@@ -21,7 +21,6 @@
   import { tabVon, zuPfad, type Bereich } from './route';
   import Bar from './bar/Bar.svelte';
   import KaffeeListe from './kaffees/KaffeeListe.svelte';
-  import KaffeeNeu from './kaffees/KaffeeNeu.svelte';
   import Kaffeeblatt from './kaffees/Kaffeeblatt.svelte';
   import KaffeeBearbeiten from './kaffees/KaffeeBearbeiten.svelte';
   import Profilblatt from './kaffees/Profilblatt.svelte';
@@ -29,6 +28,7 @@
   import ShotErfassung from './shot/ShotErfassung.svelte';
   import Einstellungen from './einstellungen/Einstellungen.svelte';
   import Aktualisierung from './Aktualisierung.svelte';
+  import Snackbar from '../muster/Snackbar.svelte';
   import Geraete from './einstellungen/Geraete.svelte';
   import Verhalten from './einstellungen/Verhalten.svelte';
   import MuehleAnsicht from './einstellungen/MuehleAnsicht.svelte';
@@ -39,6 +39,7 @@
   import { bruehgeraetEntwurf } from './einstellungen/bruehgeraetEntwurf.svelte';
   import SetupAnsicht from './einstellungen/SetupAnsicht.svelte';
   import Setupblatt from './einstellungen/Setupblatt.svelte';
+  import Zubereitungen from './einstellungen/Zubereitungen.svelte';
   import Musterblatt from './Musterblatt.svelte';
   import Beobachtungen from './einstellungen/Beobachtungen.svelte';
   import Historie from './historie/Historie.svelte';
@@ -164,7 +165,7 @@
         onNeu={() => navigation.gehe({ name: 'kaffeeNeu' })}
       />
     {:else if route.name === 'kaffeeNeu'}
-      <KaffeeNeu
+      <KaffeeBearbeiten
         onZurueck={() => navigation.zurueck()}
         onAngelegt={(id) => navigation.ersetze({ name: 'kaffee', kaffeeId: id })}
       />
@@ -243,6 +244,7 @@
     {:else if route.name === 'einstellungen'}
       <Einstellungen
         onOeffnenGeraete={() => navigation.gehe({ name: 'geraete' })}
+        onOeffnenZubereitungen={() => navigation.gehe({ name: 'zubereitungen' })}
         onOeffnenVerhalten={() => navigation.gehe({ name: 'verhalten' })}
         onOeffnenBeobachtungen={() => navigation.gehe({ name: 'beobachtungen' })}
         onOeffnenGetraenke={() => navigation.gehe({ name: 'getraenke' })}
@@ -280,12 +282,16 @@
       <Sicherungen onZurueck={() => navigation.zurueck()} />
     {:else if route.name === 'cloudSicherung'}
       <CloudSicherung onZurueck={() => navigation.zurueck()} />
+    {:else if route.name === 'zubereitungen'}
+      <Zubereitungen
+        onZurueck={() => navigation.zurueck()}
+        onOeffnen={(id) => navigation.gehe(id ? { name: 'setup', id } : { name: 'setupNeu' })}
+      />
     {:else if route.name === 'geraete'}
       <Geraete
         onZurueck={() => navigation.zurueck()}
         onOeffnenMuehle={(id) => navigation.gehe(id ? { name: 'muehle', id } : { name: 'muehleNeu' })}
         onOeffnenBruehgeraet={(id) => navigation.gehe(id ? { name: 'bruehgeraet', id } : { name: 'bruehgeraetNeu' })}
-        onOeffnenSetup={(id) => navigation.gehe(id ? { name: 'setup', id } : { name: 'setupNeu' })}
       />
     {:else if route.name === 'musterblatt'}
       <Musterblatt onZurueck={() => navigation.zurueck()} />
@@ -325,7 +331,7 @@
         setupId={route.id}
         onZurueck={() => navigation.zurueck()}
         onBearbeiten={() => navigation.gehe({ name: 'setupBearbeiten', id: route.id })}
-        onGeloescht={() => navigation.ersetze({ name: 'geraete' })}
+        onGeloescht={() => navigation.ersetze({ name: 'zubereitungen' })}
       />
     {:else if route.name === 'setupNeu'}
       <Setupblatt onZurueck={() => navigation.zurueck()} />
@@ -340,6 +346,9 @@
        Bildschirms zu verdecken. Zeigt sich nur, wenn es etwas zu melden
        gibt (Aktualisierung.svelte). -->
   <Aktualisierung />
+
+  <!-- Die eine Ausgabestelle fuer melden() (E3: Quittung, Rueckgaengig). -->
+  <Snackbar />
 
   <nav class="leiste" aria-label="Bereiche">
     {#each BEREICHE as bereich (bereich.id)}

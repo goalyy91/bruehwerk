@@ -50,7 +50,7 @@
     fehler = undefined;
     const anzahl = bestand.setups.filter((s) => s.bruehgeraetId === geraet.id).length;
     if (anzahl > 0) {
-      fehler = `wird noch von ${anzahl} Setup${anzahl === 1 ? '' : 's'} benutzt und kann nicht gelöscht werden`;
+      fehler = `wird noch von ${anzahl} Zubereitung${anzahl === 1 ? '' : 'en'} benutzt und kann nicht gelöscht werden`;
       return;
     }
     await loeschen('bruehgeraet', geraet.id);

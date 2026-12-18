@@ -153,6 +153,9 @@ export function migriereSeiten(seiten: readonly SeedSeite[], gezogenAmMs: number
       aktuelleChargeId: chargeId,
       bewertung: sterneOderZahl(seite.properties['Bewertung']),
       erkenntnisse,
+      // E2 — wird unten aus den migrierten Profilen gefuellt.
+      zubereitungIds: [],
+      komponenten: [],
     });
 
     // Profile — nach varianteName auffindbar fuer die Shot-Zuordnung unten.
@@ -227,6 +230,11 @@ export function migriereSeiten(seiten: readonly SeedSeite[], gezogenAmMs: number
           warum: migrierteProfilIds.length === 0 ? 'kein Profil dieses Kaffees wurde migriert' : 'mehrere Profile — nicht eindeutig, welchem der Gussplan gehört',
         });
       }
+    }
+
+    const dieserKaffee = kaffees[kaffees.length - 1];
+    if (dieserKaffee) {
+      dieserKaffee.zubereitungIds = [...new Set(profile.filter((p) => p.kaffeeId === kaffeeId).map((p) => p.setupId))];
     }
 
     // Shots — Zuordnung zum Profil ueber die Gruppen-Ueberschrift, sonst

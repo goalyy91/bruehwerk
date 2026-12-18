@@ -16,10 +16,15 @@
  * schreibt docs/umbau/beispielbestand.json.
  */
 import type { ExportSammlungen } from '../src/daten/export';
-import { EXPORT_SCHEMA_VERSION } from '../src/daten/export';
 import { AROMASET_SCA, AROMASET_LENEZ, flaeschchenId } from '../src/daten/aromen';
 
 type S = Partial<ExportSammlungen>;
+/**
+ * E2 + E3: der Beispielbestand bleibt bewusst im Format von Stand 1 — so
+ * geht er beim Import durch dieselbe Umstellung (daten/migration/v2.ts) wie
+ * Julians echte Daten beim Update, und die Vorschau zeigt deren Ergebnis.
+ */
+type KaffeeV1 = Omit<ExportSammlungen['kaffee'][number], 'zubereitungIds' | 'komponenten'>;
 type Shot = ExportSammlungen['shot'][number];
 
 const TAG = 86_400_000;
@@ -52,7 +57,7 @@ export function baueBeispielbestand(jetzt: number) {
   const tag = (vorTagen: number, stunde: number, minute = 0) => heute.getTime() - vorTagen * TAG + (stunde * 60 + minute) * 60_000;
 
   // ---- Kaffees und Chargen ----
-  const kaffee: ExportSammlungen['kaffee'] = [
+  const kaffee: KaffeeV1[] = [
     {
       id: 'bsp-kaffee-kenia', name: 'Kenia Kiambu AA', roester: 'Rösterei Hafenblick', aktiv: true, art: 'single',
       herkunft: ['Kenia'], varietaet: 'SL28, SL34', anbauhoehe: 1750, aufbereitung: 'washed', roestgrad: 2,
@@ -266,7 +271,9 @@ export function baueBeispielbestand(jetzt: number) {
         const teil = gruppe.slice(i, i + 2);
         const kaffeeId = teil[0]!.kaffeeId;
         const prof = profilFuer(kaffeeId);
-        const s = neuerShot(t, stunde, prof.id, chargeFuer(kaffeeId), {}, 'sehr gut', { portionen: 2 });
+        // Wie die App bis E3 schrieb: Platzhalter „okay“ (Audit F-10); jeder
+        // dritte ist nachtraeglich in der Historie bewertet worden.
+        const s = neuerShot(t, stunde, prof.id, chargeFuer(kaffeeId), {}, (dNr + 1) % 3 === 0 ? 'sehr gut' : 'okay', { portionen: 2 });
         const d = {
           id: `bsp-durchgang-${++dNr}`, geraetId: 'bruehgeraet-mozzafiato', kaffeeId, chargeId: s.chargeId, profilId: prof.id,
           shotId: s.id, positionIds: teil.map((p) => p.id), urteilGemeinsam: true, erledigt: true,
@@ -335,8 +342,8 @@ export function baueBeispielbestand(jetzt: number) {
   });
 
   const sammlungen: S = {
-    kaffee, charge, profil, gussplan, shot, tasting, person, position, durchgang, bestellung,
+    kaffee: kaffee as ExportSammlungen['kaffee'], charge, profil, gussplan, shot, tasting, person, position, durchgang, bestellung,
     uebung, uebungsdurchgang, uebungsantwort,
   };
-  return { schemaVersion: EXPORT_SCHEMA_VERSION, erzeugtAm: jetzt, sammlungen };
+  return { schemaVersion: 1, erzeugtAm: jetzt, sammlungen };
 }

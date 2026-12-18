@@ -93,6 +93,7 @@ const HAUPTWOERTER = [
   'Shot', 'Verkostung', 'Bericht', 'Bestellung', 'Datenblatt', 'Regel',
   'Zeile', 'Getränk', 'Extra', 'Bohne', 'Profil', 'Charge', 'Setup',
   'Mühle', 'Brühgerät', 'Person', 'Import', 'Ja', 'Nein',
+  'Komponente', 'Rezept', 'Variante', 'Zubereitung', 'Packung',
 ] as const;
 
 /**

@@ -22,7 +22,8 @@
   import type { AppEinstellungen } from '../../daten/schema';
   import { EINSTELLUNGEN_ID } from '../../daten/schema';
 
-  let { onOeffnenGeraete, onOeffnenVerhalten, onOeffnenBeobachtungen, onOeffnenGetraenke, onOeffnenPersonen, onOeffnenSicherungen, onOeffnenCloud }: {
+  let { onOeffnenZubereitungen, onOeffnenGeraete, onOeffnenVerhalten, onOeffnenBeobachtungen, onOeffnenGetraenke, onOeffnenPersonen, onOeffnenSicherungen, onOeffnenCloud }: {
+    onOeffnenZubereitungen: () => void;
     onOeffnenGeraete: () => void;
     onOeffnenVerhalten: () => void;
     onOeffnenBeobachtungen: () => void;
@@ -61,6 +62,7 @@
      die Wege hinein, die Darstellung und die Daten. -->
 <h2>Verwalten</h2>
 <Blattliste>
+  <Blattzeile label="Zubereitungen" akzent onKlick={onOeffnenZubereitungen} />
   <Blattzeile label="Getränke verwalten" akzent onKlick={onOeffnenGetraenke} />
   <Blattzeile label="Geräte verwalten" akzent onKlick={onOeffnenGeraete} />
   <Blattzeile label="Personen verwalten" akzent onKlick={onOeffnenPersonen} />

@@ -45,7 +45,7 @@
     fehler = undefined;
     const anzahl = bestand.setups.filter((s) => s.muehleId === muehle.id).length;
     if (anzahl > 0) {
-      fehler = `wird noch von ${anzahl} Setup${anzahl === 1 ? '' : 's'} benutzt und kann nicht gelöscht werden`;
+      fehler = `wird noch von ${anzahl} Zubereitung${anzahl === 1 ? '' : 'en'} benutzt und kann nicht gelöscht werden`;
       return;
     }
     await loeschen('muehle', muehle.id);
@@ -65,6 +65,10 @@
       </div>
     {/snippet}
   </Kopfzeile>
+
+  {#if muehle.ausgemustert}
+    <p class="ausgemustert">Nicht mehr vorhanden — bleibt für alte Shots und Rezepte, erscheint in keiner Auswahl mehr.</p>
+  {/if}
 
   {#if fehler}
     <p class="fehler">Nicht gelöscht: {fehler}.</p>
@@ -100,6 +104,12 @@
 {/if}
 
 <style>
+  .ausgemustert {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-satz);
+    color: var(--gedaempft);
+    margin: 0 0 var(--r4);
+  }
   .kopf-aktionen {
     display: flex;
     align-items: center;

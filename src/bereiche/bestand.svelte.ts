@@ -10,10 +10,12 @@
  */
 import { alle, schreiben as ablageSchreiben, loeschen as ablageLoeschen, type SammlungWert } from '../daten/ablage';
 import { seedFallsLeer } from '../daten/seed';
+import { bestandUmstellen } from '../daten/umstellung';
 import { speicherSichern, type SpeicherZustand } from '../daten/speicher';
 import type { Sammlung } from '../daten/db';
 import { chargeAusgeschieden, naechsteAktiveCharge, benoetigtProBezug } from '../domain/vorrat';
 import { gezaehltePositionen as zaehlbarePositionen } from '../domain/ranking';
+import { rezeptName, wirksameGeraete } from '../domain/rezept';
 
 class Bestand {
   kaffees = $state<SammlungWert['kaffee'][]>([]);
@@ -62,6 +64,15 @@ class Bestand {
       // Beim allerersten Start ist die DB leer — dann traegt seedFallsLeer
       // den Geraetepark aus stammdaten.ts ein, bevor gelesen wird.
       await seedFallsLeer();
+      // E2 + E3: einmalige Umstellung auf Zubereitungen/Rezepte, mit Sicherung
+      // davor. Scheitert sie, laeuft die App auf dem alten Stand weiter —
+      // die neuen Bildschirme lesen ihn mit (Rezept ohne zubereitungIds
+      // zeigt alle Rezepte, ein Profilname bleibt dann Variantenname).
+      try {
+        await bestandUmstellen();
+      } catch (fehler) {
+        console.error('Umstellung auf Stand 2 nicht gelaufen', fehler);
+      }
       const [
         kaffees,
         chargen,
@@ -164,6 +175,47 @@ class Bestand {
     return setup ? this.muehlen.find((m) => m.id === setup.muehleId) : undefined;
   }
 
+  /** E2 — die Geraete, mit denen ein Rezept tatsaechlich arbeitet (Abweichung vom Standard der Zubereitung eingerechnet). */
+  bruehgeraetVonProfil(profil: SammlungWert['profil']): SammlungWert['bruehgeraet'] | undefined {
+    const setup = this.setups.find((s) => s.id === profil.setupId);
+    const id = wirksameGeraete(profil, setup).bruehgeraetId;
+    return this.bruehgeraete.find((b) => b.id === id);
+  }
+
+  muehleVonProfil(profil: SammlungWert['profil']): SammlungWert['muehle'] | undefined {
+    const setup = this.setups.find((s) => s.id === profil.setupId);
+    const id = wirksameGeraete(profil, setup).muehleId;
+    return this.muehlen.find((m) => m.id === id);
+  }
+
+  /** Die Muehle eines Shots: die beim Loggen festgehaltene, sonst die seines Rezepts. */
+  muehleVonShot(shot: SammlungWert['shot']): SammlungWert['muehle'] | undefined {
+    if (shot.muehleId) return this.muehlen.find((m) => m.id === shot.muehleId);
+    const profil = this.profile.find((p) => p.id === shot.profilId);
+    return profil ? this.muehleVonProfil(profil) : this.muehleVon(shot.setupId);
+  }
+
+  /**
+   * Muehlen, die man waehlen kann: keine ausgemusterte (der zurueckgegebene
+   * K6, Julian 18.12.2026) — ausser der, die schon gewaehlt ist, sonst
+   * stuende in der Auswahl ein Wert ohne Zeile.
+   */
+  muehlenZurAuswahl(gewaehltId?: string): SammlungWert['muehle'][] {
+    return this.muehlen.filter((m) => !m.ausgemustert || m.id === gewaehltId);
+  }
+
+  /** E2 — Zubereitungen in der festgelegten Reihenfolge. */
+  zubereitungen(): SammlungWert['setup'][] {
+    return [...this.setups].sort(
+      (a, b) => (a.reihenfolge ?? Infinity) - (b.reihenfolge ?? Infinity) || a.name.localeCompare(b.name, 'de'),
+    );
+  }
+
+  /** „Espresso“ bzw. der Variantenname. */
+  rezeptName(profil: SammlungWert['profil']): string {
+    return rezeptName(profil, this.setups.find((s) => s.id === profil.setupId));
+  }
+
   tastingVon(shotId: string): SammlungWert['tasting'] | undefined {
     return this.tastings.find((t) => t.shotId === shotId);
   }
@@ -188,7 +240,7 @@ class Bestand {
    * dieselben Woerter wie Bruehgeraet.typ (siehe daten/stammdaten-getraenke.ts).
    */
   profilFuerZubereitung(kaffeeId: string, zubereitung: string): SammlungWert['profil'] | undefined {
-    const passende = this.profileVon(kaffeeId).filter((p) => this.bruehgeraetVon(p.setupId)?.typ === zubereitung);
+    const passende = this.profileVon(kaffeeId).filter((p) => this.bruehgeraetVonProfil(p)?.typ === zubereitung);
     return passende.find((p) => p.standard) ?? passende[0];
   }
 }
