@@ -273,3 +273,25 @@ Wie oben, dazu: Eingabefelder in Bausteinen (`Chips`-Freitext, `Suchfeld`,
 Bildschirmen auf `Feld` (Formularmodus, wo ein Knopf speichert), Regel „kein
 eigenes Eingabefeld außerhalb von Feld“, Zahlen in Bildschirmen über
 `domain/zahl.ts` (F-30), Beispielbestand und Abnahme-Durchlauf.
+
+## Stand Schritt 3 · Anschluss und Abnahme-Durchlauf (erledigt, 18.12.2026)
+
+- Alle Eingabefelder in den Bildschirmen laufen über `Feld` (Formularmodus, wo
+  ein Knopf speichert; sofort sonst). Einziges rohes `<input>` in `bereiche`:
+  der verborgene Dateiwähler in `Backup.svelte`.
+- Bildsprache-Regeln gelten für alle Bausteine (Vermerk `@bedienbaustein`
+  entfällt), neu: kein rohes Eingabefeld in `bereiche`, Eingaben in `muster`
+  nur in Eingabebausteinen, jedes Eingabefeld beschriftet. `ALTLASTEN` leer.
+- Musterblatt: Wertkachel öffnet den Stepper im Sheet.
+- Zahlen im Bild über `domain/zahl.ts` (Restmengen, Gussplan, Kessel,
+  Mahlgrad, Brühgruppe, Übungsquoten).
+- Befund Strang B behoben: Zurück auf denselben Pfad (Sheet, Datenblatt)
+  lässt Scroll und Seitenübergang stehen.
+- Beispielbestand: `docs/umbau/beispielbestand.json`, erzeugt von
+  `werkzeuge/beispielbestand.ts`, geprüft von `tests/beispielbestand.test.ts`.
+- axe-core (WCAG 2.1 AA) auf Musterblatt und neun Bildschirmen mit
+  Beispielbestand, hell und dunkel: 0 Verstöße.
+- Screenshots 390 × 844: `docs/umbau/screenshots/abnahme/`.
+- Bewusst offen für E5: Serif auf Namen in Karten und Listen (Inhalt, kein
+  Bedienelement); Wertkachel ist auf den Bildschirmen noch nicht im Einsatz
+  (Parameterkachel bleibt bis E5).
