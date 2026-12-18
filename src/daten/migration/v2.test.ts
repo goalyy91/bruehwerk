@@ -170,14 +170,35 @@ describe('Umstellung auf Stand 2 — Bestand aus der Notion-Migration', () => {
 
   it('leitet die Zubereitungen je Kaffee ab und legt fuer „geeignet fuer“ ohne Rezept eins an — nie mit Mahlgrad 0', () => {
     expect(kaffees.find((k) => k.id === 'notion-0')?.zubereitungIds).toEqual(['setup-espresso']);
-    // Guji: Rezept am Siebtraeger, „Best Fit“ Pour Over -> zusaetzlich die erste Pour-Over-Zubereitung.
-    expect(kaffees.find((k) => k.id === 'notion-2')?.zubereitungIds).toEqual(['setup-espresso', 'setup-pourover-sculptor']);
-    const neu = profile.find((p) => p.id === umstellungsRezeptId('notion-2', 'setup-pourover-sculptor'));
-    expect(neu?.ziel.mg).not.toBe(0);
+    // Guji: „Pour Over“ am Siebtraeger-Setup -> umgehaengt auf Pour Over mit derselben Muehle,
+    // damit braucht „Best Fit“ Pour Over kein zusaetzliches Rezept.
+    expect(kaffees.find((k) => k.id === 'notion-2')?.zubereitungIds).toEqual(['setup-pourover-sculptor']);
+    expect(profile.find((p) => p.id === 'notion-2-profil-0')).toMatchObject({ setupId: 'setup-pourover-sculptor' });
+    expect(profile.find((p) => p.id === 'notion-2-profil-0')?.name).toBeUndefined();
     // Kenia: kein Profil, Best Fit Cold Brew.
     const kalt = profile.find((p) => p.id === umstellungsRezeptId('notion-6', 'setup-coldbrew'));
     expect(kalt?.ziel.mg).toBeGreaterThan(0);
-    expect(bericht.neueRezepte).toHaveLength(2);
+    expect(bericht.neueRezepte).toEqual([{ kaffee: 'Kenia', zubereitung: expect.stringContaining('Cold Brew') }]);
+  });
+
+  it('haengt ein Profil, dessen Name eine andere Zubereitungsart nennt, samt Shots um', () => {
+    expect(bericht.umgehaengt).toEqual([
+      expect.objectContaining({ kaffee: 'Äthiopien Guji', name: 'Pour Over', muehleAbweichend: false, shots: 3 }),
+    ]);
+    const shots = sammlungen['shot'] as { profilId: string; setupId: string }[];
+    expect(shots.filter((s) => s.profilId === 'notion-2-profil-0').every((s) => s.setupId === 'setup-pourover-sculptor')).toBe(true);
+  });
+
+  it('nimmt beim Umhaengen ohne passende Muehle die bisherige als Abweichung mit', () => {
+    const roh2 = notionBestandV1();
+    (roh2['profil'] as Record<string, unknown>[]).push({
+      id: 'kalt-1', kaffeeId: 'notion-6', setupId: 'setup-espresso', name: 'Cold Brew', standard: true,
+      ziel: { input: 60, mg: 9.5, output: 900, zeit: 57600 }, spielraum: SPIEL, modus: 'dialin',
+    });
+    const { sammlungen: s2, bericht: b2 } = stelleAufV2(roh2);
+    const p = (s2['profil'] as Record<string, unknown>[]).find((x) => x['id'] === 'kalt-1');
+    expect(p).toMatchObject({ setupId: 'setup-coldbrew', muehleId: 'muehle-sculptor' });
+    expect(b2.umgehaengt.find((u) => u.name === 'Cold Brew')?.muehleAbweichend).toBe(true);
   });
 
   it('korrigiert die Sculptor-Skala nur, wenn sie noch die alte ist', () => {

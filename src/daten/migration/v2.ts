@@ -40,6 +40,7 @@
  */
 import {
   aehnlichstesRezept,
+  BRUEHTYP_LABEL,
   istZubereitungsName,
   startwerteAusZubereitung,
   type BruehTyp,
@@ -65,6 +66,14 @@ export interface UmstellungsBericht {
   readonly blends: readonly string[];
   readonly skalaKorrigiert: boolean;
   readonly doppelteZubereitungen: readonly (readonly string[])[];
+  /**
+   * Profile, deren Name eine andere Zubereitungsart nennt als ihr Setup
+   * („Pour Over“ am Espresso-Setup) — Erbe der Notion-Migration, die das
+   * Setup aus dem Mahlgrad-Bereich riet. Sie werden auf eine Zubereitung
+   * der genannten Art umgehaengt, mit derselben Muehle (sonst als
+   * abweichende Muehle im Rezept). Shots ziehen mit.
+   */
+  readonly umgehaengt: readonly { kaffee: string; name: string; von: string; nach: string; muehleAbweichend: boolean; shots: number }[];
 }
 
 /** Stammreihenfolge der Start-Zubereitungen (daten/stammdaten.ts::SETUPS). */
@@ -163,6 +172,48 @@ export function stelleAufV2(eingang: RohSammlungen): { sammlungen: RohSammlungen
     return ausBestand ? str(ausBestand, 'zubereitung') : GETRAENK_ZU_ZUBEREITUNG[n];
   };
   const kaffeeName = (id: string) => str(kaffees.find((k) => k['id'] === id) ?? {}, 'name') ?? id;
+
+  // --- Rezepte: am falschen Setup? -------------------------------------------
+  // Nennt der Name eine Zubereitungsart (oder ein Getraenk), die nicht zum
+  // Bruehgeraet des Setups passt, haengt das Profil um. Ziel: dieselbe Art
+  // mit derselben Muehle; gibt es die nicht, die erste dieser Art und die
+  // bisherige Muehle als Abweichung — der Mahlgrad gehoert zu ihr.
+  const umgehaengt: { kaffee: string; name: string; von: string; nach: string; muehleAbweichend: boolean; shots: number }[] = [];
+  const typAusName = (name: string): BruehTyp | undefined => {
+    const n = name.trim().toLocaleLowerCase('de');
+    const ausLabel = (Object.entries(BRUEHTYP_LABEL) as [BruehTyp, string][]).find(([, label]) => label.toLocaleLowerCase('de') === n)?.[0];
+    return ausLabel ?? (getraenkTyp(name) as BruehTyp | undefined);
+  };
+  for (const p of profile) {
+    const name = str(p, 'name');
+    const setupId = str(p, 'setupId') ?? '';
+    const istTyp = typVon(setupId);
+    const sollTyp = name ? typAusName(name) : undefined;
+    if (!name || !istTyp || !sollTyp || sollTyp === istTyp) continue;
+    const muehleId = str(p, 'muehleId') ?? str(setupVon.get(setupId) ?? {}, 'muehleId');
+    const derArt = geordnet.filter((s) => typVon(str(s, 'id') ?? '') === sollTyp);
+    const ziel = derArt.find((s) => s['muehleId'] === muehleId) ?? derArt[0];
+    if (!ziel) continue;
+    const zielId = str(ziel, 'id') ?? '';
+    const muehleAbweichend = muehleId !== undefined && ziel['muehleId'] !== muehleId;
+    p['setupId'] = zielId;
+    if (muehleAbweichend) p['muehleId'] = muehleId;
+    let anzahl = 0;
+    for (const s of shots) {
+      if (s['profilId'] === p['id'] && s['setupId'] !== zielId) {
+        s['setupId'] = zielId;
+        anzahl++;
+      }
+    }
+    umgehaengt.push({
+      kaffee: kaffeeName(str(p, 'kaffeeId') ?? ''),
+      name,
+      von: str(setupVon.get(setupId) ?? {}, 'name') ?? setupId,
+      nach: str(ziel, 'name') ?? zielId,
+      muehleAbweichend,
+      shots: anzahl,
+    });
+  }
   const gruppen = new Map<string, Roh[]>();
   for (const p of profile) {
     const schluessel = `${str(p, 'kaffeeId')}|${str(p, 'setupId')}`;
@@ -301,7 +352,7 @@ export function stelleAufV2(eingang: RohSammlungen): { sammlungen: RohSammlungen
 
   return {
     sammlungen,
-    bericht: { varianten, ohneNamen, neueRezepte, offenGesetzt, okayBelassen, blends, skalaKorrigiert, doppelteZubereitungen },
+    bericht: { varianten, ohneNamen, neueRezepte, offenGesetzt, okayBelassen, blends, skalaKorrigiert, doppelteZubereitungen, umgehaengt },
   };
 }
 
