@@ -551,6 +551,16 @@ h2 {
   /* -- Strang A · Eingabe -- */
 
   /* -- Strang B · Ebenen -- */
+  --z-sheet: 50; /* über Rahmen und Tab-Leiste */
+  --z-snackbar: 40; /* unter einem offenen Sheet */
+  --sheet-max: calc(100dvh - var(--r7)); /* oben bleibt ein Streifen Seite sichtbar */
+  --griff-breite: 36px;
+  --griff-hoehe: 5px;
+  --radio: 22px; /* Radiokreis in Auswahl-Zeilen */
+  --radio-punkt: 10px;
+  --snackbar-abstand: calc(var(--fusszeile) + var(--safe-unten) + var(--r3)); /* über der Tab-Leiste */
+  --t-ausweichen: 180ms; /* Nachbarn in der Sortierliste */
+  --snackbar-breite: 560px; /* auf breiten Bildschirmen nicht über die ganze Breite */
 
   /* -- Strang C · Bedienung -- */
   /* Griff des Schalters: in beiden Themes hell, wie jedes native System —

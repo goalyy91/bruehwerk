@@ -1,28 +1,27 @@
 <script lang="ts">
-  // Einzelauswahl — Ergaenzung zum Musterblatt (Paket 03, Korrekturrunde).
-  // Dieselbe Chip-Optik wie Muster 3 (Chips.svelte): gleiche Tokens, gleicher
-  // "gewaehlt"-Zustand (Akzentstrich unten). Anders als Chips.svelte aber
-  // *einfach* statt mehrfach, ohne Staerke-Untermenue, kontrolliert ueber
-  // wert/onWahl — ersetzt ein natives <select>, wo wenige Optionen reichen.
+  // Einzelauswahl — wenige Optionen als Chips nebeneinander, ein Tipp wählt.
+  // Optional Mehrfachauswahl über `gewaehlt` (Beschreiben eines Aromas).
   //
-  // Kein eigenes Muster aus der Uebergabe, weil kein Alltagspfad-Bildschirm
-  // eine Einzelauswahl aus > 2 Optionen braucht (K73s LesartUmschalter deckt
-  // genau 2 ab). Verwaltungsformulare (Kaffee/Geraet anlegen) brauchen es
-  // trotzdem — hier die Loesung in derselben Formsprache statt einer
-  // nativen.
+  // E1, Strang B (18.12.2026): neues Aussehen nach Lastenheft E1 (Chips:
+  // gewählt = Akzent-Fläche/Akzent, 44 px, Sans), Vibration bei Wahl,
+  // Schnittstelle unverändert.
+  //
+  // Bewusst **nicht** auf Auswahl (Sheet) umgestellt, obwohl der Plan das
+  // vorsah: Einzelauswahl sitzt im Schnellweg der Bar und in der Bestellung.
+  // Ein Sheet machte aus einem Tipp zwei (öffnen, wählen) und verlängerte
+  // damit den Alltagspfad (CLAUDE.md, „Zwei-Tap-Alltagspfad“). Inhaltlich
+  // ist Einzelauswahl dasselbe wie die neuen Auswahlchips (Strang C) und
+  // geht im Anschluss (Schritt 3) in ihnen auf.
+  //
+  // Feste Position: die Reihenfolge kommt allein aus `optionen`; Wählen
+  // ändert nur den Zustand (F-35, gilt für alle Chips).
+  //
+  // Herkunftszeichen (`symbol`, K54) wie in Auswahl.svelte.
+  import { tippen } from './haptik.svelte';
 
-  // Optionales `symbol` je Option — dieselben drei Herkunftszeichen aus K54
-  // (gefuellter Punkt · Ring · gestrichelter Ring, siehe Herkunft.svelte),
-  // fuer Auswahlen wie die Herkunft-Zeile der Temperaturtabelle. Rein
-  // additiv: wer es weglaesst, sieht nur den Text wie bisher.
   type Zeichen = 'punkt' | 'ring' | 'gestrichelt';
   type Option<T extends string> = { wert: T; label: string; symbol?: Zeichen };
 
-  // `gewaehlt` (optional, Lern-Nachzug Etappe 4): macht daraus eine
-  // Mehrfachauswahl ohne Staerke — fuer das Beschreiben eines neuen Aromas.
-  // Bewusst keine Chips.svelte: ein Chip ist in Brühwerk eine Auffaelligkeit
-  // MIT Staerke (ux-regeln Regel 5). Der Aufrufer schaltet selbst um; ohne
-  // `gewaehlt` bleibt alles wie bisher.
   let {
     optionen,
     wert = '',
@@ -34,16 +33,29 @@
     gewaehlt?: readonly string[];
     onWahl: (wert: string) => void;
   } = $props();
+
+  const mehrfach = $derived(gewaehlt !== undefined);
+
+  function istGewaehlt(w: string): boolean {
+    return gewaehlt ? gewaehlt.includes(w) : w === wert;
+  }
+
+  function waehlen(w: string) {
+    tippen();
+    onWahl(w);
+  }
 </script>
 
-<div class="einzelauswahl">
+<div class="einzelauswahl" role={mehrfach ? 'group' : 'radiogroup'}>
   {#each optionen as option (option.wert)}
     <button
       type="button"
-      class="chip"
-      class:gewaehlt={gewaehlt ? gewaehlt.includes(option.wert) : option.wert === wert}
-      aria-pressed={gewaehlt ? gewaehlt.includes(option.wert) : undefined}
-      onclick={() => onWahl(option.wert)}
+      class="chip druck"
+      class:gewaehlt={istGewaehlt(option.wert)}
+      role={mehrfach ? undefined : 'radio'}
+      aria-checked={mehrfach ? undefined : istGewaehlt(option.wert)}
+      aria-pressed={mehrfach ? istGewaehlt(option.wert) : undefined}
+      onclick={() => waehlen(option.wert)}
     >
       {#if option.symbol}
         <span class="zeichen" class:voll={option.symbol === 'punkt'} class:ring={option.symbol === 'ring'} class:gestrichelt={option.symbol === 'gestrichelt'}></span>
@@ -57,22 +69,36 @@
   .einzelauswahl {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--r2);
   }
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    min-height: var(--treffer);
-    padding: 0 var(--r3);
-    border: none;
+    gap: var(--r2);
+    min-height: var(--tap);
+    padding: 0 var(--r4);
+    border: 1px solid var(--feldrand);
     border-radius: var(--r-pille);
-    background: var(--vertiefung);
-    color: var(--satz);
+    background: var(--blatt);
+    color: var(--tinte);
     font-family: var(--schrift-sans);
-    font-size: var(--fs-satz);
+    font-size: var(--fs-text);
     cursor: pointer;
-    transition: background var(--t-auswahl) var(--e-rein);
+    transition:
+      background var(--t-auswahl) var(--e-rein),
+      border-color var(--t-auswahl) var(--e-rein),
+      transform var(--t-druck) var(--e-rein);
+  }
+  .chip:active:not(.gewaehlt),
+  :global([data-vorschau='gedrueckt']) .chip:not(.gewaehlt) {
+    background: var(--gedrueckt);
+  }
+  /* Kein Fettdruck bei Wahl: er machte den Chip breiter und schöbe die
+     Nachbarn — genau das Springen, das das Audit bemängelt. */
+  .chip.gewaehlt {
+    background: var(--akzent-flaeche);
+    border-color: var(--akzent);
+    color: var(--akzent);
   }
   .zeichen {
     display: inline-block;
@@ -82,26 +108,12 @@
     flex: none;
   }
   .zeichen.voll {
-    background: var(--tinte);
+    background: currentColor;
   }
   .zeichen.ring {
-    border: 1px solid var(--gedaempft);
+    border: 1px solid currentColor;
   }
   .zeichen.gestrichelt {
-    border: 1px dashed var(--gedaempft);
-  }
-  .chip.gewaehlt {
-    background: var(--fuellung);
-    color: var(--auf-fuellung);
-  }
-  /* Das Herkunftszeichen ist gegen --tinte/--gedaempft gezeichnet — auf der
-     Füllfläche braucht es die Gegenfarbe, sonst verschwindet es im Dunkel-
-     Theme (--fuellung ist dort hell, --tinte ist es dort ebenfalls). */
-  .chip.gewaehlt .zeichen.voll {
-    background: var(--auf-fuellung);
-  }
-  .chip.gewaehlt .zeichen.ring,
-  .chip.gewaehlt .zeichen.gestrichelt {
-    border-color: var(--auf-fuellung);
+    border: 1px dashed currentColor;
   }
 </style>
