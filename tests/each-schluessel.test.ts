@@ -36,8 +36,6 @@ const GEPRUEFT: Record<string, string> = {
   'bereiche/kaffees/KaffeeBearbeiten.svelte::opt.wert': 'feste Zubereitungs-Optionen',
   'bereiche/kaffees/ProfilBearbeiten.svelte::option': 'feste Konstante PROFIL_ICON_OPTIONEN',
   'bereiche/kaffees/Kaffeeblatt.svelte::option': 'feste Konstante PROFIL_ICON_OPTIONEN',
-  'bereiche/Musterblatt.svelte::theme': "feste Liste ['hell', 'dunkel']",
-  'bereiche/Musterblatt.svelte::z.wort': 'feste Konstante ZEICHEN_LEGENDE',
   'bereiche/einstellungen/UebungsAuswertung.svelte::p.a!.id + p.b!.id':
     'zwei IDs eines Verwechslungspaars; verwechseltePaare() liefert jedes Paar einmal',
   'muster/Urteil.svelte::stufe': 'feste Konstante STUFEN',

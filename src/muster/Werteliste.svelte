@@ -106,7 +106,7 @@
   }
   .wert {
     width: 76px;
-    font-size: 17px;
+    font-size: var(--fs-text);
     font-family: var(--schrift);
     background: var(--vertiefung);
     border: none;

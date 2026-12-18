@@ -587,7 +587,7 @@
     border-radius: 50%;
     background: var(--vertiefung);
     color: var(--tinte);
-    font-size: 20px;
+    font-size: var(--fs-abschnitt);
     line-height: 1;
     cursor: pointer;
   }

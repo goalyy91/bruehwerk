@@ -110,7 +110,7 @@
     border-radius: 50%;
     color: var(--akzent);
     font-family: var(--schrift);
-    font-size: 20px;
+    font-size: var(--fs-abschnitt);
     line-height: 1;
     cursor: pointer;
   }

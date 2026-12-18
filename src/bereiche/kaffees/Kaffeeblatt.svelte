@@ -769,7 +769,7 @@
     gap: 2px;
   }
   .kennzahl-wert {
-    font-size: 34px;
+    font-size: var(--fs-titel-gross);
     font-weight: var(--gw-zahl);
     line-height: 1;
     letter-spacing: -0.02em;
@@ -777,7 +777,7 @@
     font-variant-numeric: var(--zahl-features);
   }
   .kennzahl-einheit {
-    font-size: 17px;
+    font-size: var(--fs-text);
     font-weight: var(--gw-text);
     color: var(--gedaempft);
     margin-left: 3px;
@@ -989,7 +989,7 @@
     height: 18px;
   }
   .profil-name {
-    font-size: 12.5px;
+    font-size: var(--fs-klein);
     color: var(--tinte);
     text-align: center;
     line-height: 1.25;
@@ -1094,7 +1094,7 @@
     color: var(--gedaempft);
   }
   .bestand-unbekannt {
-    font-size: 13px;
+    font-size: var(--fs-klein);
   }
   .bestand-aktionen {
     flex: none;

@@ -653,7 +653,7 @@
     background: var(--vertiefung);
     color: var(--gedaempft-tief);
     font-family: var(--schrift-sans);
-    font-size: 20px;
+    font-size: var(--fs-abschnitt);
     line-height: 1;
     cursor: pointer;
   }
@@ -813,7 +813,7 @@
     min-width: 0;
   }
   .bestandkarte-name {
-    font-size: 15.5px;
+    font-size: var(--fs-text);
     color: var(--tinte);
     display: block;
   }
@@ -833,7 +833,7 @@
   }
   .bestandkarte-einheit {
     font-family: var(--schrift-sans);
-    font-size: 10.5px;
+    font-size: var(--fs-klein);
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--gedaempft);

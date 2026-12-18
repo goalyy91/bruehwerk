@@ -51,7 +51,7 @@
     content: '★';
     position: absolute;
     inset: 0;
-    font-size: 14px;
+    font-size: var(--fs-neben);
     line-height: 1;
   }
   .stern::before {

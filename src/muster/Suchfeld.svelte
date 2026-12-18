@@ -57,7 +57,7 @@
     border: none;
     background: none;
     font-family: var(--schrift-sans);
-    font-size: 16.5px;
+    font-size: var(--fs-text);
     color: var(--tinte);
   }
   .eingabe::placeholder {
