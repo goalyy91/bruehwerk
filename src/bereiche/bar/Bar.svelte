@@ -456,7 +456,7 @@
     if (!getraenk) return;
     const profil = bestand.profilFuerZubereitung(kaffeeId, getraenk.zubereitung);
     if (!profil) {
-      fehler = 'Kein Profil für diese Bohne und Zubereitung.';
+      fehler = 'Kein Rezept für diese Bohne und Zubereitung.';
       return;
     }
     onOeffnenShot(kaffeeId, profil.id);
@@ -473,7 +473,7 @@
        ("Kaffeename · Urteil") ist raus, der Einstiegs-Hinweis fuer einen
        Nutzer ganz ohne Shots bleibt — das ist Einstieg, keine Quittung. -->
   <!-- Audit F-11: die Charge gehört in den Satz — ohne sie scheitert der erste Shot. -->
-  <p class="hinweis">Noch kein Shot geloggt. Loggen geht ab einem Kaffee mit Profil und Charge — unter „Kaffees".</p>
+  <p class="hinweis">Noch kein Shot geloggt. Loggen geht ab einem Kaffee mit Rezept und Packung — unter „Kaffees".</p>
 {/if}
 
 <!-- Zone "Jetzt" — Kacheln + Primäraktion als ein zusammenhängender Block,

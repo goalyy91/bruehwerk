@@ -3,8 +3,7 @@
   // Unten über der Tab-Leiste, blendet in 220 ms ein, `role="status"`, damit
   // Screenreader die Meldung vorlesen, ohne den Fokus zu nehmen.
   //
-  // Gehört genau einmal in die App (Rahmen, ab E3/Schritt 3); in E1 steht
-  // sie nur auf dem Musterblatt.
+  // Gehört genau einmal in die App: seit E3 im Rahmen.
   //
   // `vorschau` (nur Musterblatt): zeigt eine feste Meldung an Ort und Stelle,
   // ohne Zeitablauf und ohne die zentrale Meldung zu berühren — damit der

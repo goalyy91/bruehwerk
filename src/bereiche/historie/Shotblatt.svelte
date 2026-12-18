@@ -10,7 +10,8 @@
 
   import { untrack } from 'svelte';
   import { bestand, schreiben } from '../bestand.svelte';
-  import { berechneGesamt, zusammenfassung } from '../../domain/tasting';
+  import { urteilStufe, zusammenfassung } from '../../domain/tasting';
+  import { fuerMuehle, mahlLabel } from '../../domain/rezept';
   import { bildeMessreihe, messreiheSatz } from '../../domain/messreihe';
   import { ermittleDiagnose, berechneNeuenWert, type Befund, type RegelParameter } from '../../domain/diagnose';
   import Blattliste from '../../muster/Blattliste.svelte';
@@ -27,7 +28,7 @@
   const kaffee = $derived(shot ? bestand.kaffees.find((k) => k.id === shot.kaffeeId) : undefined);
   const profil = $derived(shot ? bestand.profile.find((p) => p.id === shot.profilId) : undefined);
   const bruehgeraet = $derived(profil ? bestand.bruehgeraetVonProfil(profil) : undefined);
-  const muehle = $derived(profil ? bestand.muehleVonProfil(profil) : undefined);
+  const muehle = $derived(shot ? bestand.muehleVonShot(shot) : undefined);
   const tasting = $derived(bestand.tastingVon(shotId));
   const tastingZusammenfassung = $derived(
     tasting
@@ -173,11 +174,12 @@
 {#if !shot}
   <p class="hinweis">Shot nicht gefunden.</p>
 {:else}
-  <p class="meta">{profil?.name} · {new Date(shot.ts).toLocaleDateString('de-DE')} {new Date(shot.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</p>
+  <p class="meta">{profil ? bestand.rezeptName(profil) : ''} · {new Date(shot.ts).toLocaleDateString('de-DE')} {new Date(shot.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</p>
 
   <div class="urteil-block">
     <p class="frage-objekt">Wie war er?</p>
-    <Urteil start={berechneGesamt(shot.urteil) as 'daneben' | 'okay' | 'sehr gut'} onWahl={(s) => void urteilGeaendert(s)} />
+    <!-- E3: ein offener Shot (aus einer Bestellung, F-10) zeigt keine Wahl vor. -->
+    <Urteil start={urteilStufe(shot.urteil)} onWahl={(s) => void urteilGeaendert(s)} />
     {#if fehler}<p class="fehler">{fehler}</p>{/if}
   </div>
 
@@ -185,7 +187,7 @@
     <h2>Parameter</h2>
     <div class="parameter-raster">
       <Parameterkachel symbol="input" label="Input" wert={shot.ist.input} einheit="g" />
-      <Parameterkachel symbol="mahlgrad" label="Mahlgrad" wert={shot.ist.mg} einheit={muehle?.skala.typ === 'klicks' ? 'Klicks' : undefined} />
+      <Parameterkachel symbol="mahlgrad" label={mahlLabel(muehle?.skala.typ)} wert={shot.ist.mg} einheit={muehle?.skala.typ === 'klicks' ? 'Klicks' : undefined} />
       {#if shot.ist.rpm !== undefined}
         <Parameterkachel symbol="drehzahl" label="Drehzahl" wert={shot.ist.rpm} einheit="rpm" />
       {/if}
@@ -220,8 +222,8 @@
       {#if zeigeVorschlag && diagnoseAuswertung.ergebnis}
         <div class="diagnose-vorschlag">
           <Vorschlag
-            diagnose={diagnoseAuswertung.ergebnis.diagnose}
-            empfehlung={diagnoseAuswertung.ergebnis.empfehlungstext}
+            diagnose={fuerMuehle(diagnoseAuswertung.ergebnis.diagnose, muehle?.skala.typ)}
+            empfehlung={fuerMuehle(diagnoseAuswertung.ergebnis.empfehlungstext, muehle?.skala.typ)}
             herkunft={diagnoseAuswertung.ergebnis.geschaetzt ? 'geschätzt aus Einzelbefund' : undefined}
             start={vorschlagStart}
             begruendungFehlt={ausserhalbMessreihe}
@@ -242,7 +244,7 @@
       {/if}
       {#if shot.vorschlag}
         <p class="vorschlag">
-          {shot.vorschlag.diagnose}{#if shot.vorschlag.empfehlungstext} — {shot.vorschlag.empfehlungstext}{/if}
+          {fuerMuehle(shot.vorschlag.diagnose, muehle?.skala.typ)}{#if shot.vorschlag.empfehlungstext} — {fuerMuehle(shot.vorschlag.empfehlungstext, muehle?.skala.typ)}{/if}
           <span class="vorschlag-zustand">· {shot.vorschlag.zustand}</span>
         </p>
       {/if}

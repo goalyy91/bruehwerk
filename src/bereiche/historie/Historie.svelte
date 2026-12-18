@@ -1,28 +1,28 @@
 <script lang="ts">
-  // Historie — Paket 05. Seit K57 der einzige Ort, an dem bewertet wird:
-  // diese Liste hat genau eine Aufgabe, einen Shot wiederfinden (Suchfeld
-  // ueber den Kaffeenamen, Zeit absteigend, Tagesueberschrift) — nicht,
-  // alles ueber alle Shots auf einmal zu zeigen.
-  //
-  // Blatt/Zeile als lokales Panel-CSS wie Geraete.svelte, Beobachtungen.svelte
-  // & Co. — kein neues Muster, siehe docs/design/offene-punkte-redesign.md
-  // Punkt 8 ("Bewusst nicht in diesem Paket" im Plan zu Paket 05).
+  // Historie — Paket 05, seit E3 (Lastenheft E2+E3, Audit F-09, F-10) der
+  // Ort, an dem nachgetragen wird: Segment „Alle / Noch offen (n)“, Zeilen
+  // nach Tagen, Tippen oeffnet das Shot-Sheet (Urteil, Korrektur, Loeschen).
+  // Seit K57 der einzige Ort, an dem bewertet wird — die Shots aus einer
+  // Bestellung stehen hier unter „Noch offen“, bis sie ein Urteil haben.
 
   import { bestand } from '../bestand.svelte';
   import { zaehlform } from '../../domain/bestand';
+  import { mahlText, zeitText } from '../../domain/rezept';
+  import { mitEinheit } from '../../domain/zahl';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import Suchfeld from '../../muster/Suchfeld.svelte';
   import Schalter from '../../muster/Schalter.svelte';
+  import Segment from '../../muster/Segment.svelte';
+  import ShotSheet from './ShotSheet.svelte';
+  import type { Shot } from '../../daten/schema';
 
   let { onOeffnen }: { onOeffnen: (shotId: string) => void } = $props();
 
   let suchtext = $state('');
-  // Rueckmeldung 2026-09-11: eine Verkostung ist keine Pflicht je Shot, und
-  // wer gezielt seine bisherigen Einschaetzungen durchgehen will, will nicht
-  // erst jeden Shot einzeln oeffnen, um zu sehen, ob ueberhaupt eine da ist.
-  // Ein Tasting-Datensatz existiert nur, wenn der Bogen tatsaechlich
-  // gespeichert wurde (kein Entwurfs-/Teilzustand, K "Schreiben ist sofort").
+  let ansicht = $state<'alle' | 'offen'>('alle');
+  // Rueckmeldung 2026-09-11: wer gezielt seine Verkostungen durchgehen will,
+  // soll nicht jeden Shot einzeln oeffnen muessen.
   let nurMitVerkostung = $state(false);
   function hatVerkostung(shotId: string): boolean {
     return bestand.tastings.some((t) => t.shotId === shotId);
@@ -31,16 +31,51 @@
   function kaffeeName(kaffeeId: string): string {
     return bestand.kaffees.find((k) => k.id === kaffeeId)?.name ?? 'unbekannter Kaffee';
   }
-  function profilName(profilId: string): string {
-    return bestand.profile.find((p) => p.id === profilId)?.name ?? '';
+
+  /**
+   * Getraenk: aus der Bestellung, wenn der Shot dort entstand (Durchgang →
+   * Position → Getraenk), sonst das Rezept, auf das er geloggt wurde.
+   */
+  function getraenkName(shot: Shot): string {
+    const durchgang = bestand.durchgaenge.find((d) => d.shotId === shot.id);
+    if (durchgang) {
+      const namen = [
+        ...new Set(
+          durchgang.positionIds
+            .map((pid) => bestand.positionen.find((p) => p.id === pid)?.getraenkId)
+            .map((gid) => bestand.getraenke.find((g) => g.id === gid)?.name)
+            .filter((n): n is string => !!n),
+        ),
+      ];
+      if (namen.length > 0) return namen.join(' + ');
+    }
+    const profil = bestand.profile.find((p) => p.id === shot.profilId);
+    return profil ? bestand.rezeptName(profil) : 'Shot';
   }
+
+  function werte(shot: Shot): string {
+    const skala = bestand.muehleVonShot(shot)?.skala;
+    return [mitEinheit(shot.ist.output, 'g', { stellen: 1 }), zeitText(shot.ist.zeit), mahlText(shot.ist.mg, skala, true)].join(' · ');
+  }
+
+  function uhrzeit(ts: number): string {
+    return new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  }
+
   /** Alte Shots mit 'referenz' erscheinen als 'sehr gut' — siehe domain/tasting.ts. */
+  function urteilKlasse(urteil: string): string {
+    if (urteil === 'referenz' || urteil === 'sehr gut') return 'sehr-gut';
+    return urteil;
+  }
   function urteilLabel(urteil: string): string {
     return urteil === 'referenz' ? 'sehr gut' : urteil;
   }
 
+  const anzahlOffen = $derived(bestand.shots.filter((s) => s.urteil === 'offen').length);
+
   const gefiltert = $derived(
     [...bestand.shots]
+      .filter((s) => ansicht === 'alle' || s.urteil === 'offen')
       .filter((s) => kaffeeName(s.kaffeeId).toLowerCase().includes(suchtext.trim().toLowerCase()))
       .filter((s) => !nurMitVerkostung || hatVerkostung(s.id))
       .sort((a, b) => b.ts - a.ts),
@@ -57,10 +92,27 @@
     }
     return gruppen;
   });
+
+  let sheetShotId = $state<string | undefined>(undefined);
+  let sheetOffen = $state(false);
+  function oeffnen(shotId: string) {
+    sheetShotId = shotId;
+    sheetOffen = true;
+  }
 </script>
 
 <Kopfzeile titel="Historie" gross />
 
+<div class="segmentzeile">
+  <Segment
+    optionen={[
+      { wert: 'alle', label: 'Alle' },
+      { wert: 'offen', label: `Noch offen (${anzahlOffen})` },
+    ]}
+    wert={ansicht}
+    onWahl={(w) => (ansicht = w as 'alle' | 'offen')}
+  />
+</div>
 <div class="suchzeile">
   <Suchfeld wert={suchtext} onWert={(w) => (suchtext = w)} platzhalter="Kaffee suchen …" />
 </div>
@@ -74,26 +126,42 @@
   <p class="hinweis">Lädt …</p>
 {:else if gefiltert.length === 0}
   <p class="hinweis">
-    {bestand.shots.length === 0 ? 'Noch kein Shot geloggt.' : 'Kein Shot passt zur Suche.'}
+    {#if bestand.shots.length === 0}
+      Noch kein Shot geloggt.
+    {:else if ansicht === 'offen' && anzahlOffen === 0}
+      Nichts offen — jeder Shot hat ein Urteil.
+    {:else}
+      Kein Shot passt zur Suche.
+    {/if}
   </p>
 {:else}
   {#each tage as tag, i (i)}
     <h2>{tag.label}</h2>
     <Blattliste>
       {#each tag.shots as shot (shot.id)}
-        <button type="button" class="zeile" onclick={() => onOeffnen(shot.id)}>
+        <button type="button" class="zeile" onclick={() => oeffnen(shot.id)}>
+          <span class="zeit">{uhrzeit(shot.ts)}</span>
           <span class="haupt">
-            <span class="name">{kaffeeName(shot.kaffeeId)}</span>
-            <span class="meta">{profilName(shot.profilId)}</span>
+            <span class="name">{getraenkName(shot)} · {kaffeeName(shot.kaffeeId)}</span>
+            <span class="meta">{werte(shot)}</span>
           </span>
-          <span class="urteil">{urteilLabel(shot.urteil)}</span>
+          <span class="urteil {urteilKlasse(shot.urteil)}">
+            <span class="punkt" aria-hidden="true"></span>{urteilLabel(shot.urteil)}
+          </span>
         </button>
       {/each}
     </Blattliste>
   {/each}
 {/if}
 
+{#if sheetShotId}
+  {#key sheetShotId}
+    <ShotSheet shotId={sheetShotId} bind:offen={sheetOffen} onDetails={onOeffnen} />
+  {/key}
+{/if}
+
 <style>
+  .segmentzeile,
   .suchzeile {
     margin-bottom: var(--r3);
   }
@@ -125,7 +193,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--r3);
-    min-height: 60px;
+    min-height: var(--zeile);
+    padding: var(--r2) 0;
     border: none;
     background: transparent;
     /* Serif bewusst: die Zeile traegt einen Kaffeenamen. */
@@ -133,7 +202,16 @@
     text-align: left;
     cursor: pointer;
   }
+  .zeit {
+    flex: none;
+    min-width: 3.2em;
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-meta);
+    color: var(--gedaempft);
+    font-variant-numeric: tabular-nums;
+  }
   .haupt {
+    flex: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -147,9 +225,38 @@
     font-size: var(--fs-meta);
     color: var(--gedaempft);
   }
+  /* Urteil als farbige Marke: Punkt in der Farbe der Bedeutung (wie
+     Urteil.svelte), Wort daneben — die Farbe allein traegt nie die Aussage.
+     „offen“ ist ein leerer Ring: noch nichts gesagt. */
   .urteil {
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--r1);
+    font-family: var(--schrift-sans);
     font-size: var(--fs-meta);
+    color: var(--satz);
+  }
+  .punkt {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .urteil.daneben .punkt {
+    background: var(--kritisch);
+  }
+  .urteil.okay .punkt {
+    background: var(--akzent);
+  }
+  .urteil.sehr-gut .punkt {
+    background: var(--gut);
+  }
+  .urteil.offen {
     color: var(--gedaempft);
+  }
+  .urteil.offen .punkt {
+    background: transparent;
+    border: 1.5px solid var(--gedaempft);
   }
 </style>

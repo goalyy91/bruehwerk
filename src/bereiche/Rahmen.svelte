@@ -28,6 +28,7 @@
   import ShotErfassung from './shot/ShotErfassung.svelte';
   import Einstellungen from './einstellungen/Einstellungen.svelte';
   import Aktualisierung from './Aktualisierung.svelte';
+  import Snackbar from '../muster/Snackbar.svelte';
   import Geraete from './einstellungen/Geraete.svelte';
   import Verhalten from './einstellungen/Verhalten.svelte';
   import MuehleAnsicht from './einstellungen/MuehleAnsicht.svelte';
@@ -345,6 +346,9 @@
        Bildschirms zu verdecken. Zeigt sich nur, wenn es etwas zu melden
        gibt (Aktualisierung.svelte). -->
   <Aktualisierung />
+
+  <!-- Die eine Ausgabestelle fuer melden() (E3: Quittung, Rueckgaengig). -->
+  <Snackbar />
 
   <nav class="leiste" aria-label="Bereiche">
     {#each BEREICHE as bereich (bereich.id)}
