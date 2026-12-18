@@ -84,8 +84,12 @@ describe('benoetigtProBezug — Rückmeldung 2026-09-04, Portionsgröße als Ref
 });
 
 describe('geschaetzteBezuege', () => {
-  it('rundet auf ganze Bezuege', () => {
-    expect(geschaetzteBezuege(100, 18)).toBe(6); // 5.56 -> 6
+  it('zaehlt nur ganze Bezuege — ein angefangener ist keiner (Audit F-40)', () => {
+    expect(geschaetzteBezuege(100, 18)).toBe(5); // 5,56 -> 5
+    expect(geschaetzteBezuege(27, 18)).toBe(1); // 1,5 -> 1, nicht 2
+    expect(geschaetzteBezuege(36, 18)).toBe(2);
+    expect(geschaetzteBezuege(0.3, 0.1)).toBe(3); // Gleitkomma: 0,3 / 0,1 = 2,999…
+    expect(geschaetzteBezuege(-3, 18)).toBe(0);
   });
 
   it('ohne bekannten Input je Bezug keine Schaetzung', () => {

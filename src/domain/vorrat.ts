@@ -79,9 +79,14 @@ export function benoetigtProBezug(
   return profilInputFallback;
 }
 
+/**
+ * Ganze Bezuege, abgerundet (Audit F-40): 27 g bei 18 g je Bezug sind einer,
+ * nicht zwei — gerundet meldete die Bar "knapp" einen Bezug zu spaet.
+ */
 export function geschaetzteBezuege(restGrammWert: number, inputProBezug: number | undefined): number | undefined {
   if (inputProBezug === undefined || inputProBezug <= 0) return undefined;
-  return Math.max(0, Math.round(restGrammWert / inputProBezug));
+  // + 1e-9: 36,4 / 18,2 ergibt im Gleitkomma 1,999… und waere sonst einer zu wenig.
+  return Math.max(0, Math.floor(restGrammWert / inputProBezug + 1e-9));
 }
 
 export function altersTage(roestdatum: number, jetzt: number): number {
