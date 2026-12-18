@@ -549,6 +549,9 @@ h2 {
    brauchen beide Themes und den Kontrasttest. */
 :root {
   /* -- Strang A · Eingabe -- */
+  --stepper-knopf: var(--tap); /* Minus/Plus, 44 × 44 */
+  --stepper-knopf-gross: var(--zeile); /* Messzeile: 52 × 52 */
+  --wertfeld-breite: 7.5rem; /* Wertfeld in Werteliste/IstGegenZiel: vierstellig + Einheit, wächst mit der Systemschrift */
 
   /* -- Strang B · Ebenen -- */
   --z-sheet: 50; /* über Rahmen und Tab-Leiste */
