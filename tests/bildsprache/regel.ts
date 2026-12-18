@@ -8,5 +8,6 @@
 export interface Regel {
   gilt: 'bereiche' | 'muster' | 'beide';
   name: string;
-  pruefen: (inhalt: string) => boolean;
+  /** `datei`: Pfad relativ zu src, z. B. 'muster/Feld.svelte'. */
+  pruefen: (inhalt: string, datei: string) => boolean;
 }

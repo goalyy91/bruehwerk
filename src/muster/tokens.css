@@ -179,8 +179,6 @@
   --tastatur: 368px;
   --symbol-tab: 24px;
   --spalt-mikro: 5px;
-  --feld-schmal: 72px;
-  --feld-min: 100px;
   --max-liste: 320px;
   --suchfeld-hoehe: 52px;
   --kartenpolster-quer: 18px;
@@ -480,38 +478,6 @@ h2 {
 }
 .formularzeile.spalte .formularzeile-label {
   width: auto;
-}
-
-/* Altes Eingabefeld (bis Schritt 3 von E1 alle Bildschirme auf
-   muster/Feld.svelte umgestellt sind). Sieht schon aus wie das neue Feld:
-   Blatt, sichtbare Grenze in --feldrand (3,5:1), Fokus 2 px Akzent,
-   Höhe mindestens 44 px. Audit F-18. */
-.eingabefeld-text {
-  font-family: var(--schrift-sans);
-  font-size: var(--fs-text);
-  background: var(--blatt);
-  border: 1px solid var(--feldrand);
-  border-radius: var(--r-feld);
-  min-height: var(--tap);
-  padding: 0 var(--r3);
-  color: var(--tinte);
-  flex: 1;
-  min-width: var(--feld-min);
-  font-variant-numeric: var(--zahl-features);
-}
-.eingabefeld-text:focus,
-.eingabefeld-text:focus-visible {
-  outline: none;
-  border-color: var(--akzent);
-  box-shadow: 0 0 0 1px var(--akzent);
-}
-.eingabefeld-text.schmal {
-  flex: 0 0 var(--feld-schmal);
-  min-width: 0;
-  text-align: right;
-}
-.eingabefeld-text::placeholder {
-  color: var(--gedaempft);
 }
 
 /* Fokus sichtbar für Tastatur/Screenreader, ohne neues Token — und

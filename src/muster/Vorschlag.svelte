@@ -150,7 +150,7 @@
     padding: 0 var(--r3);
     border: none;
     border-radius: var(--r-pille);
-    font-family: var(--schrift);
+    font-family: var(--schrift-sans);
     font-size: var(--fs-satz);
     cursor: pointer;
   }

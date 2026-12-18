@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Personen — Paket 06, "Die Personenliste" (konzept.md:1037-1042). Die
   // Suchzeile legt an (kein eigener "Person anlegen"-Weg), Vorname genuegt.
   // Standard ist Julian, ueberall umstellbar — nur eine Person kann
@@ -99,21 +100,21 @@
       {#if bearbeiteId === person.id}
         <div class="details">
           <div class="formularzeile">
-            <span class="formularzeile-label">Nachname</span>
-            <input
-              class="eingabefeld-text"
-              type="text"
-              value={person.nachname ?? ''}
-              onchange={(e) => feldAendern(person, 'nachname', e.currentTarget.value.trim() || undefined)}
+            <Feld
+              label="Nachname"
+              modus="sofort"
+              anordnung="links"
+              wert={person.nachname ?? ''}
+              onSpeichern={(w) => feldAendern(person, 'nachname', w.trim() || undefined)}
             />
           </div>
           <div class="formularzeile">
-            <span class="formularzeile-label">Notiz</span>
-            <input
-              class="eingabefeld-text"
-              type="text"
-              value={person.notiz ?? ''}
-              onchange={(e) => feldAendern(person, 'notiz', e.currentTarget.value.trim() || undefined)}
+            <Feld
+              label="Notiz"
+              modus="sofort"
+              anordnung="links"
+              wert={person.notiz ?? ''}
+              onSpeichern={(w) => feldAendern(person, 'notiz', w.trim() || undefined)}
             />
           </div>
           <div class="formularzeile">

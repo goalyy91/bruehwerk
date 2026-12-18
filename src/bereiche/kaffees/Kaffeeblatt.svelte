@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   import { untrack } from 'svelte';
   // Das Kaffeeblatt — seit UX-2 die reine Leseansicht (K51, K61). Bearbeiten
   // ist eine eigene Route (KaffeeBearbeiten.svelte) hinter dem Stift-Symbol
@@ -165,15 +166,15 @@
   // absichtlich als Text statt Zahl-Input, damit ein leeres Feld moeglich
   // bleibt (Charge ohne Einwaage ist gueltig — kein Bestand wird dann
   // einfach nicht angezeigt, nicht erfunden).
-  let neueEinwaage = $state('250');
+  let neueEinwaage = $state<number | null>(250);
   let neuEingefroren = $state(false);
-  let neuePortionsgroesse = $state('');
+  let neuePortionsgroesse = $state<number | null>(null);
 
   async function chargeAnlegen() {
     if (!kaffee || neuesRoestdatum === '') return;
     speicherFehler = undefined;
-    const einwaageZahl = Number(neueEinwaage.replace(',', '.'));
-    const portionsgroesseZahl = Number(neuePortionsgroesse.replace(',', '.'));
+    const einwaageZahl = neueEinwaage ?? Number.NaN;
+    const portionsgroesseZahl = neuePortionsgroesse ?? Number.NaN;
     const neue: Charge = {
       id: neueId(),
       kaffeeId,
@@ -198,21 +199,21 @@
       await chargeStatusAktualisieren(kaffeeId, standardProfilInput);
       neueChargeOffen = false;
       neuesRoestdatum = new Date().toISOString().slice(0, 10);
-      neueEinwaage = '250';
+      neueEinwaage = 250;
       neuEingefroren = false;
-      neuePortionsgroesse = '';
+      neuePortionsgroesse = null;
     } catch (fehler) {
       speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
     }
   }
 
   let korrekturOffen = $state(false);
-  let korrekturWert = $state('');
+  let korrekturWert = $state<number | null>(null);
 
   async function bestandKorrigieren() {
     if (!aktuelleCharge) return;
-    const gramm = Number(korrekturWert.replace(',', '.'));
-    if (!Number.isFinite(gramm) || gramm < 0) return;
+    const gramm = korrekturWert;
+    if (gramm === null || gramm < 0) return;
     speicherFehler = undefined;
     try {
       await schreiben('charge', { ...aktuelleCharge, korrektur: { gramm, ts: Date.now() } });
@@ -220,7 +221,7 @@
       // hier automatisch die naechste Charge in der FIFO-Reihenfolge.
       await chargeStatusAktualisieren(kaffeeId, standardProfilInput);
       korrekturOffen = false;
-      korrekturWert = '';
+      korrekturWert = null;
     } catch (fehler) {
       speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
     }
@@ -267,7 +268,7 @@
 
   let neuerAnsatzOffen = $state(false);
   let neuerAnsatzProfilId = $state('');
-  let neuerAnsatzInput = $state('');
+  let neuerAnsatzInput = $state<number | null>(null);
 
   function ansatzErtrag(profilId: string, inputGramm: number): number | undefined {
     const profil = coldbrewProfile.find((p) => p.id === profilId);
@@ -277,8 +278,8 @@
 
   async function ansatzAnlegen() {
     const profil = coldbrewProfile.find((p) => p.id === neuerAnsatzProfilId);
-    const inputGramm = Number(neuerAnsatzInput.replace(',', '.'));
-    if (!profil?.ansatz || !Number.isFinite(inputGramm) || inputGramm <= 0) return;
+    const inputGramm = neuerAnsatzInput ?? 0;
+    if (!profil?.ansatz || inputGramm <= 0) return;
     const ertrag = ansatzErtrag(profil.id, inputGramm);
     if (ertrag === undefined) return;
     speicherFehler = undefined;
@@ -296,7 +297,7 @@
     try {
       await schreiben('ansatz', neu);
       neuerAnsatzOffen = false;
-      neuerAnsatzInput = '';
+      neuerAnsatzInput = null;
     } catch (fehler) {
       speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
     }
@@ -532,7 +533,7 @@
     {#if neuesProfilOffen}
       <Blattliste>
         <div class="anlage">
-          <input type="text" class="eingabefeld-text" placeholder="Profilname" bind:value={neuerProfilName} />
+          <Feld label="Profilname" modus="formular" bind:wert={neuerProfilName} />
           <AuswahlListe
             optionen={bestand.setups.map((s) => ({ wert: s.id, label: s.name }))}
             wert={neuesProfilSetupId}
@@ -601,13 +602,13 @@
                 onWahl={(w) => (neuerAnsatzProfilId = w)}
               />
             {/if}
-            <input type="text" inputmode="decimal" class="eingabefeld-text" placeholder="Input in g" bind:value={neuerAnsatzInput} />
-            {#if neuerAnsatzProfilId && Number(neuerAnsatzInput.replace(',', '.')) > 0}
+            <Feld label="Input" typ="zahl" modus="formular" stellen={1} einheit="g" bind:wert={neuerAnsatzInput} />
+            {#if neuerAnsatzProfilId && (neuerAnsatzInput ?? 0) > 0}
               <p class="hinweis-panel">
-                ≈ {Math.round(ansatzErtrag(neuerAnsatzProfilId, Number(neuerAnsatzInput.replace(',', '.'))) ?? 0)} ml Ertrag
+                ≈ {Math.round(ansatzErtrag(neuerAnsatzProfilId, neuerAnsatzInput ?? 0) ?? 0)} ml Ertrag
               </p>
             {/if}
-            <Knopf stufe="primaer" onKlick={ansatzAnlegen} deaktiviert={!neuerAnsatzProfilId || Number(neuerAnsatzInput.replace(',', '.')) <= 0}>
+            <Knopf stufe="primaer" onKlick={ansatzAnlegen} deaktiviert={!neuerAnsatzProfilId || (neuerAnsatzInput ?? 0) <= 0}>
               ansetzen
             </Knopf>
           </div>
@@ -689,11 +690,8 @@
 
               {#if korrekturOffen}
                 <div class="anlage">
-                  <div class="mengenfeld">
-                    <input type="text" inputmode="decimal" class="eingabefeld-text" placeholder="Gramm jetzt" bind:value={korrekturWert} />
-                    <span class="einheit">g</span>
-                  </div>
-                  <Knopf stufe="primaer" onKlick={bestandKorrigieren} deaktiviert={korrekturWert.trim() === ''}>
+                  <Feld label="Gramm jetzt" typ="zahl" modus="formular" stellen={1} einheit="g" bind:wert={korrekturWert} />
+                  <Knopf stufe="primaer" onKlick={bestandKorrigieren} deaktiviert={korrekturWert === null}>
                     Bestand speichern
                   </Knopf>
                 </div>
@@ -705,17 +703,11 @@
 
       {#if neueChargeOffen}
         <div class="anlage">
-          <input type="date" class="eingabefeld-text" bind:value={neuesRoestdatum} aria-label="Röstdatum" />
-          <div class="mengenfeld">
-            <input type="text" inputmode="decimal" class="eingabefeld-text" placeholder="Einwaage (optional)" bind:value={neueEinwaage} />
-            <span class="einheit">g</span>
-          </div>
+          <Feld label="Röstdatum" typ="datum" modus="formular" bind:wert={neuesRoestdatum} />
+          <Feld label="Einwaage" typ="zahl" modus="formular" stellen={1} einheit="g" hinweis="optional" bind:wert={neueEinwaage} />
           <Schalter label="Eingefroren" an={neuEingefroren} onWahl={(a) => (neuEingefroren = a)} />
           {#if neuEingefroren}
-            <div class="mengenfeld">
-              <input type="text" inputmode="decimal" class="eingabefeld-text" placeholder="Portionsgröße (optional)" bind:value={neuePortionsgroesse} />
-              <span class="einheit">g</span>
-            </div>
+            <Feld label="Portionsgröße" typ="zahl" modus="formular" stellen={1} einheit="g" hinweis="optional" bind:wert={neuePortionsgroesse} />
           {/if}
           <Knopf stufe="primaer" onKlick={chargeAnlegen} deaktiviert={neuesRoestdatum === ''}>
             anlegen
@@ -1110,19 +1102,6 @@
   }
   /* Zahlenfeld mit sichtbarer Einheit daneben, statt nur im Platzhalter
      ("Einwaage in g") — der verschwindet beim Tippen, die Einheit bleibt. */
-  .mengenfeld {
-    display: flex;
-    align-items: center;
-    gap: var(--r2);
-  }
-  .mengenfeld :global(.eingabefeld-text) {
-    flex: 1;
-  }
-  .einheit {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--gedaempft);
-  }
   .hinweis {
     color: var(--gedaempft);
     font-size: var(--fs-satz);

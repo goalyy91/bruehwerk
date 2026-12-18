@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Offene Beobachtungen — Paket 04, Etappe C, konzept.md:461-502. Drei
   // Wege, aufsteigend nach Aufwand: a) Chip anlegen (rueckwirkend an seine
   // Shots gehaengt), b) der kleine Regeleditor (genau drei Felder), c) der
@@ -7,7 +8,7 @@
   // Bildschirm statt eines Hinweises im Alltagspfad.
   //
   // Visueller Redesign-Reset, Paket 4: Eintraege als Blatt-Zeilen statt
-  // eckig umrandeter Liste, Textfelder ueber .eingabefeld-text.
+  // eckig umrandeter Liste, Textfelder ueber muster/Feld.
 
   import { bestand, schreiben } from '../bestand.svelte';
   import { neueId } from '../../daten/id';
@@ -186,7 +187,13 @@
           </p>
           {#if zusammenfassenOffen === b.begriff}
             <div class="zusammenfassen">
-              <input class="eingabefeld-text" type="text" placeholder="mit welchem Begriff?" bind:value={zusammenfassenWert} />
+              <Feld
+                label="Zusammenfassen mit"
+                modus="formular"
+                platzhalter="mit welchem Begriff?"
+                onEnter={() => zusammenfassenBestaetigen(b.begriff)}
+                bind:wert={zusammenfassenWert}
+              />
               <Knopf stufe="sekundaer" onKlick={() => zusammenfassenBestaetigen(b.begriff)}>übernehmen</Knopf>
             </div>
           {:else}
@@ -224,7 +231,13 @@
                 }}
               />
               <Einzelauswahl optionen={RICHTUNG_JE_PARAMETER[regelParameter]} wert={regelRichtung} onWahl={(w) => (regelRichtung = w as Richtung)} />
-              <input class="eingabefeld-text zahl" type="number" min="1" bind:value={regelSchritte} aria-label="Schritte" />
+              <Feld
+                label="Schritte"
+                typ="zahl"
+                modus="formular"
+                stellen={0}
+                bind:wert={() => regelSchritte, (w) => (regelSchritte = Math.max(1, Math.round(w ?? 1)))}
+              />
               <Knopf stufe="primaer" onKlick={() => void regelSpeichern(chip)}>Regel speichern</Knopf>
             </div>
           {/if}
@@ -285,11 +298,6 @@
     align-items: center;
     gap: var(--r3);
     margin-top: var(--r2);
-  }
-  .regeleditor .eingabefeld-text {
-    width: 72px;
-    flex: none;
-    text-align: right;
   }
   .link {
     background: none;

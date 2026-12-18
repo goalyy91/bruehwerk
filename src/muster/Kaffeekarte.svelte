@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Kaffeekarte — neu im visuellen Redesign-Reset (Handoff Abschnitt 5:
   // "Kaffeekarte — Trägerform der Kaffeeliste", Abschnitt 6 "Kaffeeliste").
   // Gleiche Felder, gleiche Reihenfolge wie vorher (Name, Röster, Röstgrad,

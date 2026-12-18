@@ -77,7 +77,7 @@ function verstoesse(pfad: string): string[] {
   const inhalt = readFileSync(pfad, 'utf8');
   const ort = pfad.startsWith(MUSTER) ? 'muster' : 'bereiche';
   return REGELN.filter((r) => r.gilt === 'beide' || r.gilt === ort)
-    .filter((r) => r.pruefen(inhalt))
+    .filter((r) => r.pruefen(inhalt, kurzname(pfad)))
     .map((r) => r.name);
 }
 

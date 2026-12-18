@@ -79,6 +79,7 @@
     width: 100%;
     cursor: pointer;
     box-shadow: 0 1px 2px var(--schatten-weich);
+    min-height: var(--tap);
   }
   .bedienbar:active:not(:disabled),
   :global([data-vorschau='gedrueckt']) .bedienbar:not(:disabled) {

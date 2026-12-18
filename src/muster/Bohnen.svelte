@@ -69,11 +69,15 @@
        Padding+Gegen-Margin unsichtbar vergroessert, ohne den Abstand
        zwischen den Bohnen zu veraendern (Rueckmeldung: zu klein zum
        Tippen). */
-    padding: 9px;
-    margin: -9px;
+    padding: 0;
+    margin: calc((var(--tap) - 1.25rem) / -2);
     border: none;
     background: transparent;
     cursor: pointer;
+    min-height: var(--tap);
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--tap);
   }
   .bohne {
     width: 13px;

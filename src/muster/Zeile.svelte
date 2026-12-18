@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Zeile · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4).
   // Nachfolger von Blattzeile: die eine Zeile für Listen und Einstellungen.
   //

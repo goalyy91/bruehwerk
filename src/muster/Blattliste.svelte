@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Blattliste · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4,
   // „Zeile … Gruppen mit kleinem Titel darüber“). Der Rahmen einer Gruppe:
   // Blattfläche, Kartenradius 18, weicher Schatten, Haarlinie zwischen den

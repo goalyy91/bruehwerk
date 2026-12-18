@@ -71,11 +71,14 @@
      ::before/::after ueber inset:0 positioniert — Padding dort haette die
      Sternform selbst verschoben. */
   .knopf {
-    display: flex;
-    padding: 9px;
-    margin: -9px;
+    padding: 0;
+    margin: calc((var(--tap) - 1.25rem) / -2);
     background: transparent;
     border: none;
     cursor: pointer;
+    min-height: var(--tap);
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--tap);
   }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Musterblatt · Abschnitt „Ebenen“ — Strang B von E1 (docs/umbau/plan-e1.md):
   // Sheet, Auswahl (samt AuswahlListe), Einzelauswahl, Snackbar,
   // Sortierliste, Kontextmenü. Jeder Baustein in seinen Zuständen.
@@ -265,10 +266,7 @@
     </Sortierliste>
   </div>
   <Sheet bind:offen={bearbeitenOffen} titel="Schritt bearbeiten" onGeschlossen={schrittGeschlossen}>
-    <label class="feld-beispiel">
-      <span>Name</span>
-      <input class="eingabefeld-text" type="text" bind:value={bearbeitenName} />
-    </label>
+    <Feld label="Name" modus="formular" bind:wert={bearbeitenName} />
   </Sheet>
 </section>
 
@@ -320,13 +318,5 @@
     color: var(--gedaempft);
     font-size: var(--fs-neben);
     font-variant-numeric: var(--zahl-features);
-  }
-  .feld-beispiel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--r1);
-    padding-bottom: var(--r4);
-    font-size: var(--fs-neben);
-    color: var(--satz);
   }
 </style>

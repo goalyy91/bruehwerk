@@ -6,18 +6,12 @@ import type { Regel } from './regel';
  * Icon-Knöpfe). Diese Datei gehört dem Strang; die anderen Stränge schreiben
  * hier nicht. Grundlage: docs/umbau/lastenheft-e1.md, Abschnitt 6.
  *
- * Geltungsbereich der Maß- und Schriftregeln: Bausteine, die sich mit dem
- * Vermerk `@bedienbaustein` als neu gebaut ausweisen. Ein Dutzend ältere
- * Fachbausteine (DrillDown, Rangliste, VorbelegteFrage, …) verletzen sie
- * heute noch und gehören keinem Strang von Schritt 2; sie über die
- * ALTLASTEN-Liste zu führen, hieße tests/bildsprache.test.ts anfassen.
- * Schritt 3 von E1 nimmt den Vermerk heraus und lässt die Regeln für alle
- * Bausteine gelten, sobald diese nachgezogen sind. Ein Baustein, der den
- * Vermerk trägt, kann ihn nicht still wieder verlieren: die Liste unten in
- * BEDIENBAUSTEINE wird von tests/bildsprache-bedienung.test.ts geprüft.
+ * Geltungsbereich: alle Bausteine in src/muster. Bis Schritt 2 galten die
+ * Maß- und Schriftregeln nur für Bausteine mit dem Vermerk
+ * `@bedienbaustein`; Schritt 3 hat die älteren Fachbausteine (DrillDown,
+ * Rangliste, VorbelegteFrage, …) nachgezogen und den Vermerk als Bedingung
+ * entfernt.
  */
-
-const VERMERK = '@bedienbaustein';
 
 /** CSS-Blöcke eines Bausteins, flach (Svelte-<style> hat keine Verschachtelung). */
 function bloecke(s: string): string[] {
@@ -32,7 +26,7 @@ const ANTIPPBAR = /cursor:\s*pointer/;
  * 44-px-Trefferfläche, die selbst antippbar ist.
  */
 const MINDESTHOEHE =
-  /(?:min-)?height:\s*var\(--(?:tap|zeile|primaer-hoehe|chip-hoehe|feld-hoehe|segment-feld-hoehe)\)/;
+  /(?:min-)?height:\s*(?:var\(--(?:tap|zeile|primaer-hoehe|chip-hoehe|feld-hoehe|segment-feld-hoehe|treffer|blattzeile|stepper-knopf|stepper-knopf-gross|r-knopf-rund|urteilskachel-hoehe)\)|(?:4[4-9]|[5-9]\d|\d{3,})px)/;
 
 export const REGELN: readonly Regel[] = [
   {
@@ -49,9 +43,8 @@ export const REGELN: readonly Regel[] = [
   {
     /** Serif nur für Überschriften und große Zahlen, nie auf Bedienelementen (F-36). */
     gilt: 'muster',
-    name: 'Serif auf einem Bedienelement (Baustein mit @bedienbaustein)',
+    name: 'Serif auf einem Bedienelement',
     pruefen: (s) =>
-      s.includes(VERMERK) &&
       bloecke(s).some((b) => ANTIPPBAR.test(b) && /font-family:\s*var\(--schrift(?:-serif)?\)/.test(b)),
   },
   {
@@ -60,8 +53,8 @@ export const REGELN: readonly Regel[] = [
      * ist: jeder antippbare Block nennt seine Höhe über ein Maß-Token.
      */
     gilt: 'muster',
-    name: 'antippbares Element ohne Mindesthöhe aus --tap/--zeile/… (Baustein mit @bedienbaustein)',
-    pruefen: (s) => s.includes(VERMERK) && bloecke(s).some((b) => ANTIPPBAR.test(b) && !MINDESTHOEHE.test(b)),
+    name: 'antippbares Element ohne Mindesthöhe aus --tap/--zeile/…',
+    pruefen: (s) => bloecke(s).some((b) => ANTIPPBAR.test(b) && !MINDESTHOEHE.test(b)),
   },
   {
     /** „Deaktiviert bleibt lesbar“ (Lastenheft E1, Knopf): keine halbe Deckkraft. */
@@ -79,22 +72,3 @@ export const REGELN: readonly Regel[] = [
   },
 ];
 
-/** Die Bausteine von Strang C, die den Vermerk tragen müssen. */
-export const BEDIENBAUSTEINE = [
-  'AktivKnopf',
-  'Auswahlchips',
-  'BearbeitenKnopf',
-  'Blattliste',
-  'Blattzeile',
-  'ChatKnopf',
-  'Chips',
-  'Kaffeekarte',
-  'Knopf',
-  'Kopfzeile',
-  'Leerzustand',
-  'Schalter',
-  'Schalterbahn',
-  'Segment',
-  'Urteil',
-  'Zeile',
-] as const;

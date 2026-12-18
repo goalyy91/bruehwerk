@@ -5,9 +5,20 @@ import type { Regel } from './regel';
  * Diese Datei gehört dem Strang; die anderen Stränge schreiben hier nicht.
  * Jede Regel mit Begründung im Kommentar, wie in basis.ts.
  *
- * Die Regel „kein eigenes Eingabefeld außerhalb von Feld“ kommt in
- * Schritt 3, wenn die Bildschirme umgestellt sind (plan-e1.md).
+ * Seit Schritt 3 (Anschluss) gilt zusätzlich „kein eigenes Eingabefeld
+ * außerhalb von Feld“ und „jedes Eingabefeld in einem Baustein hat einen
+ * zugänglichen Namen“.
  */
+
+/**
+ * Bausteine, die selbst ein <input> tragen dürfen: Feld und die
+ * Eingabe-Bausteine, die dasselbe Aussehen und Verhalten haben (Rand,
+ * Fokus, Zifferntastatur, liesZahl), aber eine eigene Form brauchen —
+ * Stepper (Wert in der Mitte), Suchfeld und die Suche in der Auswahl
+ * (type="search" mit Löschen), Werteliste/Parameterkachel/IstGegenZiel
+ * (Wert in Zeile oder Kachel, m:ss). Wer hier etwas einträgt, begründet es.
+ */
+const EINGABE_BAUSTEINE = ['Feld', 'Stepper', 'Suchfeld', 'Auswahl', 'Werteliste', 'Parameterkachel', 'IstGegenZiel'];
 
 /**
  * Alle Tags eines Elements, auch über mehrere Zeilen. Kein Regex bis zum
@@ -43,6 +54,43 @@ function tags(datei: string, element: string): string[] {
 }
 
 const eingabeTags = (s: string) => tags(s, 'input');
+
+/** Datei-Upload ist kein Eingabefeld (unsichtbar, ausgelöst über einen Knopf). */
+const istEingabefeld = (tag: string) => !/type="(file|hidden)"/.test(tag);
+
+export const ANSCHLUSS_REGELN: readonly Regel[] = [
+  {
+    /**
+     * Lastenheft E1, Abschnitt 6: kein eigenes Eingabefeld außerhalb von
+     * Feld. Bildschirme nehmen <Feld>, nie ein rohes <input> oder
+     * <textarea> — jede Kopie driftet (sichtbare Grenze, Fokus,
+     * Zifferntastatur mit Komma, Speichermodus).
+     */
+    gilt: 'bereiche',
+    name: 'rohes <input>/<textarea> statt muster/Feld.svelte',
+    pruefen: (s: string) => eingabeTags(s).some(istEingabefeld) || tags(s, 'textarea').length > 0,
+  },
+  {
+    gilt: 'muster',
+    name: 'Baustein mit eigenem <input>, der nicht als Eingabe-Baustein geführt ist (EINGABE_BAUSTEINE)',
+    pruefen: (s: string, datei: string) => {
+      const name = /muster\/(\w+)\.svelte$/.exec(datei)?.[1] ?? '';
+      return eingabeTags(s).some(istEingabefeld) && !EINGABE_BAUSTEINE.includes(name);
+    },
+  },
+  {
+    /**
+     * Strang A, Vorschlag für Schritt 3: jedes Eingabefeld in einem
+     * Baustein hat einen zugänglichen Namen (axe „label“, Audit F-22).
+     */
+    gilt: 'muster',
+    name: 'Eingabefeld ohne zugänglichen Namen (id mit <label for>, aria-label oder aria-labelledby)',
+    pruefen: (s: string) =>
+      eingabeTags(s)
+        .filter(istEingabefeld)
+        .some((tag) => !/\baria-label(?:ledby)?=/.test(tag) && !(/\bid=/.test(tag) || /\{id\}/.test(tag))),
+  },
+];
 
 export const REGELN: readonly Regel[] = [
   {

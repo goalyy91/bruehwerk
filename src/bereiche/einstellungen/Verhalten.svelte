@@ -16,6 +16,7 @@
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import Schalter from '../../muster/Schalter.svelte';
   import Blattliste from '../../muster/Blattliste.svelte';
+  import Feld from '../../muster/Feld.svelte';
   import type { AppEinstellungen } from '../../daten/schema';
   import { EINSTELLUNGEN_ID } from '../../daten/schema';
   import { haptik, haptikSetzen, tippen } from '../../muster/haptik.svelte';
@@ -117,37 +118,40 @@
   <h2>Bestand</h2>
   <Blattliste>
     <div class="formularzeile">
-      <span class="formularzeile-label">Knapp</span>
-      <input
-        class="eingabefeld-text zahl schmal"
-        type="text"
-        inputmode="numeric"
-        value={bestand.einstellungen.bestandKnappBezuege}
-        onchange={(e) => einstellungAendern('bestandKnappBezuege', Math.max(0, Math.round(Number(e.currentTarget.value.replace(',', '.')))))}
+      <Feld
+        label="Knapp"
+        typ="zahl"
+        modus="sofort"
+        anordnung="links"
+        stellen={0}
+        einheit="Bezüge übrig"
+        wert={bestand.einstellungen.bestandKnappBezuege}
+        onSpeichern={(w) => einstellungAendern('bestandKnappBezuege', Math.max(0, Math.round(w ?? 0)))}
       />
-      <span class="einheit">Bezüge übrig</span>
     </div>
     <div class="formularzeile">
-      <span class="formularzeile-label">Angebrochen</span>
-      <input
-        class="eingabefeld-text zahl schmal"
-        type="text"
-        inputmode="numeric"
-        value={bestand.einstellungen.bestandFrischWochen}
-        onchange={(e) => einstellungAendern('bestandFrischWochen', Math.max(1, Math.round(Number(e.currentTarget.value.replace(',', '.')))))}
+      <Feld
+        label="Angebrochen"
+        typ="zahl"
+        modus="sofort"
+        anordnung="links"
+        stellen={0}
+        einheit="Wochen"
+        wert={bestand.einstellungen.bestandFrischWochen}
+        onSpeichern={(w) => einstellungAendern('bestandFrischWochen', Math.max(1, Math.round(w ?? 1)))}
       />
-      <span class="einheit">Wochen</span>
     </div>
     <div class="formularzeile">
-      <span class="formularzeile-label">Eingefroren</span>
-      <input
-        class="eingabefeld-text zahl schmal"
-        type="text"
-        inputmode="numeric"
-        value={bestand.einstellungen.bestandEingefrorenMonate}
-        onchange={(e) => einstellungAendern('bestandEingefrorenMonate', Math.max(1, Math.round(Number(e.currentTarget.value.replace(',', '.')))))}
+      <Feld
+        label="Eingefroren"
+        typ="zahl"
+        modus="sofort"
+        anordnung="links"
+        stellen={0}
+        einheit="Monate"
+        wert={bestand.einstellungen.bestandEingefrorenMonate}
+        onSpeichern={(w) => einstellungAendern('bestandEingefrorenMonate', Math.max(1, Math.round(w ?? 1)))}
       />
-      <span class="einheit">Monate</span>
     </div>
   </Blattliste>
   <p class="erklaerung ausserhalb">
@@ -172,10 +176,5 @@
      ein Satz erklaert alle drei Bestand-Felder auf einmal. */
   .erklaerung.ausserhalb {
     margin: var(--r1) 0 var(--r5);
-  }
-  .einheit {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--gedaempft);
   }
 </style>

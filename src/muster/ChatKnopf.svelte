@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // ChatKnopf — Rückmeldung 2026-09-19. Öffnet den Claude-Chat, in dem ein
   // Profil besprochen wird (Profil.chatLink, daten/schema/kaffee.ts). Nur
   // sichtbar, wenn ein Link hinterlegt ist — ein toter Knopf wäre eine offene

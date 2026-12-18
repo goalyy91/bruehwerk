@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Auswahlchips · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4).
   // Einzel- oder Mehrfachauswahl aus kurzen Optionen, die umbrechen.
   //

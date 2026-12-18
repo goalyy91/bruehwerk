@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // BearbeitenKnopf — Rückmeldung 2026-09-08. Direktes Stift-Icon statt
   // "bearbeiten" als Kontextmenü-Eintrag — ux-regeln.md Regel 4 sieht das für
   // genau eine Sekundäraktion ohnehin vor ("bleibt es beim vorhandenen

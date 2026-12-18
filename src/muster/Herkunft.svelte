@@ -110,8 +110,8 @@
   .i {
     /* Trefferfläche bleibt ≥ 32 px, das sichtbare Zeichen ist deutlich
        kleiner — die Kreisfläche allein war zu dominant. */
-    min-width: 32px;
-    min-height: 32px;
+    min-width: var(--tap);
+    min-height: var(--tap);
     display: inline-flex;
     align-items: center;
     justify-content: center;

@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Knopf · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4).
   //
   // Vier Stufen, Namen wie bisher (24 Aufrufer, gleiche Schnittstelle):

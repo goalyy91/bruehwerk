@@ -1,5 +1,5 @@
 <script module lang="ts">
-  export type FeldTyp = 'text' | 'zahl' | 'datum';
+  export type FeldTyp = 'text' | 'zahl' | 'datum' | 'passwort' | 'url';
   /** Zahl: `null` heißt leer — ein leeres Feld ist kein Messwert (K64), nie 0. Datum: „JJJJ-MM-TT“. */
   export type FeldWert<T extends FeldTyp> = T extends 'zahl' ? number | null : string;
   /**
@@ -15,7 +15,7 @@
 
 <script lang="ts" generics="T extends FeldTyp = 'text'">
   // Feld — Text, Zahl, Datum (Lastenheft E1, Abschnitt 4 „Feld“; plan-e1.md
-  // Strang A). Ersetzt in Schritt 3 die globale .eingabefeld-text und alle
+  // Strang A). Ersetzt seit Schritt 3 die frühere globale .eingabefeld-text und alle
   // rohen <input> in Bildschirmen (Audit F-18: Felder ohne sichtbare Grenze
   // und ohne Fokus).
   //
@@ -45,6 +45,9 @@
     stellen = 2,
     anordnung = 'oben',
     autocomplete,
+    autocapitalize,
+    spellcheck,
+    onEnter,
     ungueltig = $bindable(false),
   }: {
     /** Immer sichtbar. Pflicht — ein Feld ohne Label ist eine offene Frage. */
@@ -67,6 +70,10 @@
     /** „links“: Label links neben dem Feld, für eine Formularzeile in einer Karte. */
     anordnung?: 'oben' | 'links';
     autocomplete?: HTMLInputElement['autocomplete'];
+    autocapitalize?: 'off' | 'none' | 'sentences' | 'words' | 'characters';
+    spellcheck?: boolean;
+    /** Nur im Formularmodus: Enter auf der Tastatur löst die Aktion des Formulars aus (z. B. „anlegen“, Audit F-43). */
+    onEnter?: () => void;
     /** Formularmodus: true, solange der Text keine lesbare Zahl ist — der Bildschirm kann dann sagen, was fehlt. */
     ungueltig?: boolean;
   } = $props();
@@ -130,7 +137,13 @@
   }
 
   function taste(e: KeyboardEvent) {
-    if (modus !== 'sofort') return;
+    if (modus === 'formular') {
+      if (e.key === 'Enter' && onEnter) {
+        e.preventDefault();
+        onEnter();
+      }
+      return;
+    }
     if (e.key === 'Enter') {
       e.preventDefault();
       eingabe?.blur();
@@ -165,10 +178,12 @@
       bind:this={eingabe}
       {id}
       class="eingabe"
-      type={typ === 'datum' ? 'date' : 'text'}
+      type={typ === 'datum' ? 'date' : typ === 'passwort' ? 'password' : typ === 'url' ? 'url' : 'text'}
       inputmode={typ === 'zahl' ? 'decimal' : undefined}
-      enterkeyhint={modus === 'sofort' ? 'done' : undefined}
+      enterkeyhint={modus === 'sofort' ? 'done' : onEnter ? 'go' : undefined}
       {autocomplete}
+      {autocapitalize}
+      {spellcheck}
       placeholder={platzhalter}
       disabled={deaktiviert}
       value={entwurf}

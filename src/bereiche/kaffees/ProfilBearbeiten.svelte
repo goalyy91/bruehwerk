@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Profil bearbeiten — eigene Route (Rückmeldung 2026-09-11: "ich will
   // Profile in einem Kaffee ändern und löschen können"). Folgt demselben
   // Entwurfs-Muster wie KaffeeBearbeiten.svelte: ein lokaler Entwurf per
@@ -92,8 +93,7 @@
     <h2>Grunddaten</h2>
     <Blattliste>
       <div class="formularzeile">
-        <span class="formularzeile-label">Name</span>
-        <input class="eingabefeld-text" type="text" bind:value={entwurf.name} />
+        <Feld label="Name" modus="formular" anordnung="links" bind:wert={entwurf.name} />
       </div>
       <div class="formularzeile spalte">
         <span class="formularzeile-label">Setup</span>
@@ -107,17 +107,13 @@
            besprochen wird — leer lassen heisst "kein Link", nicht "leerer
            Text speichern" (daten/schema/kaffee.ts::Profil.chatLink). -->
       <div class="formularzeile">
-        <span class="formularzeile-label">Chat-Link</span>
-        <input
-          class="eingabefeld-text"
-          type="url"
-          placeholder="https://…"
-          value={entwurf.chatLink ?? ''}
-          oninput={(e) => {
-            if (!entwurf) return;
-            const wert = e.currentTarget.value.trim();
-            entwurf.chatLink = wert === '' ? undefined : wert;
-          }}
+        <Feld
+          label="Chat-Link"
+          typ="url"
+          modus="formular"
+          anordnung="links"
+          platzhalter="https://…"
+          bind:wert={() => entwurf.chatLink ?? '', (w) => { if (entwurf) entwurf.chatLink = w.trim() === '' ? undefined : w.trim(); }}
         />
       </div>
     </Blattliste>

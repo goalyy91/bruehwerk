@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Getraenkeblatt — Paket 06. Anders als bei Kaffee/Geraete gibt es hier
   // keine getrennte Ansicht+Formular-Aufteilung: ein Getraenk ist eine
   // flache Liste von Zahlen und Woertern ohne eigene Unterlisten (keine
@@ -100,10 +101,6 @@
     if (entwurf) entwurf.empfindlichkeit = FRISCHE_WERT[wahl as keyof typeof FRISCHE_WERT];
   }
 
-  function zahl(e: Event): number {
-    return Number((e.currentTarget as HTMLInputElement).value.replace(',', '.'));
-  }
-
   /** Überschrift der Ausgleichs-Gruppe — sie benennt, was gerade eingestellt ist. */
   const ausgleichTitel = $derived(
     entwurf?.ausgleich === 'milch' ? 'Milch' : entwurf?.ausgleich === 'heisswasser' ? 'Heißwasser' : 'Ausgleich',
@@ -170,12 +167,10 @@
     <h2>Getränk</h2>
     <Blattliste>
       <div class="formularzeile">
-        <span class="formularzeile-label">Name</span>
-        <input class="eingabefeld-text" type="text" bind:value={entwurf.name} />
+        <Feld label="Name" modus="formular" anordnung="links" bind:wert={entwurf.name} />
       </div>
       <div class="formularzeile">
-        <span class="formularzeile-label">Kategorie</span>
-        <input class="eingabefeld-text" type="text" bind:value={entwurf.kategorie} />
+        <Feld label="Kategorie" modus="formular" anordnung="links" bind:wert={entwurf.kategorie} />
       </div>
       <div class="formularzeile spalte">
         <span class="formularzeile-label">Zubereitung</span>
@@ -227,33 +222,30 @@
 
       {#if entwurf.ausgleich === 'milch' && entwurf.milch}
         <div class="formularzeile">
-          <span class="formularzeile-label">Textur</span>
-          <input class="eingabefeld-text" type="text" bind:value={entwurf.milch.textur} />
+          <Feld label="Textur" modus="formular" anordnung="links" bind:wert={entwurf.milch.textur} />
         </div>
         <div class="formularzeile">
-          <span class="formularzeile-label">Temperatur</span>
-          <input
-            class="eingabefeld-text zahl"
-            type="text"
-            inputmode="decimal"
-            value={entwurf.milch.temperatur}
-            onchange={(e) => (entwurf!.milch!.temperatur = zahl(e))}
+          <Feld
+            label="Temperatur"
+            typ="zahl"
+            modus="formular"
+            anordnung="links"
+            einheit="°C"
+            bind:wert={() => entwurf!.milch!.temperatur, (w) => (entwurf!.milch!.temperatur = (w ?? 0))}
           />
-          <span class="einheit">°C</span>
         </div>
       {/if}
 
       {#if entwurf.ausgleich === 'heisswasser' && entwurf.heisswasser}
         <div class="formularzeile">
-          <span class="formularzeile-label">Temperatur</span>
-          <input
-            class="eingabefeld-text zahl"
-            type="text"
-            inputmode="decimal"
-            value={entwurf.heisswasser.temperatur}
-            onchange={(e) => (entwurf!.heisswasser!.temperatur = zahl(e))}
+          <Feld
+            label="Temperatur"
+            typ="zahl"
+            modus="formular"
+            anordnung="links"
+            einheit="°C"
+            bind:wert={() => entwurf!.heisswasser!.temperatur, (w) => (entwurf!.heisswasser!.temperatur = (w ?? 0))}
           />
-          <span class="einheit">°C</span>
         </div>
       {/if}
 
@@ -359,11 +351,6 @@
     font-size: var(--fs-erklaerung);
     color: var(--gedaempft);
     margin: var(--r2) 0 0;
-  }
-  .einheit {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--gedaempft);
   }
   .hinweis {
     color: var(--gedaempft);

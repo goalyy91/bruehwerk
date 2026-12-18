@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Leerzustand · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4).
   // Ein kurzer Satz, was hierher gehört, und die eine Handlung, die es
   // ändert: „Noch kein Kaffee · Kaffee anlegen“. Keine Suche und kein Filter

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
+  import Feld from './Feld.svelte';
   // Chips · Auffälligkeit mit Stärke (Muster 3) · Baukasten E1
   // (docs/umbau/lastenheft-e1.md, Abschnitt 4; Audit F-35, F-36).
   //
@@ -152,14 +152,17 @@
   {/each}
 
   {#if freitext}
-    <input
-      type="text"
-      class="eingabefeld-text freitext"
-      placeholder="etwas anderes …"
-      aria-label="etwas anderes"
-      bind:value={freitextWert}
-      oninput={() => onFreitext?.(freitextWert)}
-    />
+    <div class="freitext">
+      <Feld
+        label="Etwas anderes"
+        modus="formular"
+        platzhalter="in eigenen Worten …"
+        bind:wert={() => freitextWert, (w) => {
+          freitextWert = w;
+          onFreitext?.(w);
+        }}
+      />
+    </div>
   {/if}
 </div>
 
@@ -290,6 +293,6 @@
   }
   .freitext {
     width: 100%;
-    min-height: var(--feld-hoehe);
+    margin-top: var(--r2);
   }
 </style>

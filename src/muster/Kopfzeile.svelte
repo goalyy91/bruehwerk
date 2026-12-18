@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Kopfzeile · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4).
   //
   // Eine Form für jeden Bildschirm: oben die Bedienreihe (Zurück oder

@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Schalter · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4).
   // 51 × 31, an = Akzent, Griff mit Schatten, bedient wird über die ganze
   // Zeile. Für Ja/Nein-Einstellungen außerhalb des Alltagspfads; im

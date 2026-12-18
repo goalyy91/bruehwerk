@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Blattzeile — seit E1 ein dünner Name für Zeile.svelte, damit die 27
   // bestehenden Aufrufer (label, meta, akzent, chevron, betont, gedaempft,
   // onKlick) ohne Änderung das neue Aussehen bekommen. Neue Bildschirme

@@ -57,7 +57,7 @@ export const REGELN: readonly Regel[] = [
   },
   {
     gilt: 'bereiche',
-    name: 'eigene Feldkopie statt der globalen .eingabefeld-text',
+    name: 'eigene Feldkopie statt muster/Feld.svelte',
     pruefen: (s: string) => /^\s*\.text-eingabe\s*\{/m.test(s),
   },
   {

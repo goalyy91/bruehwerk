@@ -112,7 +112,7 @@
     border: none;
     background: var(--blatt);
     color: var(--tinte);
-    font-family: var(--schrift);
+    font-family: var(--schrift-sans);
     cursor: pointer;
   }
   .buendelkopf:has(+ .liste) {

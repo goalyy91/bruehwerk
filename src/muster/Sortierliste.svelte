@@ -257,6 +257,7 @@
   }
   button.inhalt {
     cursor: pointer;
+    min-height: var(--tap);
   }
   button.inhalt:active,
   :global([data-vorschau='gedrueckt']) button.inhalt {

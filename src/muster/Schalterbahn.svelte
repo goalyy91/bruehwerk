@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Schalterbahn — nur das Bild des Schalters (Bahn und Griff), 51 × 31,
   // an = Akzent, Griff mit Schatten (Lastenheft E1, Abschnitt 4). Bedienung,
   // Rolle und Name trägt immer die Zeile drumherum: Schalter.svelte oder

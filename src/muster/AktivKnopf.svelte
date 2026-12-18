@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // AktivKnopf — Rückmeldung 2026-09-08. Ersetzt den "ausblenden"/"wieder
   // einblenden"-Eintrag im Kontextmenü (Kaffeeblatt.svelte,
   // Getraenkeblatt.svelte) durch ein direktes Icon, plus denselben Umschalter

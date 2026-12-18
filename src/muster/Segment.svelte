@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Segment · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4).
   // Auswahl aus 2–4 kurzen Optionen als durchgehende Leiste, alle Felder
   // gleich breit. Bahn in --gedrueckt, gewählte Option auf --blatt mit

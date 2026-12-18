@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Gussplan-Editor — "Pour Over: der Gussplan" in docs/konzept.md.
   // Die Summenzeile und die Lesart-Umrechnung sind reines TypeScript in
   // domain/gussplan.ts (getestet dort). Diese Komponente verdrahtet nur.
@@ -12,7 +13,7 @@
   //
   // Visueller Redesign-Reset, Paket 4: Bausteinliste als Blatt mit
   // Haarlinien statt eckig umrandeter Zeilen, aufgeklapptes Formular in
-  // Vertiefung (offener Zustand), Textfelder ueber .eingabefeld-text.
+  // Vertiefung (offener Zustand), Textfelder ueber muster/Feld.
 
   import { bestand, schreiben } from '../bestand.svelte';
   import { neueId } from '../../daten/id';
@@ -204,13 +205,37 @@
               </button>
             </div>
             {#if baustein.typ === 'bloom'}
-              <label>Menge <input class="eingabefeld-text schmal zahl" type="text" inputmode="decimal" value={baustein.menge}
-                onchange={(e) => bausteinAendern(i, { ...baustein, menge: Number((e.currentTarget as HTMLInputElement).value) })} /> g</label>
-              <label>Dauer <input class="eingabefeld-text schmal zahl" type="text" inputmode="decimal" value={baustein.dauer}
-                onchange={(e) => bausteinAendern(i, { ...baustein, dauer: Number((e.currentTarget as HTMLInputElement).value) })} /> s</label>
+              <Feld
+                label="Menge"
+                typ="zahl"
+                modus="sofort"
+                anordnung="links"
+                stellen={1}
+                einheit="g"
+                wert={baustein.menge}
+                onSpeichern={(w) => { if (w !== null) bausteinAendern(i, { ...baustein, menge: w }); }}
+              />
+              <Feld
+                label="Dauer"
+                typ="zahl"
+                modus="sofort"
+                anordnung="links"
+                stellen={1}
+                einheit="s"
+                wert={baustein.dauer}
+                onSpeichern={(w) => { if (w !== null) bausteinAendern(i, { ...baustein, dauer: w }); }}
+              />
             {:else if baustein.typ === 'guss'}
-              <label>Zielmenge <input class="eingabefeld-text schmal zahl" type="text" inputmode="decimal" value={baustein.zielmenge}
-                onchange={(e) => bausteinAendern(i, { ...baustein, zielmenge: Number((e.currentTarget as HTMLInputElement).value) })} /> g</label>
+              <Feld
+                label="Zielmenge"
+                typ="zahl"
+                modus="sofort"
+                anordnung="links"
+                stellen={1}
+                einheit="g"
+                wert={baustein.zielmenge}
+                onSpeichern={(w) => { if (w !== null) bausteinAendern(i, { ...baustein, zielmenge: w }); }}
+              />
               <div class="auswahlzeile">
                 <span class="auswahllabel">Muster</span>
                 <Einzelauswahl
@@ -250,8 +275,16 @@
                 />
               </div>
             {:else if baustein.typ === 'bypass'}
-              <label>Menge <input class="eingabefeld-text schmal zahl" type="text" inputmode="decimal" value={baustein.menge}
-                onchange={(e) => bausteinAendern(i, { ...baustein, menge: Number((e.currentTarget as HTMLInputElement).value) })} /> g</label>
+              <Feld
+                label="Menge"
+                typ="zahl"
+                modus="sofort"
+                anordnung="links"
+                stellen={1}
+                einheit="g"
+                wert={baustein.menge}
+                onSpeichern={(w) => { if (w !== null) bausteinAendern(i, { ...baustein, menge: w }); }}
+              />
             {:else if baustein.typ === 'vorbereiten'}
               <Schalter label="Filter spülen" an={baustein.filterSpuelen}
                 onWahl={(a) => bausteinAendern(i, { ...baustein, filterSpuelen: a })} />
@@ -265,15 +298,14 @@
                    Zeile ("Warten bis der Rand trocken ist") — Label und
                    Platzhalter sagen das, statt "Notiz" zu heissen wie ueberall
                    sonst (bausteinZeile() in domain/gussplan.ts liest sie so). -->
-              <label class="notiz">{baustein.typ === 'warten' ? 'bis' : 'Notiz'}
-                <input
-                  class="eingabefeld-text"
-                  type="text"
-                  placeholder={baustein.typ === 'warten' ? 'durchgelaufen' : undefined}
-                  value={baustein.notiz ?? ''}
-                  onchange={(e) => bausteinAendern(i, { ...baustein, notiz: (e.currentTarget as HTMLInputElement).value || undefined })}
-                />
-              </label>
+              <Feld
+                label={baustein.typ === 'warten' ? 'bis' : 'Notiz'}
+                modus="sofort"
+                anordnung="links"
+                platzhalter={baustein.typ === 'warten' ? 'durchgelaufen' : undefined}
+                wert={baustein.notiz ?? ''}
+                onSpeichern={(w) => bausteinAendern(i, { ...baustein, notiz: w || undefined })}
+              />
             {/if}
           </div>
         {/if}
@@ -404,22 +436,6 @@
     flex-direction: column;
     gap: var(--r2);
     padding: var(--r3) 0 var(--r4);
-    /* Bewusst KEINE Vertiefungsflaeche hier (anders als .zeile.offen oben):
-       .eingabefeld-text darin ist selbst var(--vertiefung) — auf derselben
-       Flaeche waeren die Felder unsichtbar. Die offene Zeile traegt die
-       Kennzeichnung allein, das Formular bleibt auf der Blattliste-Flaeche. */
-  }
-  .formular label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--satz);
-    gap: var(--r2);
-  }
-  .notiz .eingabefeld-text {
-    flex: 1;
   }
   .auswahlzeile {
     display: flex;

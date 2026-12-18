@@ -1,5 +1,4 @@
 <script lang="ts">
-  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Muster 1 · Urteil. Drei Stufen, Wort mittig, kein Rangzeichen.
   //
   // Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4): gleiche Form

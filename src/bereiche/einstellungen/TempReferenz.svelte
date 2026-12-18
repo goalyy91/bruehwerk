@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Temperatur-Referenz-Editor — "Dein Gerätepark" in docs/konzept.md.
   // Die Startbelegung (Kessel − 27 K, Herkunft geschätzt) steht schon in
   // stammdaten.ts. Diese Tabelle wird Zeile für Zeile ersetzt, sobald die
@@ -25,7 +26,7 @@
   // Messreihe meist aus mehreren Zeilen hintereinander besteht.
   //
   // Visueller Redesign-Reset, Paket 4: Zeilenliste als Blatt statt eckig
-  // umrandet, Eingabefelder ueber die globale Utility .eingabefeld-text.
+  // umrandet, Eingabefelder ueber die globale Utility muster/Feld.
 
   import AuswahlListe from '../../muster/AuswahlListe.svelte';
   import Knopf from '../../muster/Knopf.svelte';
@@ -37,8 +38,8 @@
   const reihe = $derived([...werte].sort((a, b) => a.kt - b.kt));
 
   let formularOffen = $state(false);
-  let neuKt = $state('');
-  let neuGruppe = $state('');
+  let neuKt = $state<number | null>(null);
+  let neuGruppe = $state<number | null>(null);
   let neuHerkunft = $state<TempReferenzPunkt['herkunft']>('uebernommen');
 
   const HERKUNFT_OPTIONEN: { wert: TempReferenzPunkt['herkunft']; label: string; symbol: 'punkt' | 'ring' | 'gestrichelt' }[] = [
@@ -48,15 +49,15 @@
   ];
 
   function zeileHinzufuegen() {
-    if (neuKt === '' || neuGruppe === '') return;
+    if (neuKt === null || neuGruppe === null) return;
     const punkt: TempReferenzPunkt = {
-      kt: Number(neuKt.replace(',', '.')),
-      gruppe: Number(neuGruppe.replace(',', '.')),
+      kt: neuKt,
+      gruppe: neuGruppe,
       herkunft: neuHerkunft,
     };
     onAendern([...werte, punkt]);
-    neuKt = '';
-    neuGruppe = '';
+    neuKt = null;
+    neuGruppe = null;
   }
 
   function zeileEntfernen(index: number) {
@@ -87,13 +88,13 @@
 
 {#if formularOffen}
   <div class="neue-zeile">
-    <label>Kessel <input class="eingabefeld-text zahl" type="text" inputmode="decimal" placeholder="°C" bind:value={neuKt} /></label>
-    <label>Gruppe <input class="eingabefeld-text zahl" type="text" inputmode="decimal" placeholder="°C" bind:value={neuGruppe} /></label>
+    <Feld label="Kessel" typ="zahl" modus="formular" stellen={1} einheit="°C" bind:wert={neuKt} />
+    <Feld label="Gruppe" typ="zahl" modus="formular" stellen={1} einheit="°C" bind:wert={neuGruppe} />
     <div class="herkunft-feld">
       <span class="feld-label">Herkunft</span>
       <AuswahlListe optionen={HERKUNFT_OPTIONEN} wert={neuHerkunft} onWahl={(w) => (neuHerkunft = w as TempReferenzPunkt['herkunft'])} />
     </div>
-    <Knopf stufe="primaer" onKlick={zeileHinzufuegen} deaktiviert={neuKt === '' || neuGruppe === ''}>Zeile hinzufügen</Knopf>
+    <Knopf stufe="primaer" onKlick={zeileHinzufuegen} deaktiviert={neuKt === null || neuGruppe === null}>Zeile hinzufügen</Knopf>
   </div>
 {:else}
   <button type="button" class="messpunkt-oeffnen" onclick={() => (formularOffen = true)}>+ Messpunkt</button>
@@ -187,19 +188,6 @@
     flex-direction: column;
     gap: var(--r2);
     margin-top: var(--r3);
-  }
-  .neue-zeile label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--r2);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--satz);
-  }
-  .neue-zeile .eingabefeld-text {
-    flex: 0 0 var(--feld-min);
-    text-align: right;
   }
   .herkunft-feld {
     display: flex;
