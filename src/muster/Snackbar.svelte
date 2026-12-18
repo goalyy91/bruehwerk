@@ -1,0 +1,110 @@
+<script lang="ts">
+  // Snackbar — die eine Ausgabestelle für melden() (muster/snackbar.svelte.ts).
+  // Unten über der Tab-Leiste, blendet in 220 ms ein, `role="status"`, damit
+  // Screenreader die Meldung vorlesen, ohne den Fokus zu nehmen.
+  //
+  // Gehört genau einmal in die App (Rahmen, ab E3/Schritt 3); in E1 steht
+  // sie nur auf dem Musterblatt.
+  //
+  // `vorschau` (nur Musterblatt): zeigt eine feste Meldung an Ort und Stelle,
+  // ohne Zeitablauf und ohne die zentrale Meldung zu berühren — damit der
+  // Zustand abnehmbar ist, ohne auf die 4 s zu warten.
+  import { anhalten, fortsetzen, rueckgaengigAusloesen, snackbar } from './snackbar.svelte';
+
+  let { vorschau }: { vorschau?: { text: string; aktionText?: string } } = $props();
+</script>
+
+{#if vorschau}
+  <div class="snackbar still">
+    <span class="text">{vorschau.text}</span>
+    {#if vorschau.aktionText}
+      <button type="button" class="aktion">{vorschau.aktionText}</button>
+    {/if}
+  </div>
+{:else}
+
+<div class="ort" role="status" aria-live="polite">
+  {#if snackbar.aktuell}
+    {#key snackbar.aktuell.nummer}
+      <div
+        class="snackbar"
+        role="presentation"
+        onpointerenter={anhalten}
+        onpointerleave={fortsetzen}
+        onfocusin={anhalten}
+        onfocusout={fortsetzen}
+      >
+        <span class="text">{snackbar.aktuell.text}</span>
+        {#if snackbar.aktuell.rueckgaengig}
+          <button type="button" class="aktion" onclick={rueckgaengigAusloesen}>
+            {snackbar.aktuell.aktionText ?? 'Rückgängig'}
+          </button>
+        {/if}
+      </div>
+    {/key}
+  {/if}
+</div>
+{/if}
+
+<style>
+  .ort {
+    position: fixed;
+    left: var(--seitenrand);
+    right: var(--seitenrand);
+    bottom: var(--snackbar-abstand);
+    z-index: var(--z-snackbar);
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .snackbar {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--r3);
+    width: 100%;
+    max-width: var(--snackbar-breite);
+    min-height: var(--zeile);
+    padding: var(--r1) var(--r1) var(--r1) var(--r4);
+    border-radius: var(--r-feld);
+    background: var(--snackbar);
+    color: var(--snackbar-text);
+    box-shadow: 0 8px 24px -8px var(--schatten);
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-text);
+    animation: snackbar-ein var(--t-snackbar) var(--e-sheet);
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    padding: var(--r2) 0;
+  }
+  .aktion {
+    flex: none;
+    min-width: var(--tap);
+    min-height: var(--tap);
+    padding: 0 var(--r3);
+    border: none;
+    border-radius: var(--r-feld);
+    background: transparent;
+    color: var(--snackbar-aktion);
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-text);
+    font-weight: var(--gw-stark);
+    cursor: pointer;
+  }
+  .aktion:focus-visible {
+    outline: var(--fokus-breite) solid var(--snackbar-aktion);
+    outline-offset: 0;
+  }
+  .snackbar.still {
+    animation: none;
+    box-shadow: none;
+  }
+  @keyframes snackbar-ein {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+</style>
