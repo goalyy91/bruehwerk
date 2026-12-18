@@ -78,3 +78,24 @@ describe('export/import — Rundlauf', () => {
     expect(await alle('muehle')).toEqual([]);
   });
 });
+
+describe('importiere — Modus „ersetzen“ (Audit F-14)', () => {
+  it('danach liegt genau der Stand der Datei vor, auch Gelöschtes bleibt gelöscht', async () => {
+    await schreiben('muehle', MUEHLE_SCULPTOR);
+    const datei = await exportiere();
+    await schreiben('muehle', MUEHLE_K6);
+
+    await importiere(datei, { modus: 'ersetzen' });
+    expect((await alle('muehle')).map((m) => m.id)).toEqual([MUEHLE_SCULPTOR.id]);
+  });
+
+  it('eine Sammlung, die die Datei nicht kennt (ältere Fassung), bleibt unangetastet', async () => {
+    const eintrag = { id: 'r1', setId: 's1', aromaId: 'a1', zeitstempel: 1_700_000_000_000 };
+    const datei = await exportiere();
+    const { riechprotokoll: _weg, ...aelter } = datei.sammlungen;
+    await schreiben('riechprotokoll', eintrag);
+
+    await importiere({ ...datei, sammlungen: aelter as typeof datei.sammlungen }, { modus: 'ersetzen' });
+    expect(await alle('riechprotokoll')).toEqual([eintrag]);
+  });
+});

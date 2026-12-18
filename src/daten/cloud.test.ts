@@ -323,6 +323,39 @@ describe('Abholen — das zweite Geraet bekommt den Stand des ersten', () => {
     expect((await alle('muehle')).some((m) => m.id === MUEHLE_K6.id)).toBe(false);
   });
 
+  it('Audit F-14: was das Telefon geloescht hat, holt das Tablet nicht zurueck und laedt es nicht wieder hoch', async () => {
+    const { gh, telefon, tablet, telefonBestand, tabletBestand } = await zweiGeraete();
+
+    // Beide Geraete synchron mit Sculptor + K6.
+    await aufGeraet(telefonBestand);
+    await abholen(telefon);
+    await schreiben('muehle', MUEHLE_K6);
+    await sichern(telefon);
+    const telefonMitK6 = await alle('muehle');
+    await aufGeraet(tabletBestand);
+    expect(await abholen(tablet)).toBe('geholt');
+    const tabletMitK6 = await alle('muehle');
+    expect(tabletMitK6.map((m) => m.id)).toContain(MUEHLE_K6.id);
+
+    // Telefon loescht K6 und sichert.
+    await aufGeraet(telefonMitK6);
+    expect(await abholen(telefon)).toBe('aktuell');
+    await loeschen('muehle', MUEHLE_K6.id);
+    await sichern(telefon);
+    expect(JSON.parse(gh.datei!.inhalt).sammlungen.muehle.map((m: { id: string }) => m.id)).not.toContain(MUEHLE_K6.id);
+
+    // Tablet kommt zurueck, ohne eigene Aenderung: der Cloud-Stand gilt, auch fuer Geloeschtes.
+    await aufGeraet(tabletMitK6);
+    expect(await abholen(tablet)).toBe('geholt');
+    expect((await alle('muehle')).map((m) => m.id)).not.toContain(MUEHLE_K6.id);
+    expect(zustandLesen(tablet).konflikt).toBeFalsy();
+
+    await sichern(tablet);
+    const cloudNachher = JSON.parse(gh.datei!.inhalt).sammlungen.muehle.map((m: { id: string }) => m.id);
+    expect(cloudNachher).not.toContain(MUEHLE_K6.id);
+    expect(cloudNachher).toContain(MUEHLE_SCULPTOR.id);
+  });
+
   it('ohne Netz: Ergebnis "fehler", nichts geaendert, wirft nicht', async () => {
     const { tablet } = await zweiGeraete();
     const ohneNetz: Umgebung = { ...tablet, fetch: (async () => { throw new TypeError('Failed to fetch'); }) as typeof fetch };

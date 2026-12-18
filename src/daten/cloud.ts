@@ -452,7 +452,12 @@ export function abholen(u: Umgebung = standardUmgebung()): Promise<Abholergebnis
         ergebnis = 'konflikt';
         return;
       }
-      await importiere(stand.datei);
+      // Ersetzen, nicht mischen (Audit F-14): dieses Geraet hat nichts
+      // Ungesichertes (oben geprueft), sein Stand liegt also schon in der
+      // Cloud-Geschichte. Gemischt kam alles, was ein anderes Geraet
+      // geloescht hatte, hier zurueck — und mit der naechsten Sicherung
+      // wieder hinauf, ganz ohne Konflikt.
+      await importiere(stand.datei, { modus: 'ersetzen' });
       const nachher = pruefsummeVon(JSON.stringify((await exportiere()).sammlungen));
       const cloud = pruefsummeVon(JSON.stringify(stand.datei.sammlungen));
       // Gleich: nichts hochzuladen. Verschieden (hier lag etwas, das oben

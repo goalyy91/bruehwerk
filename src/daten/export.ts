@@ -96,7 +96,20 @@ function pruefeSammlung<S extends Sammlung>(
   (ziel as Record<Sammlung, unknown>)[sammlung] = eintraege;
 }
 
-export async function importiere(datei: unknown): Promise<void> {
+/**
+ * Wie die Datei auf den Bestand trifft:
+ *
+ * - `ueberschreiben` (bisheriges Verhalten, Vorgabe): jeder Datensatz der
+ *   Datei ersetzt den mit derselben Id, alles andere bleibt.
+ * - `ersetzen`: danach liegt in jeder Sammlung, die die Datei mitbringt,
+ *   genau das, was in der Datei steht — auch Geloeschtes bleibt geloescht
+ *   (Audit F-14). Sammlungen, die eine aeltere Datei noch gar nicht
+ *   kannte, bleiben unangetastet: ueber sie sagt die Datei nichts.
+ */
+export type ImportModus = 'ueberschreiben' | 'ersetzen';
+
+export async function importiere(datei: unknown, optionen: { modus?: ImportModus } = {}): Promise<void> {
+  const modus = optionen.modus ?? 'ueberschreiben';
   const aussen = AUSSENSCHEMA.parse(datei); // wirft ZodError bei kaputter Grundstruktur — bewusst ungefangen, das ist ein Programmierfehler des Aufrufers, kein erwarteter Fall
 
   const einzelfehler: ImportEinzelfehler[] = [];
@@ -110,7 +123,17 @@ export async function importiere(datei: unknown): Promise<void> {
 
   const db = await oeffneDB();
   const tx = db.transaction(SAMMLUNGEN, 'readwrite');
-  await Promise.all([...SAMMLUNGEN.flatMap((sammlung) => schreibeAlle(tx, sammlung, geparst[sammlung] ?? [])), tx.done]);
+  const vorhandenInDatei = new Set(Object.keys(aussen.sammlungen));
+  const arbeit: Promise<unknown>[] = [];
+  for (const sammlung of SAMMLUNGEN) {
+    const eintraege = geparst[sammlung] ?? [];
+    if (modus === 'ersetzen' && vorhandenInDatei.has(sammlung)) {
+      arbeit.push(tx.objectStore(sammlung).clear(), ...schreibeAlle(tx, sammlung, eintraege));
+    } else {
+      arbeit.push(...schreibeAlle(tx, sammlung, eintraege));
+    }
+  }
+  await Promise.all([...arbeit, tx.done]);
   aenderungMelden();
 }
 
