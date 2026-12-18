@@ -10,7 +10,10 @@
 export interface Totzone {
   readonly von: number;
   readonly bis: number;
+  /** Shots daneben im Band. */
   readonly anzahl: number;
+  /** Alle Shots im Band, gleich welches Urteil (Audit F-07a). */
+  readonly gesamt: number;
   readonly satz: string;
 }
 
@@ -21,6 +24,15 @@ export interface MgPunkt {
 
 /** "Dreimal getestet" — konzept.md:522, Espresso-Entcoffeiniert-Beispiel. */
 const SCHWELLE = 3;
+
+/**
+ * Anteil daneben, ab dem ein Band tot ist — Audit 18.12.2026, F-07a. Vorher
+ * zaehlten nur die daneben-Shots: in 2,5–2,6 lagen ueber 40 gute und 3
+ * daneben, und genau dort stand "3× getestet, alle daneben" — der eigene
+ * Sweet Spot als toter Bereich. Mit wachsender Historie wird das
+ * zwangslaeufig falsch, und die Karte ist fuer genau diese Historie gebaut.
+ */
+const ANTEIL_DANEBEN = 0.8;
 
 /**
  * Gruppiert die *daneben*-Mahlgrade zu Baendern: zwei Werte gehoeren
@@ -49,17 +61,22 @@ export function findeTotzonen(punkte: readonly MgPunkt[], toleranz: number): rea
     }
   }
 
-  return cluster
-    .filter((c) => c.length >= SCHWELLE)
-    .map((c) => {
-      const von = c[0]!;
-      const bis = c[c.length - 1]!;
-      return { von, bis, anzahl: c.length, satz: `${formatiere(von)}–${formatiere(bis)}: ${c.length}× getestet, alle daneben` };
-    });
+  // Das Band kommt aus den daneben-Shots; gezaehlt werden darin alle Shots,
+  // gleich welches Urteil. Tot ist es erst ab SCHWELLE Shots und
+  // ANTEIL_DANEBEN — und der Satz nennt das Verhaeltnis statt "alle".
+  return cluster.flatMap((c) => {
+    const von = c[0]!;
+    const bis = c[c.length - 1]!;
+    const gesamt = punkte.filter((p) => p.mg >= von - EPSILON && p.mg <= bis + EPSILON).length;
+    if (gesamt < SCHWELLE || c.length < ANTEIL_DANEBEN * gesamt - EPSILON) return [];
+    const bereich = von === bis ? formatiere(von) : `${formatiere(von)}–${formatiere(bis)}`;
+    return [{ von, bis, anzahl: c.length, gesamt, satz: `${bereich}: ${c.length} von ${gesamt} daneben` }];
+  });
 }
 
+/** Deutsches Komma, hoechstens zwei Stellen, ohne Nullen am Ende. */
 function formatiere(wert: number): string {
-  return Number.isInteger(wert) ? String(wert) : wert.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return Number.isInteger(wert) ? String(wert) : wert.toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
 }
 
 /** true, wenn ein Mahlgrad in eine der gefundenen Totzonen faellt — fuer "nicht mehr vorschlagen". */

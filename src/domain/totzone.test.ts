@@ -60,3 +60,32 @@ describe('findeTotzonen — die Espresso-Entcoffeiniert-Erzaehlung aus dem Konze
     expect(inTotzone(3.6, totzonen)).toBe(false);
   });
 });
+
+describe('findeTotzonen — der eigene Sweet Spot ist keine Totzone (Audit F-07a)', () => {
+  const p = (mg: number, daneben: boolean) => ({ mg, daneben });
+
+  it('drei daneben zwischen vierzig guten Shots im selben Band: keine Totzone', () => {
+    const gute = Array.from({ length: 40 }, (_, i) => p(2.5 + (i % 3) * 0.05, false));
+    expect(findeTotzonen([...gute, p(2.5, true), p(2.55, true), p(2.6, true)], 0.15)).toEqual([]);
+  });
+
+  it('der Satz nennt das Verhältnis, nicht „alle“', () => {
+    const [zone] = findeTotzonen([p(3.75, true), p(3.8, true), p(3.9, true)], 0.1);
+    expect(zone!.satz).toBe('3,75–3,9: 3 von 3 daneben');
+  });
+
+  it('ab 80 % daneben zählt das Band — die guten Shots darin stehen im Satz', () => {
+    const zonen = findeTotzonen([p(3.75, true), p(3.8, true), p(3.85, false), p(3.85, true), p(3.9, true)], 0.1);
+    expect(zonen).toHaveLength(1);
+    expect(zonen[0]).toMatchObject({ anzahl: 4, gesamt: 5 });
+    expect(zonen[0]!.satz).toBe('3,75–3,9: 4 von 5 daneben');
+  });
+
+  it('unter 80 % daneben ist es keine Totzone (3 von 4 = 75 %)', () => {
+    expect(findeTotzonen([p(3.75, true), p(3.8, true), p(3.8, false), p(3.9, true)], 0.1)).toEqual([]);
+  });
+
+  it('weniger als drei Shots im Band reichen nie, auch bei 100 %', () => {
+    expect(findeTotzonen([p(3.75, true), p(3.8, true)], 0.1)).toEqual([]);
+  });
+});
