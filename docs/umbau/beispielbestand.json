@@ -1,0 +1,3483 @@
+{
+ "schemaVersion": 1,
+ "erzeugtAm": 1797591600000,
+ "sammlungen": {
+  "kaffee": [
+   {
+    "id": "bsp-kaffee-kenia",
+    "name": "Kenia Kiambu AA",
+    "roester": "Rösterei Hafenblick",
+    "aktiv": true,
+    "art": "single",
+    "herkunft": [
+     "Kenia"
+    ],
+    "varietaet": "SL28, SL34",
+    "anbauhoehe": 1750,
+    "aufbereitung": "washed",
+    "roestgrad": 2,
+    "entkoffeiniert": false,
+    "geeignetFuer": [
+     "espresso",
+     "pourover"
+    ],
+    "chargeIds": [
+     "bsp-charge-kenia-1",
+     "bsp-charge-kenia-2"
+    ],
+    "aktuelleChargeId": "bsp-charge-kenia-2",
+    "bewertung": 4.5,
+    "erkenntnisse": [
+     {
+      "ts": 1796803200000,
+      "text": "Ab 3,60 kippt er ins Bittere — lieber länger laufen lassen als feiner mahlen.",
+      "herkunft": "gemessen"
+     }
+    ]
+   },
+   {
+    "id": "bsp-kaffee-haus",
+    "name": "Hausmischung Nord",
+    "roester": "Röstwerk Nord",
+    "aktiv": true,
+    "art": "blend",
+    "herkunft": [
+     "Brasilien",
+     "Indien"
+    ],
+    "botanik": {
+     "arabicaProzent": 80,
+     "robustaProzent": 20
+    },
+    "roestgrad": 4,
+    "entkoffeiniert": false,
+    "geeignetFuer": [
+     "espresso",
+     "moka"
+    ],
+    "chargeIds": [
+     "bsp-charge-haus-1"
+    ],
+    "aktuelleChargeId": "bsp-charge-haus-1",
+    "bewertung": 3.5,
+    "erkenntnisse": []
+   },
+   {
+    "id": "bsp-kaffee-decaf",
+    "name": "Kolumbien Decaf",
+    "roester": "Rösterei Hafenblick",
+    "aktiv": true,
+    "art": "single",
+    "herkunft": [
+     "Kolumbien"
+    ],
+    "aufbereitung": "washed",
+    "roestgrad": 3,
+    "entkoffeiniert": true,
+    "entkoffeinierung": "ea",
+    "geeignetFuer": [
+     "espresso"
+    ],
+    "chargeIds": [
+     "bsp-charge-decaf-1"
+    ],
+    "aktuelleChargeId": "bsp-charge-decaf-1",
+    "erkenntnisse": []
+   },
+   {
+    "id": "bsp-kaffee-guji",
+    "name": "Äthiopien Guji Natural",
+    "roester": "Röstwerk Nord",
+    "aktiv": false,
+    "art": "single",
+    "herkunft": [
+     "Äthiopien"
+    ],
+    "aufbereitung": "natural",
+    "roestgrad": 1,
+    "entkoffeiniert": false,
+    "geeignetFuer": [
+     "pourover"
+    ],
+    "chargeIds": [
+     "bsp-charge-guji-1"
+    ],
+    "bewertung": 4,
+    "erkenntnisse": []
+   }
+  ],
+  "charge": [
+   {
+    "id": "bsp-charge-kenia-1",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "roestdatum": 1793059200000,
+    "leer": true,
+    "einwaage": 250,
+    "eingefroren": false
+   },
+   {
+    "id": "bsp-charge-kenia-2",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "roestdatum": 1795737600000,
+    "leer": false,
+    "einwaage": 500,
+    "eingefroren": false
+   },
+   {
+    "id": "bsp-charge-haus-1",
+    "kaffeeId": "bsp-kaffee-haus",
+    "roestdatum": 1794960000000,
+    "leer": false,
+    "einwaage": 1000,
+    "eingefroren": false
+   },
+   {
+    "id": "bsp-charge-decaf-1",
+    "kaffeeId": "bsp-kaffee-decaf",
+    "roestdatum": 1795392000000,
+    "leer": false,
+    "einwaage": 250,
+    "eingefroren": false
+   },
+   {
+    "id": "bsp-charge-guji-1",
+    "kaffeeId": "bsp-kaffee-guji",
+    "roestdatum": 1791504000000,
+    "leer": true,
+    "einwaage": 250,
+    "eingefroren": false
+   }
+  ],
+  "profil": [
+   {
+    "id": "bsp-profil-kenia-espresso",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "setupId": "setup-espresso",
+    "name": "Espresso",
+    "standard": true,
+    "ziel": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40,
+     "pre": 4,
+     "zeit": 30
+    },
+    "spielraum": {
+     "zeit": 2,
+     "output": 0.4,
+     "durchlaufzeit": 5
+    },
+    "modus": "eingefahren",
+    "icon": "espresso"
+   },
+   {
+    "id": "bsp-profil-kenia-v60",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "setupId": "setup-pourover-sculptor",
+    "name": "V60",
+    "standard": false,
+    "ziel": {
+     "input": 15,
+     "mg": 7.2,
+     "rpm": 800,
+     "temperatur": 94,
+     "output": 250,
+     "zeit": 180
+    },
+    "spielraum": {
+     "zeit": 2,
+     "output": 0.4,
+     "durchlaufzeit": 5
+    },
+    "gussplanId": "bsp-gussplan-v60",
+    "modus": "dialin",
+    "icon": "pourover"
+   },
+   {
+    "id": "bsp-profil-haus-espresso",
+    "kaffeeId": "bsp-kaffee-haus",
+    "setupId": "setup-espresso",
+    "name": "Espresso",
+    "standard": true,
+    "ziel": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37,
+     "pre": 3,
+     "zeit": 28
+    },
+    "spielraum": {
+     "zeit": 2,
+     "output": 0.4,
+     "durchlaufzeit": 5
+    },
+    "modus": "eingefahren",
+    "icon": "espresso"
+   },
+   {
+    "id": "bsp-profil-haus-moka",
+    "kaffeeId": "bsp-kaffee-haus",
+    "setupId": "setup-moka-3",
+    "name": "Moka groß",
+    "standard": false,
+    "ziel": {
+     "input": 15,
+     "mg": 62,
+     "output": 120,
+     "zeit": 300
+    },
+    "spielraum": {
+     "zeit": 2,
+     "output": 0.4,
+     "durchlaufzeit": 5
+    },
+    "modus": "eingefahren",
+    "icon": "moka"
+   },
+   {
+    "id": "bsp-profil-decaf-espresso",
+    "kaffeeId": "bsp-kaffee-decaf",
+    "setupId": "setup-espresso",
+    "name": "Espresso",
+    "standard": true,
+    "ziel": {
+     "input": 18,
+     "mg": 3.55,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 38,
+     "pre": 4,
+     "zeit": 29
+    },
+    "spielraum": {
+     "zeit": 2,
+     "output": 0.4,
+     "durchlaufzeit": 5
+    },
+    "modus": "dialin",
+    "icon": "espresso"
+   },
+   {
+    "id": "bsp-profil-guji-v60",
+    "kaffeeId": "bsp-kaffee-guji",
+    "setupId": "setup-pourover-k6",
+    "name": "V60",
+    "standard": true,
+    "ziel": {
+     "input": 15,
+     "mg": 68,
+     "temperatur": 93,
+     "output": 250,
+     "zeit": 190
+    },
+    "spielraum": {
+     "zeit": 2,
+     "output": 0.4,
+     "durchlaufzeit": 5
+    },
+    "modus": "eingefahren",
+    "icon": "pourover"
+   }
+  ],
+  "gussplan": [
+   {
+    "id": "bsp-gussplan-v60",
+    "name": "V60 · fünf Güsse",
+    "gesamtwasser": 250,
+    "lesart": "kumulativ",
+    "bausteine": [
+     {
+      "typ": "vorbereiten",
+      "filterSpuelen": true,
+      "gefaessVorwaermen": true
+     },
+     {
+      "typ": "bloom",
+      "menge": 45,
+      "dauer": 40
+     },
+     {
+      "typ": "agitation",
+      "art": "schwenken"
+     },
+     {
+      "typ": "guss",
+      "zielmenge": 100,
+      "dauer": 15,
+      "muster": "spirale"
+     },
+     {
+      "typ": "guss",
+      "zielmenge": 150,
+      "dauer": 15,
+      "muster": "spirale"
+     },
+     {
+      "typ": "guss",
+      "zielmenge": 200,
+      "dauer": 15,
+      "muster": "zentrum"
+     },
+     {
+      "typ": "guss",
+      "zielmenge": 250,
+      "dauer": 15,
+      "muster": "zentrum"
+     },
+     {
+      "typ": "agitation",
+      "art": "rao-spin"
+     },
+     {
+      "typ": "warten",
+      "modus": "bis-durchgelaufen"
+     }
+    ]
+   }
+  ],
+  "shot": [
+   {
+    "id": "bsp-shot-1",
+    "ts": 1794299340000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.9,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 41.5,
+     "pre": 4,
+     "zeit": 22
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "daneben",
+    "befunde": [
+     {
+      "symptomId": "sauer",
+      "staerke": "deutlich"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-2",
+    "ts": 1794385500000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.8,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.6,
+     "pre": 4,
+     "zeit": 25
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "daneben",
+    "befunde": [
+     {
+      "symptomId": "sauer",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-3",
+    "ts": 1794473100000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.75,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.2,
+     "pre": 4,
+     "zeit": 27
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": [
+     {
+      "symptomId": "duenn",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-4",
+    "ts": 1794558840000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.1,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-5",
+    "ts": 1794645420000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.8,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-6",
+    "ts": 1794813240000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.1,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-7",
+    "ts": 1794899520000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.2,
+     "pre": 4,
+     "zeit": 32
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-8",
+    "ts": 1794912120000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 36.9,
+     "pre": 3,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "tastingId": "bsp-tasting-3"
+   },
+   {
+    "id": "bsp-shot-9",
+    "ts": 1794985320000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40,
+     "pre": 4,
+     "zeit": 32
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-10",
+    "ts": 1795016880000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.6,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 38.4,
+     "pre": 4,
+     "zeit": 25
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": [
+     {
+      "symptomId": "schnell",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-11",
+    "ts": 1794996960000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37.4,
+     "pre": 3,
+     "zeit": 27
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-12",
+    "ts": 1795073880000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.7,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-13",
+    "ts": 1795159920000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.1,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": [
+     {
+      "symptomId": "adstringent",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-14",
+    "ts": 1795246860000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.4,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-15",
+    "ts": 1795275900000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.6,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 38,
+     "pre": 4,
+     "zeit": 25
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": [
+     {
+      "symptomId": "schnell",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-16",
+    "ts": 1795332240000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.4,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-17",
+    "ts": 1795418160000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.7,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-18",
+    "ts": 1795505400000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.3,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-19",
+    "ts": 1795532640000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.6,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 38.2,
+     "pre": 4,
+     "zeit": 25
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": [
+     {
+      "symptomId": "schnell",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-20",
+    "ts": 1795517100000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37,
+     "pre": 3,
+     "zeit": 27
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-21",
+    "ts": 1795520880000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-v60",
+    "setupId": "setup-pourover-sculptor",
+    "ist": {
+     "input": 15,
+     "mg": 7.4,
+     "rpm": 800,
+     "temperatur": 94,
+     "output": 248,
+     "zeit": 165
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": [
+     {
+      "symptomId": "duenn",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-22",
+    "ts": 1795590060000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.3,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-23",
+    "ts": 1795602420000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 36.9,
+     "pre": 3,
+     "zeit": 28
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-24",
+    "ts": 1795678260000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40,
+     "pre": 4,
+     "zeit": 32
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-25",
+    "ts": 1795765260000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-1",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.6,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-26",
+    "ts": 1795793640000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.6,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 37.8,
+     "pre": 4,
+     "zeit": 25
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": [
+     {
+      "symptomId": "schnell",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-27",
+    "ts": 1795850640000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.1,
+     "pre": 4,
+     "zeit": 26
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": [
+     {
+      "symptomId": "adstringent",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-28",
+    "ts": 1795936560000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40,
+     "pre": 4,
+     "zeit": 26
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-29",
+    "ts": 1796023740000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.9,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-30",
+    "ts": 1796053620000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.6,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 37.7,
+     "pre": 4,
+     "zeit": 25
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": [
+     {
+      "symptomId": "schnell",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-31",
+    "ts": 1796110380000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.1,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "okay",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-32",
+    "ts": 1796121120000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37.2,
+     "pre": 3,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-33",
+    "ts": 1796197500000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.9,
+     "pre": 4,
+     "zeit": 32
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-34",
+    "ts": 1796207100000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37.1,
+     "pre": 3,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-35",
+    "ts": 1796284020000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.7,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-36",
+    "ts": 1796312820000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.55,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 37.6,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-37",
+    "ts": 1796368980000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.1,
+     "pre": 4,
+     "zeit": 32
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-38",
+    "ts": 1796383500000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-v60",
+    "setupId": "setup-pourover-sculptor",
+    "ist": {
+     "input": 15,
+     "mg": 7.2,
+     "rpm": 800,
+     "temperatur": 94,
+     "output": 248,
+     "zeit": 182
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "tastingId": "bsp-tasting-2"
+   },
+   {
+    "id": "bsp-shot-39",
+    "ts": 1796455860000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.8,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "okay",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-40",
+    "ts": 1796543040000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.2,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-41",
+    "ts": 1796569380000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.55,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 37.9,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-42",
+    "ts": 1796629080000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.3,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-43",
+    "ts": 1796714520000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.8,
+     "pre": 4,
+     "zeit": 32
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-44",
+    "ts": 1796724780000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37,
+     "pre": 3,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-45",
+    "ts": 1796802000000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.8,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-46",
+    "ts": 1796830980000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.55,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 37.6,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-47",
+    "ts": 1796810940000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 36.9,
+     "pre": 3,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-48",
+    "ts": 1796887260000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.9,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-49",
+    "ts": 1796973300000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.2,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-50",
+    "ts": 1797058920000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.3,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-51",
+    "ts": 1797090240000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.55,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 37.7,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-52",
+    "ts": 1797147660000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.1,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-53",
+    "ts": 1797231660000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.6,
+     "pre": 4,
+     "zeit": 32
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "referenz",
+    "befunde": [],
+    "freitext": "Saftig, Johannisbeere, lange süß — so soll er sein.",
+    "tastingId": "bsp-tasting-1"
+   },
+   {
+    "id": "bsp-shot-54",
+    "ts": 1797247380000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-v60",
+    "setupId": "setup-pourover-sculptor",
+    "ist": {
+     "input": 15,
+     "mg": 7.2,
+     "rpm": 800,
+     "temperatur": 94,
+     "output": 248,
+     "zeit": 182
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-55",
+    "ts": 1797319980000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40.2,
+     "pre": 4,
+     "zeit": 31
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-56",
+    "ts": 1797349260000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.55,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 37.6,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-57",
+    "ts": 1797329280000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37.3,
+     "pre": 3,
+     "zeit": 28
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-58",
+    "ts": 1797404880000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.6,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": [
+     {
+      "symptomId": "adstringent",
+      "staerke": "leicht"
+     }
+    ]
+   },
+   {
+    "id": "bsp-shot-59",
+    "ts": 1797415680000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37.3,
+     "pre": 3,
+     "zeit": 27
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-60",
+    "ts": 1797491820000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.65,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 39.7,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-61",
+    "ts": 1792055940000,
+    "kaffeeId": "bsp-kaffee-guji",
+    "chargeId": "bsp-charge-guji-1",
+    "profilId": "bsp-profil-guji-v60",
+    "setupId": "setup-pourover-k6",
+    "ist": {
+     "input": 15,
+     "mg": 68,
+     "temperatur": 93,
+     "output": 250,
+     "zeit": 185
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "okay",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-62",
+    "ts": 1792229640000,
+    "kaffeeId": "bsp-kaffee-guji",
+    "chargeId": "bsp-charge-guji-1",
+    "profilId": "bsp-profil-guji-v60",
+    "setupId": "setup-pourover-k6",
+    "ist": {
+     "input": 15,
+     "mg": 68,
+     "temperatur": 93,
+     "output": 250,
+     "zeit": 188
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "tastingId": "bsp-tasting-4"
+   },
+   {
+    "id": "bsp-shot-63",
+    "ts": 1792401540000,
+    "kaffeeId": "bsp-kaffee-guji",
+    "chargeId": "bsp-charge-guji-1",
+    "profilId": "bsp-profil-guji-v60",
+    "setupId": "setup-pourover-k6",
+    "ist": {
+     "input": 15,
+     "mg": 68,
+     "temperatur": 93,
+     "output": 250,
+     "zeit": 191
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-64",
+    "ts": 1792575060000,
+    "kaffeeId": "bsp-kaffee-guji",
+    "chargeId": "bsp-charge-guji-1",
+    "profilId": "bsp-profil-guji-v60",
+    "setupId": "setup-pourover-k6",
+    "ist": {
+     "input": 15,
+     "mg": 68,
+     "temperatur": 93,
+     "output": 250,
+     "zeit": 194
+    },
+    "istHerkunft": {},
+    "portionen": 1,
+    "urteil": "sehr gut",
+    "befunde": []
+   },
+   {
+    "id": "bsp-shot-65",
+    "ts": 1795279260000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-1"
+   },
+   {
+    "id": "bsp-shot-66",
+    "ts": 1795278780000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-2"
+   },
+   {
+    "id": "bsp-shot-67",
+    "ts": 1795864800000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37,
+     "pre": 3,
+     "zeit": 28
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-3"
+   },
+   {
+    "id": "bsp-shot-68",
+    "ts": 1795863600000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.55,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 38,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-4"
+   },
+   {
+    "id": "bsp-shot-69",
+    "ts": 1796482920000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-5"
+   },
+   {
+    "id": "bsp-shot-70",
+    "ts": 1796482860000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-6"
+   },
+   {
+    "id": "bsp-shot-71",
+    "ts": 1796483820000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.55,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 38,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-7"
+   },
+   {
+    "id": "bsp-shot-72",
+    "ts": 1797071100000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37,
+     "pre": 3,
+     "zeit": 28
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-8"
+   },
+   {
+    "id": "bsp-shot-73",
+    "ts": 1797070080000,
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18.5,
+     "mg": 3.9,
+     "rpm": 1000,
+     "kt": 118,
+     "output": 37,
+     "pre": 3,
+     "zeit": 28
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-9"
+   },
+   {
+    "id": "bsp-shot-74",
+    "ts": 1797439020000,
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.7,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 40,
+     "pre": 4,
+     "zeit": 30
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-10"
+   },
+   {
+    "id": "bsp-shot-75",
+    "ts": 1797438840000,
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "setupId": "setup-espresso",
+    "ist": {
+     "input": 18,
+     "mg": 3.55,
+     "rpm": 1100,
+     "kt": 121,
+     "output": 38,
+     "pre": 4,
+     "zeit": 29
+    },
+    "istHerkunft": {},
+    "portionen": 2,
+    "urteil": "sehr gut",
+    "befunde": [],
+    "durchgangId": "bsp-durchgang-11"
+   }
+  ],
+  "tasting": [
+   {
+    "id": "bsp-tasting-1",
+    "shotId": "bsp-shot-53",
+    "groessen": {
+     "saeure": 3,
+     "koerper": 2,
+     "bitterkeit": 1,
+     "aroma": 3,
+     "suesse": 3,
+     "nachklang": 3
+    },
+    "auffaelligkeiten": [],
+    "aromen": [
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Fruchtig",
+       "Beere",
+       "Brombeere"
+      ]
+     },
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Fruchtig",
+       "Zitrusfrucht",
+       "Grapefruit"
+      ]
+     },
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Süß",
+       "Brauner Zucker",
+       "Honig"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "bsp-tasting-2",
+    "shotId": "bsp-shot-38",
+    "groessen": {
+     "saeure": 3,
+     "koerper": 1,
+     "bitterkeit": 1,
+     "aroma": 3,
+     "suesse": 2,
+     "nachklang": 2
+    },
+    "auffaelligkeiten": [],
+    "aromen": [
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Blumig",
+       "Schwarztee",
+       "schwarzer Tee"
+      ]
+     },
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Fruchtig",
+       "Zitrusfrucht",
+       "Zitrone"
+      ]
+     },
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Fruchtig",
+       "Beere",
+       "Himbeere"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "bsp-tasting-3",
+    "shotId": "bsp-shot-8",
+    "groessen": {
+     "saeure": 1,
+     "koerper": 3,
+     "bitterkeit": 2,
+     "aroma": 3,
+     "suesse": 2,
+     "nachklang": 2
+    },
+    "auffaelligkeiten": [
+     {
+      "id": "holzig",
+      "staerke": "leicht"
+     }
+    ],
+    "aromen": [
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Nussig / Kakao",
+       "Kakao",
+       "Zartbitterschokolade"
+      ]
+     },
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Nussig / Kakao",
+       "Nussig",
+       "Haselnuss"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "bsp-tasting-4",
+    "shotId": "bsp-shot-62",
+    "groessen": {
+     "saeure": 2,
+     "koerper": 2,
+     "bitterkeit": 1,
+     "aroma": 4,
+     "suesse": 3,
+     "nachklang": 2
+    },
+    "auffaelligkeiten": [],
+    "aromen": [
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Fruchtig",
+       "Beere",
+       "Blaubeere"
+      ]
+     },
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Fruchtig",
+       "Beere",
+       "Erdbeere"
+      ]
+     },
+     {
+      "set": "aromaset-sca",
+      "pfad": [
+       "Blumig",
+       "Blumig",
+       "Jasmin"
+      ]
+     }
+    ]
+   }
+  ],
+  "person": [
+   {
+    "id": "bsp-person-mara",
+    "vorname": "Mara",
+    "aktiv": true,
+    "standard": false,
+    "favoriten": [
+     "getraenk-cappuccino"
+    ],
+    "koffeinAnteil": 0.3,
+    "extraShotAnteil": 0
+   },
+   {
+    "id": "bsp-person-tom",
+    "vorname": "Tom",
+    "aktiv": true,
+    "standard": false,
+    "favoriten": [
+     "getraenk-long-black"
+    ],
+    "koffeinAnteil": 1,
+    "extraShotAnteil": 0.5
+   }
+  ],
+  "position": [
+   {
+    "id": "bsp-position-1",
+    "personId": "person-julian",
+    "getraenkId": "getraenk-cappuccino",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "koffein": "normal",
+    "modifikatoren": [],
+    "ts": 1795276800000,
+    "durchgangId": "bsp-durchgang-1"
+   },
+   {
+    "id": "bsp-position-2",
+    "personId": "bsp-person-mara",
+    "getraenkId": "getraenk-cappuccino",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "koffein": "normal",
+    "modifikatoren": [],
+    "ts": 1795276800000,
+    "durchgangId": "bsp-durchgang-1"
+   },
+   {
+    "id": "bsp-position-3",
+    "personId": "bsp-person-tom",
+    "getraenkId": "getraenk-long-black",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "koffein": "normal",
+    "modifikatoren": [
+     "extra-shot"
+    ],
+    "ts": 1795276800000,
+    "durchgangId": "bsp-durchgang-2"
+   },
+   {
+    "id": "bsp-position-4",
+    "personId": "person-julian",
+    "getraenkId": "getraenk-cappuccino",
+    "kaffeeId": "bsp-kaffee-haus",
+    "koffein": "normal",
+    "modifikatoren": [],
+    "ts": 1795863600000,
+    "durchgangId": "bsp-durchgang-3"
+   },
+   {
+    "id": "bsp-position-5",
+    "personId": "bsp-person-mara",
+    "getraenkId": "getraenk-latte-macchiato",
+    "kaffeeId": "bsp-kaffee-decaf",
+    "koffein": "entkoffeiniert",
+    "modifikatoren": [],
+    "ts": 1795863600000,
+    "durchgangId": "bsp-durchgang-4"
+   },
+   {
+    "id": "bsp-position-6",
+    "personId": "person-julian",
+    "getraenkId": "getraenk-espresso",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "koffein": "normal",
+    "modifikatoren": [],
+    "ts": 1796482800000,
+    "durchgangId": "bsp-durchgang-5"
+   },
+   {
+    "id": "bsp-position-7",
+    "personId": "bsp-person-tom",
+    "getraenkId": "getraenk-doppio",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "koffein": "normal",
+    "modifikatoren": [],
+    "ts": 1796482800000,
+    "durchgangId": "bsp-durchgang-6"
+   },
+   {
+    "id": "bsp-position-8",
+    "personId": "bsp-person-mara",
+    "getraenkId": "getraenk-cappuccino",
+    "kaffeeId": "bsp-kaffee-decaf",
+    "koffein": "entkoffeiniert",
+    "modifikatoren": [],
+    "ts": 1796482800000,
+    "durchgangId": "bsp-durchgang-7"
+   },
+   {
+    "id": "bsp-position-9",
+    "personId": "person-julian",
+    "getraenkId": "getraenk-cappuccino",
+    "kaffeeId": "bsp-kaffee-haus",
+    "koffein": "normal",
+    "modifikatoren": [],
+    "ts": 1797069600000,
+    "durchgangId": "bsp-durchgang-8"
+   },
+   {
+    "id": "bsp-position-10",
+    "personId": "bsp-person-mara",
+    "getraenkId": "getraenk-cappuccino",
+    "kaffeeId": "bsp-kaffee-haus",
+    "koffein": "normal",
+    "modifikatoren": [],
+    "ts": 1797069600000,
+    "durchgangId": "bsp-durchgang-8"
+   },
+   {
+    "id": "bsp-position-11",
+    "personId": "bsp-person-tom",
+    "getraenkId": "getraenk-cappuccino",
+    "kaffeeId": "bsp-kaffee-haus",
+    "koffein": "normal",
+    "modifikatoren": [],
+    "ts": 1797069600000,
+    "durchgangId": "bsp-durchgang-9"
+   },
+   {
+    "id": "bsp-position-12",
+    "personId": "person-julian",
+    "getraenkId": "getraenk-cappuccino",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "koffein": "normal",
+    "modifikatoren": [],
+    "ts": 1797436800000,
+    "durchgangId": "bsp-durchgang-10"
+   },
+   {
+    "id": "bsp-position-13",
+    "personId": "bsp-person-mara",
+    "getraenkId": "getraenk-cappuccino",
+    "kaffeeId": "bsp-kaffee-decaf",
+    "koffein": "entkoffeiniert",
+    "modifikatoren": [],
+    "ts": 1797436800000,
+    "durchgangId": "bsp-durchgang-11"
+   }
+  ],
+  "durchgang": [
+   {
+    "id": "bsp-durchgang-1",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "shotId": "bsp-shot-65",
+    "positionIds": [
+     "bsp-position-1",
+     "bsp-position-2"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   },
+   {
+    "id": "bsp-durchgang-2",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "shotId": "bsp-shot-66",
+    "positionIds": [
+     "bsp-position-3"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   },
+   {
+    "id": "bsp-durchgang-3",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "shotId": "bsp-shot-67",
+    "positionIds": [
+     "bsp-position-4"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   },
+   {
+    "id": "bsp-durchgang-4",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "shotId": "bsp-shot-68",
+    "positionIds": [
+     "bsp-position-5"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   },
+   {
+    "id": "bsp-durchgang-5",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "shotId": "bsp-shot-69",
+    "positionIds": [
+     "bsp-position-6"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   },
+   {
+    "id": "bsp-durchgang-6",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "shotId": "bsp-shot-70",
+    "positionIds": [
+     "bsp-position-7"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   },
+   {
+    "id": "bsp-durchgang-7",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "shotId": "bsp-shot-71",
+    "positionIds": [
+     "bsp-position-8"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   },
+   {
+    "id": "bsp-durchgang-8",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "shotId": "bsp-shot-72",
+    "positionIds": [
+     "bsp-position-9",
+     "bsp-position-10"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   },
+   {
+    "id": "bsp-durchgang-9",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-haus",
+    "chargeId": "bsp-charge-haus-1",
+    "profilId": "bsp-profil-haus-espresso",
+    "shotId": "bsp-shot-73",
+    "positionIds": [
+     "bsp-position-11"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   },
+   {
+    "id": "bsp-durchgang-10",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-kenia",
+    "chargeId": "bsp-charge-kenia-2",
+    "profilId": "bsp-profil-kenia-espresso",
+    "shotId": "bsp-shot-74",
+    "positionIds": [
+     "bsp-position-12"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   },
+   {
+    "id": "bsp-durchgang-11",
+    "geraetId": "bruehgeraet-mozzafiato",
+    "kaffeeId": "bsp-kaffee-decaf",
+    "chargeId": "bsp-charge-decaf-1",
+    "profilId": "bsp-profil-decaf-espresso",
+    "shotId": "bsp-shot-75",
+    "positionIds": [
+     "bsp-position-13"
+    ],
+    "urteilGemeinsam": true,
+    "erledigt": true
+   }
+  ],
+  "bestellung": [
+   {
+    "id": "bsp-bestellung-1",
+    "ts": 1795276800000,
+    "positionIds": [
+     "bsp-position-1",
+     "bsp-position-2",
+     "bsp-position-3"
+    ],
+    "durchgangIds": [
+     "bsp-durchgang-1",
+     "bsp-durchgang-2"
+    ],
+    "dauerGeschaetzt": 510,
+    "verschnitt": 0,
+    "status": "abgeschlossen"
+   },
+   {
+    "id": "bsp-bestellung-2",
+    "ts": 1795863600000,
+    "positionIds": [
+     "bsp-position-4",
+     "bsp-position-5"
+    ],
+    "durchgangIds": [
+     "bsp-durchgang-3",
+     "bsp-durchgang-4"
+    ],
+    "dauerGeschaetzt": 420,
+    "verschnitt": 18,
+    "status": "abgeschlossen"
+   },
+   {
+    "id": "bsp-bestellung-3",
+    "ts": 1796482800000,
+    "positionIds": [
+     "bsp-position-6",
+     "bsp-position-7",
+     "bsp-position-8"
+    ],
+    "durchgangIds": [
+     "bsp-durchgang-5",
+     "bsp-durchgang-6",
+     "bsp-durchgang-7"
+    ],
+    "dauerGeschaetzt": 510,
+    "verschnitt": 18,
+    "status": "abgeschlossen"
+   },
+   {
+    "id": "bsp-bestellung-4",
+    "ts": 1797069600000,
+    "positionIds": [
+     "bsp-position-9",
+     "bsp-position-10",
+     "bsp-position-11"
+    ],
+    "durchgangIds": [
+     "bsp-durchgang-8",
+     "bsp-durchgang-9"
+    ],
+    "dauerGeschaetzt": 510,
+    "verschnitt": 9,
+    "status": "abgeschlossen"
+   },
+   {
+    "id": "bsp-bestellung-5",
+    "ts": 1797436800000,
+    "positionIds": [
+     "bsp-position-12",
+     "bsp-position-13"
+    ],
+    "durchgangIds": [
+     "bsp-durchgang-10",
+     "bsp-durchgang-11"
+    ],
+    "dauerGeschaetzt": 420,
+    "verschnitt": 18,
+    "status": "abgeschlossen"
+   }
+  ],
+  "uebung": [
+   {
+    "id": "bsp-uebung-1",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-1",
+    "benennen": {
+     "versuche": 11,
+     "treffer": 11
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797364800000,
+    "box": 4,
+    "faellig": 1798401600000,
+    "stufe": "b",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-4",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-4",
+    "benennen": {
+     "versuche": 9,
+     "treffer": 8
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797105600000,
+    "box": 3,
+    "faellig": 1797537600000,
+    "stufe": "b",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-7",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-7",
+    "benennen": {
+     "versuche": 7,
+     "treffer": 5
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797278400000,
+    "box": 2,
+    "faellig": 1797451200000,
+    "stufe": "a",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-12",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-12",
+    "benennen": {
+     "versuche": 13,
+     "treffer": 13
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1796846400000,
+    "box": 5,
+    "faellig": 1799438400000,
+    "stufe": "c",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-15",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-15",
+    "benennen": {
+     "versuche": 9,
+     "treffer": 8
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797451200000,
+    "box": 3,
+    "faellig": 1797883200000,
+    "stufe": "a",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-19",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-19",
+    "benennen": {
+     "versuche": 5,
+     "treffer": 2
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {
+     "flaeschchen-23": 2
+    },
+    "letzterVersuch": 1797105600000,
+    "box": 1,
+    "faellig": 1797105600000,
+    "stufe": "a",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 1
+   },
+   {
+    "id": "bsp-uebung-23",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-23",
+    "benennen": {
+     "versuche": 11,
+     "treffer": 11
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797192000000,
+    "box": 4,
+    "faellig": 1798228800000,
+    "stufe": "b",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-26",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-26",
+    "benennen": {
+     "versuche": 7,
+     "treffer": 5
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797364800000,
+    "box": 2,
+    "faellig": 1797537600000,
+    "stufe": "a",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-30",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-30",
+    "benennen": {
+     "versuche": 9,
+     "treffer": 8
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797451200000,
+    "box": 3,
+    "faellig": 1797883200000,
+    "stufe": "b",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-33",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-33",
+    "benennen": {
+     "versuche": 5,
+     "treffer": 2
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {
+     "flaeschchen-30": 1
+    },
+    "letzterVersuch": 1797192000000,
+    "box": 1,
+    "faellig": 1797192000000,
+    "stufe": "a",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 1
+   },
+   {
+    "id": "bsp-uebung-38",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-38",
+    "benennen": {
+     "versuche": 7,
+     "treffer": 5
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797192000000,
+    "box": 2,
+    "faellig": 1797364800000,
+    "stufe": "a",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-41",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-41",
+    "benennen": {
+     "versuche": 9,
+     "treffer": 8
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797364800000,
+    "box": 3,
+    "faellig": 1797796800000,
+    "stufe": "a",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-47",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-47",
+    "benennen": {
+     "versuche": 7,
+     "treffer": 5
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797278400000,
+    "box": 2,
+    "faellig": 1797451200000,
+    "stufe": "a",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 0
+   },
+   {
+    "id": "bsp-uebung-52",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-52",
+    "benennen": {
+     "versuche": 5,
+     "treffer": 2
+    },
+    "unterscheiden": {
+     "versuche": 0,
+     "treffer": 0
+    },
+    "verwechslungen": {},
+    "letzterVersuch": 1797278400000,
+    "box": 1,
+    "faellig": 1797278400000,
+    "stufe": "a",
+    "familienSerie": 0,
+    "abrufSerie": 0,
+    "familieFalschSerie": 0,
+    "fehlerSerie": 1
+   }
+  ],
+  "uebungsdurchgang": [
+   {
+    "id": "bsp-uebungsdurchgang-1",
+    "setId": "aromaset-lenez",
+    "art": "normal",
+    "status": "abgeschlossen",
+    "verdeckt": [
+     "flaeschchen-1",
+     "flaeschchen-4",
+     "flaeschchen-7",
+     "flaeschchen-12",
+     "flaeschchen-15",
+     "flaeschchen-19",
+     "flaeschchen-23",
+     "flaeschchen-26",
+     "flaeschchen-2",
+     "flaeschchen-9",
+     "flaeschchen-14",
+     "flaeschchen-21"
+    ],
+    "abgefragt": [
+     "flaeschchen-1",
+     "flaeschchen-4",
+     "flaeschchen-7",
+     "flaeschchen-12",
+     "flaeschchen-15",
+     "flaeschchen-19",
+     "flaeschchen-23",
+     "flaeschchen-26"
+    ],
+    "zusatz": [
+     "flaeschchen-2",
+     "flaeschchen-9",
+     "flaeschchen-14",
+     "flaeschchen-21"
+    ],
+    "beantwortet": [
+     "flaeschchen-1",
+     "flaeschchen-4",
+     "flaeschchen-7",
+     "flaeschchen-12",
+     "flaeschchen-15",
+     "flaeschchen-19",
+     "flaeschchen-23",
+     "flaeschchen-26"
+    ],
+    "nachgerochen": 0,
+    "begonnenAm": 1796241600000,
+    "abgeschlossenAm": 1796242140000
+   },
+   {
+    "id": "bsp-uebungsdurchgang-2",
+    "setId": "aromaset-lenez",
+    "art": "normal",
+    "status": "abgeschlossen",
+    "verdeckt": [
+     "flaeschchen-12",
+     "flaeschchen-15",
+     "flaeschchen-19",
+     "flaeschchen-23",
+     "flaeschchen-26",
+     "flaeschchen-30",
+     "flaeschchen-33",
+     "flaeschchen-38",
+     "flaeschchen-14",
+     "flaeschchen-21",
+     "flaeschchen-28",
+     "flaeschchen-35"
+    ],
+    "abgefragt": [
+     "flaeschchen-12",
+     "flaeschchen-15",
+     "flaeschchen-19",
+     "flaeschchen-23",
+     "flaeschchen-26",
+     "flaeschchen-30",
+     "flaeschchen-33",
+     "flaeschchen-38"
+    ],
+    "zusatz": [
+     "flaeschchen-14",
+     "flaeschchen-21",
+     "flaeschchen-28",
+     "flaeschchen-35"
+    ],
+    "beantwortet": [
+     "flaeschchen-12",
+     "flaeschchen-15",
+     "flaeschchen-19",
+     "flaeschchen-23",
+     "flaeschchen-26",
+     "flaeschchen-30",
+     "flaeschchen-33",
+     "flaeschchen-38"
+    ],
+    "nachgerochen": 1,
+    "begonnenAm": 1796673600000,
+    "abgeschlossenAm": 1796674140000
+   },
+   {
+    "id": "bsp-uebungsdurchgang-3",
+    "setId": "aromaset-lenez",
+    "art": "normal",
+    "status": "abgeschlossen",
+    "verdeckt": [
+     "flaeschchen-23",
+     "flaeschchen-26",
+     "flaeschchen-30",
+     "flaeschchen-33",
+     "flaeschchen-38",
+     "flaeschchen-41",
+     "flaeschchen-47",
+     "flaeschchen-52",
+     "flaeschchen-28",
+     "flaeschchen-35",
+     "flaeschchen-44",
+     "flaeschchen-50"
+    ],
+    "abgefragt": [
+     "flaeschchen-23",
+     "flaeschchen-26",
+     "flaeschchen-30",
+     "flaeschchen-33",
+     "flaeschchen-38",
+     "flaeschchen-41",
+     "flaeschchen-47",
+     "flaeschchen-52"
+    ],
+    "zusatz": [
+     "flaeschchen-28",
+     "flaeschchen-35",
+     "flaeschchen-44",
+     "flaeschchen-50"
+    ],
+    "beantwortet": [
+     "flaeschchen-23",
+     "flaeschchen-26",
+     "flaeschchen-30",
+     "flaeschchen-33",
+     "flaeschchen-38",
+     "flaeschchen-41",
+     "flaeschchen-47",
+     "flaeschchen-52"
+    ],
+    "nachgerochen": 2,
+    "begonnenAm": 1797105600000,
+    "abgeschlossenAm": 1797106140000
+   },
+   {
+    "id": "bsp-uebungsdurchgang-4",
+    "setId": "aromaset-lenez",
+    "art": "normal",
+    "status": "abgeschlossen",
+    "verdeckt": [
+     "flaeschchen-33",
+     "flaeschchen-38",
+     "flaeschchen-41",
+     "flaeschchen-47",
+     "flaeschchen-52",
+     "flaeschchen-1",
+     "flaeschchen-4",
+     "flaeschchen-7",
+     "flaeschchen-44",
+     "flaeschchen-50",
+     "flaeschchen-55",
+     "flaeschchen-58"
+    ],
+    "abgefragt": [
+     "flaeschchen-33",
+     "flaeschchen-38",
+     "flaeschchen-41",
+     "flaeschchen-47",
+     "flaeschchen-52",
+     "flaeschchen-1",
+     "flaeschchen-4",
+     "flaeschchen-7"
+    ],
+    "zusatz": [
+     "flaeschchen-44",
+     "flaeschchen-50",
+     "flaeschchen-55",
+     "flaeschchen-58"
+    ],
+    "beantwortet": [
+     "flaeschchen-33",
+     "flaeschchen-38",
+     "flaeschchen-41",
+     "flaeschchen-47",
+     "flaeschchen-52",
+     "flaeschchen-1",
+     "flaeschchen-4",
+     "flaeschchen-7"
+    ],
+    "nachgerochen": 3,
+    "begonnenAm": 1797451200000,
+    "abgeschlossenAm": 1797451740000
+   }
+  ],
+  "uebungsantwort": [
+   {
+    "id": "bsp-uebungsdurchgang-1-antwort-1",
+    "durchgangId": "bsp-uebungsdurchgang-1",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-1",
+    "getipptId": "flaeschchen-1",
+    "getipptFamilieId": "blumig",
+    "form": "aromaInFamilie",
+    "stufe": "b",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796241660000,
+    "antwortdauerMs": 4844,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-1-antwort-2",
+    "durchgangId": "bsp-uebungsdurchgang-1",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-4",
+    "getipptId": "flaeschchen-7",
+    "getipptFamilieId": "blumig",
+    "form": "aromaInFamilie",
+    "stufe": "b",
+    "ergebnis": "falsch",
+    "zeitstempel": 1796241720000,
+    "antwortdauerMs": 10495,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-1-antwort-3",
+    "durchgangId": "bsp-uebungsdurchgang-1",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-7",
+    "getipptFamilieId": "fruchtig",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "teilweise",
+    "zeitstempel": 1796241780000,
+    "antwortdauerMs": 11672,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-1-antwort-4",
+    "durchgangId": "bsp-uebungsdurchgang-1",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-12",
+    "getipptId": "flaeschchen-12",
+    "getipptFamilieId": "fruchtig",
+    "form": "freierAbruf",
+    "stufe": "c",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796241840000,
+    "antwortdauerMs": 11912,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-1-antwort-5",
+    "durchgangId": "bsp-uebungsdurchgang-1",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-15",
+    "getipptFamilieId": "fruchtig",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "teilweise",
+    "zeitstempel": 1796241900000,
+    "antwortdauerMs": 4927,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-1-antwort-6",
+    "durchgangId": "bsp-uebungsdurchgang-1",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-19",
+    "getipptId": "flaeschchen-19",
+    "getipptFamilieId": "fruchtig",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796241960000,
+    "antwortdauerMs": 8711,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-1-antwort-7",
+    "durchgangId": "bsp-uebungsdurchgang-1",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-23",
+    "getipptId": "flaeschchen-23",
+    "getipptFamilieId": "sauer-fermentiert",
+    "form": "aromaInFamilie",
+    "stufe": "b",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796242020000,
+    "antwortdauerMs": 6740,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-1-antwort-8",
+    "durchgangId": "bsp-uebungsdurchgang-1",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-26",
+    "getipptId": "flaeschchen-26",
+    "getipptFamilieId": "gruen-pflanzlich",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796242080000,
+    "antwortdauerMs": 10344,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-2-antwort-1",
+    "durchgangId": "bsp-uebungsdurchgang-2",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-12",
+    "getipptId": "flaeschchen-12",
+    "getipptFamilieId": "fruchtig",
+    "form": "freierAbruf",
+    "stufe": "c",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796673660000,
+    "antwortdauerMs": 4606,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-2-antwort-2",
+    "durchgangId": "bsp-uebungsdurchgang-2",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-15",
+    "getipptFamilieId": "fruchtig",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "teilweise",
+    "zeitstempel": 1796673720000,
+    "antwortdauerMs": 6709,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-2-antwort-3",
+    "durchgangId": "bsp-uebungsdurchgang-2",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-19",
+    "getipptId": "flaeschchen-19",
+    "getipptFamilieId": "fruchtig",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796673780000,
+    "antwortdauerMs": 5762,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-2-antwort-4",
+    "durchgangId": "bsp-uebungsdurchgang-2",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-23",
+    "getipptId": "flaeschchen-23",
+    "getipptFamilieId": "sauer-fermentiert",
+    "form": "aromaInFamilie",
+    "stufe": "b",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796673840000,
+    "antwortdauerMs": 5579,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-2-antwort-5",
+    "durchgangId": "bsp-uebungsdurchgang-2",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-26",
+    "getipptId": "flaeschchen-26",
+    "getipptFamilieId": "gruen-pflanzlich",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796673900000,
+    "antwortdauerMs": 9176,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-2-antwort-6",
+    "durchgangId": "bsp-uebungsdurchgang-2",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-30",
+    "getipptId": "flaeschchen-30",
+    "getipptFamilieId": "gruen-pflanzlich",
+    "form": "aromaInFamilie",
+    "stufe": "b",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796673960000,
+    "antwortdauerMs": 6148,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-2-antwort-7",
+    "durchgangId": "bsp-uebungsdurchgang-2",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-33",
+    "getipptId": "flaeschchen-33",
+    "getipptFamilieId": "sonstiges",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1796674020000,
+    "antwortdauerMs": 8104,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-2-antwort-8",
+    "durchgangId": "bsp-uebungsdurchgang-2",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-38",
+    "getipptFamilieId": "sonstiges",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "teilweise",
+    "zeitstempel": 1796674080000,
+    "antwortdauerMs": 10588,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-3-antwort-1",
+    "durchgangId": "bsp-uebungsdurchgang-3",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-23",
+    "getipptId": "flaeschchen-23",
+    "getipptFamilieId": "sauer-fermentiert",
+    "form": "aromaInFamilie",
+    "stufe": "b",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797105660000,
+    "antwortdauerMs": 4452,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-3-antwort-2",
+    "durchgangId": "bsp-uebungsdurchgang-3",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-26",
+    "getipptId": "flaeschchen-26",
+    "getipptFamilieId": "gruen-pflanzlich",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797105720000,
+    "antwortdauerMs": 11788,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-3-antwort-3",
+    "durchgangId": "bsp-uebungsdurchgang-3",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-30",
+    "getipptId": "flaeschchen-30",
+    "getipptFamilieId": "gruen-pflanzlich",
+    "form": "aromaInFamilie",
+    "stufe": "b",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797105780000,
+    "antwortdauerMs": 9934,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-3-antwort-4",
+    "durchgangId": "bsp-uebungsdurchgang-3",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-33",
+    "getipptId": "flaeschchen-33",
+    "getipptFamilieId": "sonstiges",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797105840000,
+    "antwortdauerMs": 4891,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-3-antwort-5",
+    "durchgangId": "bsp-uebungsdurchgang-3",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-38",
+    "getipptId": "flaeschchen-38",
+    "getipptFamilieId": "sonstiges",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797105900000,
+    "antwortdauerMs": 9623,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-3-antwort-6",
+    "durchgangId": "bsp-uebungsdurchgang-3",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-41",
+    "getipptId": "flaeschchen-41",
+    "getipptFamilieId": "roestig",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797105960000,
+    "antwortdauerMs": 6285,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-3-antwort-7",
+    "durchgangId": "bsp-uebungsdurchgang-3",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-47",
+    "getipptId": "flaeschchen-47",
+    "getipptFamilieId": "gewuerze",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797106020000,
+    "antwortdauerMs": 7886,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-3-antwort-8",
+    "durchgangId": "bsp-uebungsdurchgang-3",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-52",
+    "getipptId": "flaeschchen-52",
+    "getipptFamilieId": "nussig-kakao",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797106080000,
+    "antwortdauerMs": 11416,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-4-antwort-1",
+    "durchgangId": "bsp-uebungsdurchgang-4",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-33",
+    "getipptId": "flaeschchen-33",
+    "getipptFamilieId": "sonstiges",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797451260000,
+    "antwortdauerMs": 4547,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-4-antwort-2",
+    "durchgangId": "bsp-uebungsdurchgang-4",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-38",
+    "getipptId": "flaeschchen-38",
+    "getipptFamilieId": "sonstiges",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797451320000,
+    "antwortdauerMs": 12717,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-4-antwort-3",
+    "durchgangId": "bsp-uebungsdurchgang-4",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-41",
+    "getipptId": "flaeschchen-47",
+    "getipptFamilieId": "roestig",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "falsch",
+    "zeitstempel": 1797451380000,
+    "antwortdauerMs": 9695,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-4-antwort-4",
+    "durchgangId": "bsp-uebungsdurchgang-4",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-47",
+    "getipptFamilieId": "gewuerze",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "teilweise",
+    "zeitstempel": 1797451440000,
+    "antwortdauerMs": 6394,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-4-antwort-5",
+    "durchgangId": "bsp-uebungsdurchgang-4",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-52",
+    "getipptId": "flaeschchen-52",
+    "getipptFamilieId": "nussig-kakao",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797451500000,
+    "antwortdauerMs": 8793,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-4-antwort-6",
+    "durchgangId": "bsp-uebungsdurchgang-4",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-1",
+    "getipptId": "flaeschchen-1",
+    "getipptFamilieId": "blumig",
+    "form": "aromaInFamilie",
+    "stufe": "b",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797451560000,
+    "antwortdauerMs": 9053,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-4-antwort-7",
+    "durchgangId": "bsp-uebungsdurchgang-4",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-4",
+    "getipptId": "flaeschchen-4",
+    "getipptFamilieId": "blumig",
+    "form": "aromaInFamilie",
+    "stufe": "b",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797451620000,
+    "antwortdauerMs": 5705,
+    "unerwarteteNummer": false
+   },
+   {
+    "id": "bsp-uebungsdurchgang-4-antwort-8",
+    "durchgangId": "bsp-uebungsdurchgang-4",
+    "setId": "aromaset-lenez",
+    "aromaId": "flaeschchen-7",
+    "getipptId": "flaeschchen-7",
+    "getipptFamilieId": "fruchtig",
+    "form": "familie",
+    "stufe": "a",
+    "ergebnis": "richtig",
+    "zeitstempel": 1797451680000,
+    "antwortdauerMs": 9264,
+    "unerwarteteNummer": false
+   }
+  ]
+ }
+}

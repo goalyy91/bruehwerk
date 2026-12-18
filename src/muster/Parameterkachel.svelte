@@ -76,15 +76,15 @@
         inputmode={mmss ? 'text' : 'decimal'}
         placeholder="—"
         value={angezeigterWert}
-        aria-describedby={einheit ? `${id}-einheit` : undefined}
+        aria-describedby={einheit && !mmss ? `${id}-einheit` : undefined}
         onchange={aendern}
       />
-      {#if einheit}<span class="einheit" id="{id}-einheit">{einheit}</span>{/if}
+      {#if einheit && !mmss}<span class="einheit" id="{id}-einheit">{einheit}</span>{/if}
     </div>
   {:else}
     <div class="wertzeile" {id}>
       <span class="wert zahl" class:leer>{leer ? '—' : angezeigterWert}</span>
-      {#if einheit && !leer}<span class="einheit">{einheit}</span>{/if}
+      {#if einheit && !leer && !mmss}<span class="einheit">{einheit}</span>{/if}
     </div>
   {/if}
 </div>

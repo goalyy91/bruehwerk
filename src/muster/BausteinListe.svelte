@@ -173,6 +173,7 @@
     flex-direction: column;
   }
   .kopfwert {
+    font-family: var(--schrift-sans);
     font-size: var(--fs-urteil);
     color: var(--tinte);
   }

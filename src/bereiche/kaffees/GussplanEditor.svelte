@@ -423,10 +423,11 @@
     display: flex;
     align-items: center;
   }
-  /* Serif bewusst: die Zahl ist Inhalt. Die Zeile drumherum traegt einen
-     Bedienbegriff ("Bloom", "Guss") und ist deshalb Sans. */
+  /* Sans seit E1: Serif nur für Überschriften und große Zahlen
+     (Lastenheft E1, Abschnitt 3) — der Kopfwert ist Text in einer Zeile. */
   .zeile .kopfwert {
-    font-family: var(--schrift);
+    font-family: var(--schrift-sans);
+    font-variant-numeric: var(--zahl-features);
     display: flex;
     align-items: center;
     flex: 1;
