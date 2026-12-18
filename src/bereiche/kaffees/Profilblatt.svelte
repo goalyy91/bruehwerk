@@ -113,8 +113,11 @@
     return vorbild?.ziel.mg ?? startwerteAusZubereitung({ typ, skala, startwerte: zubereitung?.startwerte }).mg;
   }
 
-  function geraeteOptionen(liste: readonly { id: string; name: string }[], standardId: string | undefined) {
-    return liste.map((g) => ({ wert: g.id, label: g.id === standardId ? `${g.name} · Standard` : g.name }));
+  function geraeteOptionen(liste: readonly { id: string; name: string; ausgemustert?: boolean }[], standardId: string | undefined) {
+    return liste.map((g) => ({
+      wert: g.id,
+      label: g.id === standardId ? `${g.name} · Standard` : g.ausgemustert ? `${g.name} · nicht mehr vorhanden` : g.name,
+    }));
   }
 
   // Verlauf — K40 (Totzonen als schraffierter Streifen in der Kurve, keine
@@ -415,7 +418,7 @@
         form="zeile"
         label={geraete?.muehleAbweichend ? 'Mühle · abweichend' : 'Mühle'}
         titel="Mühle"
-        optionen={geraeteOptionen(bestand.muehlen, setup?.muehleId)}
+        optionen={geraeteOptionen(bestand.muehlenZurAuswahl(muehle?.id), setup?.muehleId)}
         wert={geraete?.muehleId ?? ''}
         onWahl={(w) => void geraetWaehlen('muehleId', w)}
       />

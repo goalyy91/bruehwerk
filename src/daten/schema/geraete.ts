@@ -23,6 +23,13 @@ export const Muehle = z
     kurzname: z.string().min(1).optional(),
     skala: MuehleSkala,
     rpmEinstellbar: z.boolean(),
+    /**
+     * Julian, 18.12.2026: eine Muehle, die nicht mehr da ist (der geliehene
+     * K6), wird nicht geloescht — alte Shots und Rezepte haengen an ihr.
+     * Sie erscheint nie mehr als Standard oder in einer Auswahl, ausser dort,
+     * wo sie schon gewaehlt ist.
+     */
+    ausgemustert: z.boolean().optional(),
     rpmBereich: z.object({ min: z.number(), max: z.number(), schritt: z.number().positive() }).optional(),
   })
   .refine((m) => m.rpmEinstellbar || m.rpmBereich === undefined, {

@@ -43,7 +43,7 @@
     return {
       id: neueId(),
       name: '',
-      muehleId: bestand.muehlen[0]?.id ?? '',
+      muehleId: bestand.muehlenZurAuswahl()[0]?.id ?? '',
       bruehgeraetId: bestand.bruehgeraete[0]?.id ?? '',
       zubehoerIds: [],
       ablaufId: ABLAUF_LEER.id,
@@ -103,7 +103,7 @@
   <div class="formularzeile spalte">
     <span class="formularzeile-label">Mühle</span>
     <AuswahlListe
-      optionen={bestand.muehlen.map((m) => ({ wert: m.id, label: m.name }))}
+      optionen={bestand.muehlenZurAuswahl(entwurf.muehleId).map((m) => ({ wert: m.id, label: m.ausgemustert ? `${m.name} · nicht mehr vorhanden` : m.name }))}
       wert={entwurf.muehleId}
       onWahl={(w) => (entwurf.muehleId = w)}
     />

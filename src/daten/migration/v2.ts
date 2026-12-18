@@ -28,6 +28,14 @@
  *   werden „offen“. Alle anderen bleiben und stehen im Bericht.
  * - Sculptor: die hinterlegte Skala 3,60–4,00 wird 0–10 (Audit F-12), aber
  *   nur, wenn sie noch genau so hinterlegt ist. Kurznamen der Stammgeraete.
+ * - Geraetepark (Julian, 18.12.2026), nur solange die Chestnut C5 Pro noch
+ *   fehlt: die C5 Pro kommt dazu und wird Standard fuer Pour Over, Moka und
+ *   Cold Brew; der K6 ist „nicht mehr vorhanden“; die Stamm-Zubereitungen
+ *   heissen kurz („Espresso“, „Pour Over“ …); die beiden Pour-Over-Setups
+ *   werden eins. Vorher haelt die Umstellung fest, mit welcher Muehle jeder
+ *   Shot wirklich gemacht wurde (`shot.muehleId`) und welche jedes Rezept
+ *   hatte — ein Rezept, dessen Muehle danach nicht mehr der Standard ist,
+ *   behaelt sie als „abweichend“.
  *
  * **Keine Id aendert sich.** Neu entstehen nur Rezepte, mit einer aus Kaffee
  * und Zubereitung abgeleiteten Id — ein zweiter Lauf findet sie und legt
@@ -74,13 +82,65 @@ export interface UmstellungsBericht {
    * abweichende Muehle im Rezept). Shots ziehen mit.
    */
   readonly umgehaengt: readonly { kaffee: string; name: string; von: string; nach: string; muehleAbweichend: boolean; shots: number }[];
+  /** Geraetepark 18.12.2026 — leer, wenn er schon umgestellt war. */
+  readonly geraetepark: {
+    readonly umgestellt: boolean;
+    /** Rezepte, die von „Pour Over · K6 · V60“ in „Pour Over“ zogen. */
+    readonly zusammengelegt: readonly { kaffee: string; name: string }[];
+    /** Rezepte, die ihre bisherige Muehle als Abweichung behalten. */
+    readonly muehleBehalten: readonly { kaffee: string; rezept: string; muehle: string }[];
+    readonly shotsMitMuehle: number;
+  };
 }
+
+/** Die neue Muehle (daten/stammdaten.ts) — fehlt sie, ist der Geraetepark noch der alte. */
+const C5_PRO = {
+  id: 'muehle-c5-pro',
+  name: 'Timemore Chestnut C5 Pro',
+  kurzname: 'C5 Pro',
+  skala: { typ: 'klicks', min: 0, max: 200, schritt: 1 },
+  rpmEinstellbar: false,
+};
+const K6_ID = 'muehle-k6';
+/** Neue Namen und Standardmuehlen der Stamm-Zubereitungen. */
+const STAMM_NEU: Readonly<Record<string, { name: string; muehleId: string }>> = {
+  'setup-espresso': { name: 'Espresso', muehleId: 'muehle-sculptor' },
+  'setup-pourover-sculptor': { name: 'Pour Over', muehleId: C5_PRO.id },
+  'setup-moka-1': { name: 'Moka 1 Tasse', muehleId: C5_PRO.id },
+  'setup-moka-3': { name: 'Moka 3 Tassen', muehleId: C5_PRO.id },
+  'setup-coldbrew': { name: 'Cold Brew', muehleId: C5_PRO.id },
+};
+/** Zusammengelegt: aus → in, mit der Muehle, die das alte Setup hatte. */
+const ZUSAMMENGELEGT: Readonly<Record<string, { nach: string; muehleId: string }>> = {
+  'setup-pourover-k6': { nach: 'setup-pourover-sculptor', muehleId: K6_ID },
+};
+
+/**
+ * Die Stammgeraete, wie sie vor E2 auf jedem Geraet lagen. Eine alte Datei
+ * ohne eigene Geraete (der Beispielbestand) wird gegen diesen Stand
+ * umgestellt, nicht gegen die schon umgestellten Geraete dieses Geraets —
+ * sonst saehe die Umstellung die C5 Pro und hielte den Geraetepark fuer
+ * erledigt.
+ */
+export const STAMM_V1: Readonly<Record<'muehle' | 'setup', readonly Roh[]>> = {
+  muehle: [
+    { id: 'muehle-sculptor', name: 'Timemore Sculptor 076S', skala: { typ: 'numerisch', min: 3.6, max: 4.0, schritt: 0.05 }, rpmEinstellbar: true },
+    { id: K6_ID, name: 'KINGrinder K6', skala: { typ: 'klicks', min: 10, max: 240, schritt: 1 }, rpmEinstellbar: false },
+  ],
+  setup: [
+    ['setup-espresso', 'Espresso · Sculptor · Mozzafiato', 'muehle-sculptor', 'bruehgeraet-mozzafiato', ['zubehoer-kaennchen-350', 'zubehoer-kaennchen-500']],
+    ['setup-pourover-sculptor', 'Pour Over · Sculptor · V60', 'muehle-sculptor', 'bruehgeraet-hario-v60', ['zubehoer-schwanenhals']],
+    ['setup-pourover-k6', 'Pour Over · K6 · V60', K6_ID, 'bruehgeraet-hario-v60', ['zubehoer-schwanenhals']],
+    ['setup-moka-1', 'Moka · K6 · Bialetti 1 Tasse', K6_ID, 'bruehgeraet-bialetti-1', []],
+    ['setup-moka-3', 'Moka · K6 · Bialetti 3 Tassen', K6_ID, 'bruehgeraet-bialetti-3', []],
+    ['setup-coldbrew', 'Cold Brew · K6 · Karaffe', K6_ID, 'bruehgeraet-coldbrew-karaffe', []],
+  ].map(([id, name, muehleId, bruehgeraetId, zubehoerIds]) => ({ id, name, muehleId, bruehgeraetId, zubehoerIds, ablaufId: 'ablauf-leer' })),
+};
 
 /** Stammreihenfolge der Start-Zubereitungen (daten/stammdaten.ts::SETUPS). */
 const STAMM_REIHENFOLGE = [
   'setup-espresso',
   'setup-pourover-sculptor',
-  'setup-pourover-k6',
   'setup-moka-1',
   'setup-moka-3',
   'setup-coldbrew',
@@ -89,6 +149,7 @@ const STAMM_REIHENFOLGE = [
 const STAMM_KURZNAMEN: Readonly<Record<string, string>> = {
   'muehle-sculptor': 'Sculptor',
   'muehle-k6': 'K6',
+  'muehle-c5-pro': 'C5 Pro',
   'bruehgeraet-mozzafiato': 'Mozzafiato',
   'bruehgeraet-bialetti-1': 'Bialetti 1',
   'bruehgeraet-bialetti-3': 'Bialetti 3',
@@ -138,6 +199,62 @@ export function stelleAufV2(eingang: RohSammlungen): { sammlungen: RohSammlungen
     if (b['kurzname'] === undefined && STAMM_KURZNAMEN[id]) b['kurzname'] = STAMM_KURZNAMEN[id];
   }
 
+  // --- Geraetepark 18.12.2026 ------------------------------------------------
+  // Erst festhalten, welche Muehle wirklich im Spiel war — danach aendern sich
+  // die Standardmuehlen der Zubereitungen, und ohne diesen Schritt laese sich
+  // jeder alte Moka-Shot als C5-Pro-Shot.
+  const geraeteparkAlt =
+    !muehlen.some((m) => m['id'] === C5_PRO.id) && muehlen.some((m) => m['id'] === K6_ID || m['id'] === 'muehle-sculptor');
+  const kaffeeNameVon = (id: string) => str(kaffees.find((k) => k['id'] === id) ?? {}, 'name') ?? id;
+  /** Die Muehle, mit der ein Rezept vor dem Umbau gemahlen hat — nur bei altem Geraetepark gefuellt. */
+  const muehleVorher = new Map<string, string>();
+  /** Alte Namen umbenannter Stamm-Zubereitungen — ein Profilname „V60“ wiederholte „Pour Over · Sculptor · V60“. */
+  const nameVorher = new Map<string, string>();
+  const zusammengelegt: { kaffee: string; name: string }[] = [];
+  const muehleBehalten: { kaffee: string; rezept: string; muehle: string }[] = [];
+  let shotsMitMuehle = 0;
+  if (geraeteparkAlt) {
+    const setupMuehle = (setupId: string): string | undefined =>
+      str(setups.find((x) => x['id'] === setupId) ?? {}, 'muehleId') ?? ZUSAMMENGELEGT[setupId]?.muehleId;
+    for (const p of profile) {
+      const m = str(p, 'muehleId') ?? setupMuehle(str(p, 'setupId') ?? '');
+      if (m) muehleVorher.set(str(p, 'id') ?? '', m);
+    }
+    for (const sh of shots) {
+      if (sh['muehleId'] !== undefined) continue;
+      const m = muehleVorher.get(str(sh, 'profilId') ?? '') ?? setupMuehle(str(sh, 'setupId') ?? '');
+      if (m) {
+        sh['muehleId'] = m;
+        shotsMitMuehle++;
+      }
+    }
+    muehlen.push({ ...C5_PRO, skala: { ...C5_PRO.skala } });
+    for (const m of muehlen) if (m['id'] === K6_ID && m['ausgemustert'] === undefined) m['ausgemustert'] = true;
+    for (const x of setups) {
+      const neu = STAMM_NEU[str(x, 'id') ?? ''];
+      if (neu) {
+        nameVorher.set(str(x, 'id') ?? '', str(x, 'name') ?? '');
+        x['name'] = neu.name;
+        x['muehleId'] = neu.muehleId;
+      }
+    }
+    // Pour Over: zwei Setups werden eins. Nur, wenn das Ziel existiert.
+    for (const [aus, { nach }] of Object.entries(ZUSAMMENGELEGT)) {
+      if (!setups.some((x) => x['id'] === nach)) continue;
+      for (let i = setups.length - 1; i >= 0; i--) if (setups[i]!['id'] === aus) setups.splice(i, 1);
+      for (const p of profile) {
+        if (p['setupId'] !== aus) continue;
+        p['setupId'] = nach;
+        zusammengelegt.push({ kaffee: kaffeeNameVon(str(p, 'kaffeeId') ?? ''), name: str(p, 'name') ?? '(ohne Name)' });
+      }
+      for (const sh of shots) if (sh['setupId'] === aus) sh['setupId'] = nach;
+      for (const k of kaffees) {
+        if (!Array.isArray(k['zubereitungIds'])) continue;
+        k['zubereitungIds'] = [...new Set((k['zubereitungIds'] as string[]).map((z) => (z === aus ? nach : z)))];
+      }
+    }
+  }
+
   // --- Zubereitungen: Reihenfolge, Doppelte melden ---------------------------
   const rang = (s: Roh) => {
     const i = STAMM_REIHENFOLGE.indexOf(str(s, 'id') ?? '');
@@ -179,6 +296,7 @@ export function stelleAufV2(eingang: RohSammlungen): { sammlungen: RohSammlungen
   // mit derselben Muehle; gibt es die nicht, die erste dieser Art und die
   // bisherige Muehle als Abweichung — der Mahlgrad gehoert zu ihr.
   const umgehaengt: { kaffee: string; name: string; von: string; nach: string; muehleAbweichend: boolean; shots: number }[] = [];
+  const umgehaengtIds: string[] = [];
   const typAusName = (name: string): BruehTyp | undefined => {
     const n = name.trim().toLocaleLowerCase('de');
     const ausLabel = (Object.entries(BRUEHTYP_LABEL) as [BruehTyp, string][]).find(([, label]) => label.toLocaleLowerCase('de') === n)?.[0];
@@ -190,7 +308,7 @@ export function stelleAufV2(eingang: RohSammlungen): { sammlungen: RohSammlungen
     const istTyp = typVon(setupId);
     const sollTyp = name ? typAusName(name) : undefined;
     if (!name || !istTyp || !sollTyp || sollTyp === istTyp) continue;
-    const muehleId = str(p, 'muehleId') ?? str(setupVon.get(setupId) ?? {}, 'muehleId');
+    const muehleId = muehleVorher.get(str(p, 'id') ?? '') ?? str(p, 'muehleId') ?? str(setupVon.get(setupId) ?? {}, 'muehleId');
     const derArt = geordnet.filter((s) => typVon(str(s, 'id') ?? '') === sollTyp);
     const ziel = derArt.find((s) => s['muehleId'] === muehleId) ?? derArt[0];
     if (!ziel) continue;
@@ -205,6 +323,7 @@ export function stelleAufV2(eingang: RohSammlungen): { sammlungen: RohSammlungen
         anzahl++;
       }
     }
+    umgehaengtIds.push(str(p, 'id') ?? '');
     umgehaengt.push({
       kaffee: kaffeeName(str(p, 'kaffeeId') ?? ''),
       name,
@@ -214,6 +333,30 @@ export function stelleAufV2(eingang: RohSammlungen): { sammlungen: RohSammlungen
       shots: anzahl,
     });
   }
+
+  // --- Geraetepark: jedes Rezept behaelt seine Muehle -------------------------
+  // Erst jetzt, nach Zusammenlegen und Umhaengen: weicht die Muehle von
+  // vorher von der (neuen) Standardmuehle der Zubereitung ab, steht sie am
+  // Rezept selbst — Rezepte mit K6 oder Sculptor bleiben dabei (Julian).
+  for (const p of profile) {
+    const vorher = muehleVorher.get(str(p, 'id') ?? '');
+    if (!vorher) continue;
+    const standard = str(setupVon.get(str(p, 'setupId') ?? '') ?? {}, 'muehleId');
+    if (vorher === standard) {
+      delete p['muehleId'];
+    } else {
+      p['muehleId'] = vorher;
+      muehleBehalten.push({
+        kaffee: kaffeeName(str(p, 'kaffeeId') ?? ''),
+        rezept: str(p, 'name') ?? str(setupVon.get(str(p, 'setupId') ?? '') ?? {}, 'name') ?? '?',
+        muehle: str(muehlen.find((m) => m['id'] === vorher) ?? {}, 'kurzname') ?? vorher,
+      });
+    }
+  }
+  umgehaengt.forEach((u, i) => {
+    const p = profile.find((x) => x['id'] === umgehaengtIds[i]);
+    if (p) u.muehleAbweichend = p['muehleId'] !== undefined;
+  });
   const gruppen = new Map<string, Roh[]>();
   for (const p of profile) {
     const schluessel = `${str(p, 'kaffeeId')}|${str(p, 'setupId')}`;
@@ -229,7 +372,15 @@ export function stelleAufV2(eingang: RohSammlungen): { sammlungen: RohSammlungen
     const ohneEigenenNamen = (p: Roh) => p['name'] === undefined;
     let hauptrezept = reihe.find(ohneEigenenNamen);
     if (!hauptrezept) {
-      hauptrezept = reihe.find((p) => istZubereitungsName(str(p, 'name') ?? '', zubereitungName, typ));
+      // Auch gegen die Namen von vor dem Umbenennen und Zusammenlegen.
+      const namen = [
+        zubereitungName,
+        nameVorher.get(setupId),
+        ...Object.entries(ZUSAMMENGELEGT)
+          .filter(([, z]) => z.nach === setupId)
+          .map(([aus]) => str(STAMM_V1.setup.find((x) => x['id'] === aus) ?? {}, 'name')),
+      ].filter((n): n is string => !!n);
+      hauptrezept = reihe.find((p) => namen.some((n) => istZubereitungsName(str(p, 'name') ?? '', n, typ)));
     }
     if (!hauptrezept && typ) {
       hauptrezept = reihe.find((p) => getraenkTyp(str(p, 'name') ?? '') === typ);
@@ -352,7 +503,8 @@ export function stelleAufV2(eingang: RohSammlungen): { sammlungen: RohSammlungen
 
   return {
     sammlungen,
-    bericht: { varianten, ohneNamen, neueRezepte, offenGesetzt, okayBelassen, blends, skalaKorrigiert, doppelteZubereitungen, umgehaengt },
+    bericht: { varianten, ohneNamen, neueRezepte, offenGesetzt, okayBelassen, blends, skalaKorrigiert, doppelteZubereitungen, umgehaengt,
+      geraetepark: { umgestellt: geraeteparkAlt, zusammengelegt, muehleBehalten, shotsMitMuehle } },
   };
 }
 

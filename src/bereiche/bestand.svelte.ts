@@ -195,6 +195,15 @@ class Bestand {
     return profil ? this.muehleVonProfil(profil) : this.muehleVon(shot.setupId);
   }
 
+  /**
+   * Muehlen, die man waehlen kann: keine ausgemusterte (der zurueckgegebene
+   * K6, Julian 18.12.2026) — ausser der, die schon gewaehlt ist, sonst
+   * stuende in der Auswahl ein Wert ohne Zeile.
+   */
+  muehlenZurAuswahl(gewaehltId?: string): SammlungWert['muehle'][] {
+    return this.muehlen.filter((m) => !m.ausgemustert || m.id === gewaehltId);
+  }
+
   /** E2 — Zubereitungen in der festgelegten Reihenfolge. */
   zubereitungen(): SammlungWert['setup'][] {
     return [...this.setups].sort(

@@ -23,10 +23,10 @@ Hauptrezept nach seiner Art („Espresso“, „Pour Over“), weil der volle
 Zubereitungsname dort zu lang ist. *Ändern:* `domain/rezept.ts::rezeptName`,
 `historie/Historie.svelte::getraenkName`.
 
-**A3 · Zubereitungsnamen bleiben, wie sie sind.** „Espresso · Sculptor ·
-Mozzafiato“ ist als Rezepttitel lang (siehe Screenshots). Das Lastenheft sagt
-„Name bleibt“. *Ändern:* du benennst sie unter Einstellungen → Zubereitungen um
-(z. B. „Espresso“, „V60 Sculptor“); alle Rezepte folgen sofort.
+**A3 · Zubereitungsnamen — entschieden (Julian, 18.12.):** eine Zubereitung je
+Art, kurze Namen, die Geräte nur in der Unterzeile: „Espresso“, „Pour Over“,
+„Moka 1 Tasse“, „Moka 3 Tassen“, „Cold Brew“. Die Umstellung benennt die fünf
+Stamm-Zubereitungen um; eigene bleiben, wie sie heißen.
 
 **A4 · „Startwert“ wird gerechnet, nicht gespeichert:** ein Rezept ist Startwert,
 solange kein Shot darauf geloggt ist (`bereiche/rezepte.ts::istStartwert`). In
@@ -43,13 +43,13 @@ Zubereitung (neu im Zubereitungsformular), sonst Gattungswerte des Brühgeräts
 die Mitte der Skala. Nie 0. *Ändern:* `domain/rezept.ts::startwerteAusZubereitung`
 und `GATTUNG`.
 
-**A6 · Sculptor-Skala 0–10, Schritt 0,05.** Hinterlegt waren 3,60–4,00. Deine
+**A6 · Sculptor-Skala 0–10, Schritt 0,05** (von Julian bestätigt). Hinterlegt waren 3,60–4,00. Deine
 echten Werte (Notion-Stand) liegen bei 2,55–3,90 für Espresso, 7,80 für Pour
 Over und 9,50 für Cold Brew. 0–10 deckt alles ab und begrenzt den Stepper nicht
 falsch. Die Umstellung korrigiert die Skala nur, wenn sie noch genau 3,60–4,00
 ist. *Ändern:* Einstellungen → Geräte → Sculptor, oder `daten/stammdaten.ts`.
 
-**A7 · Kurznamen der Geräte** für die Marke „V60 · K6“: Sculptor, K6,
+**A7 · Kurznamen der Geräte** für die Marke „V60 · K6“: Sculptor, C5 Pro, K6,
 Mozzafiato, Bialetti 1, Bialetti 3, V60, Karaffe. *Ändern:* Feld `kurzname` am
 Gerät (noch ohne Bedienung; fehlt er, steht der volle Gerätename).
 
@@ -122,7 +122,8 @@ dieser Art nennt („Cappuccino“ am Siebträger) und das Profil das Standardpr
 der Gruppe ist. Alle anderen bleiben als Variante. Die PR-Beschreibung listet,
 was das bei dir bedeutet.
 
-**A21 · Profile am falschen Setup werden umgehängt.** Nennt der Name eine andere
+**A21 · Profile am falschen Setup werden umgehängt** (von Julian bestätigt: er
+hat sie nicht von Hand umgestellt). Nennt der Name eine andere
 Art als das Setup („Pour Over“ am Espresso-Setup), zieht das Profil samt Shots
 auf eine Zubereitung dieser Art mit derselben Mühle; gibt es keine, bleibt die
 Mühle als Abweichung im Rezept. *Warum:* das ist ein Erbe der Notion-Migration,
@@ -133,7 +134,7 @@ Zubereitung zurückstellen (Rezept bearbeiten → Zubereitung).
 **A22 · „Geeignet für“ ohne passendes Profil** bekommt ein neues Rezept bei der
 ersten Zubereitung dieser Art (Startwerte wie A5).
 
-**A23 · Bestellungs-Shots:** „okay“ wird „offen“, wenn der Shot aus einer
+**A23 · Bestellungs-Shots** (von Julian bestätigt, er bewertet sie neu): „okay“ wird „offen“, wenn der Shot aus einer
 Bestellung stammt und sonst nichts trägt. Hat er Befunde, einen Vorschlag,
 eine Notiz oder eine Verkostung, bleibt „okay“ (dann hast du ihn vermutlich
 bewusst bewertet). Shots aus dem Notion-Import tragen keinen Durchgang und
@@ -146,19 +147,48 @@ Komponente, ohne Anteil.
 Stand 2 holt, liest sie erst nach seinem eigenen Update. Eine Datei von Stand 1
 (Export, Cloud) wird beim Import umgestellt.
 
+## Gerätepark (Julian, 18.12.2026)
+
+**A26 · Neue Mühle Timemore Chestnut C5 Pro:** Handmühle, Klicks, Schritt 1,
+ohne Drehzahl, Standard für Pour Over, Moka 1 Tasse, Moka 3 Tassen und Cold
+Brew. **Skala 0–200 ist eine Annahme, keine Herstellerangabe** — bewusst
+großzügig, damit der Stepper nie an einer echten Einstellung stoppt. *Ändern:*
+Einstellungen → Geräte → Chestnut C5 Pro → Min/Max, sobald du deinen Bereich
+kennst.
+
+**A27 · KINGrinder K6 „nicht mehr vorhanden“** (`Muehle.ausgemustert`). Er
+bleibt im Bestand, weil alte Shots und Rezepte an ihm hängen, steht in der
+Geräteliste mit dem Vermerk, und erscheint in keiner Auswahl mehr — außer dort,
+wo er schon gewählt ist (sonst stünde ein Wert ohne Zeile da). *Ändern:* Schalter
+„nicht mehr vorhanden“ im Mühlenformular; gilt für jede Mühle.
+
+**A28 · Pour Over zusammengelegt in die Id `setup-pourover-sculptor`.** Die
+Id bleibt, obwohl dort jetzt die C5 Pro Standard ist: Ids sind Verweise, keine
+Beschreibung, und so muss nur ein Setup umziehen statt beide.
+`setup-pourover-k6` verschwindet; seine Rezepte und Shots zeigen danach auf
+„Pour Over“. Das ist die einzige Id, die die Umstellung entfernt.
+
+**A29 · Jede Mühle bleibt, wo sie war.** Vor dem Umbenennen hält die Umstellung
+fest, mit welcher Mühle jedes Rezept und jeder Shot gemahlen hat. Shots tragen
+sie danach selbst (`shot.muehleId`), Rezepte, deren Mühle nicht mehr der
+Standard ist, als „abweichend“ (K6 oder Sculptor). Ohne diesen Schritt läse
+sich jeder alte Moka-Shot mit 65 als 65 Klicks an der C5 Pro.
+
+**A30 · Wann der Gerätepark umgestellt wird:** nur, solange die C5 Pro im
+Bestand fehlt und eine der alten Stamm-Mühlen da ist. Ein zweiter Lauf, ein
+leerer Bestand oder ein frisch eingerichtetes Gerät bleibt unberührt. Eine alte
+Datei ohne eigene Geräte (der Beispielbestand) wird gegen die Geräte von damals
+umgestellt, nicht gegen die schon neuen dieses Geräts (`STAMM_V1`).
+
 ---
 
 ## Offene Fragen an Julian
 
-1. **Zubereitungsnamen kürzen?** (A3) Vorschlag: „Espresso“, „V60 Sculptor“,
-   „V60 K6“, „Moka klein“, „Moka groß“, „Cold Brew“.
-2. **Sculptor-Bereich:** stimmt 0–10 als Grenze? (A6)
-3. **Umhängen** (A21): bei deinem Notion-Stand betrifft es drei Profile (Liste
-   im PR). Hast du die auf dem Telefon schon von Hand umgestellt, passiert nichts.
-4. **Kimbo Espresso Barista Decaf, Manaresi Caffè Arabica** haben im
+Die Fragen aus dem ersten Durchgang hat Julian am 18.12. beantwortet
+(Zubereitungen, Sculptor 0–10, Umhängen, „offen“). Offen bleibt:
+
+1. **Bereich der C5 Pro** (A26): 0–200 ist geraten. Welche Klickzahlen nutzt du
+   für Pour Over, Moka und Cold Brew ungefähr?
+2. **Kimbo Espresso Barista Decaf, Manaresi Caffè Arabica** haben im
    Notion-Stand weder „Geeignet für“ noch ein Profil. Sie bekommen kein Rezept,
    bis du eine Zubereitung anhakst.
-5. **Wie viele Bestellungs-Shots** hast du seit September geloggt und schon in
-   der Historie bewertet? Bewertete mit „okay“ kann die Umstellung nicht von
-   Platzhaltern unterscheiden und setzt sie auf „offen“ (A23). Es geht nichts
-   verloren, du siehst sie unter „Noch offen“ und tippst sie einmal an.

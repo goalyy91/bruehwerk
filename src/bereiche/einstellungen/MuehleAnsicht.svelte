@@ -66,6 +66,10 @@
     {/snippet}
   </Kopfzeile>
 
+  {#if muehle.ausgemustert}
+    <p class="ausgemustert">Nicht mehr vorhanden — bleibt für alte Shots und Rezepte, erscheint in keiner Auswahl mehr.</p>
+  {/if}
+
   {#if fehler}
     <p class="fehler">Nicht gelöscht: {fehler}.</p>
   {/if}
@@ -100,6 +104,12 @@
 {/if}
 
 <style>
+  .ausgemustert {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-satz);
+    color: var(--gedaempft);
+    margin: 0 0 var(--r4);
+  }
   .kopf-aktionen {
     display: flex;
     align-items: center;

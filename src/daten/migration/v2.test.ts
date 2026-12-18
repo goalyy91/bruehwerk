@@ -2,14 +2,14 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { stelleAufV2, umstellungsRezeptId, DATENSTAND_AKTUELL, type RohSammlungen } from './v2';
+import { stelleAufV2, umstellungsRezeptId, DATENSTAND_AKTUELL, STAMM_V1, type RohSammlungen } from './v2';
 import { exportiere, importiere, pruefeImport, EXPORT_SCHEMA_VERSION, type ExportDatei } from '../export';
 import { alle, lesen, schreiben } from '../ablage';
 import { _datenbankZuruecksetzen } from '../db';
 import { seedFallsLeer } from '../seed';
 import { bestandUmstellen, UMSTELLUNG_ANLASS } from '../umstellung';
 import { schnappschuesse } from '../schnappschuss';
-import { MUEHLEN, BRUEHGERAETE, SETUPS, ZUBEHOER, ABLAUF_LEER } from '../stammdaten';
+import { BRUEHGERAETE, ZUBEHOER, ABLAUF_LEER } from '../stammdaten';
 import { GETRAENKE } from '../stammdaten-getraenke';
 import { EINSTELLUNGEN_ID } from '../schema';
 
@@ -30,11 +30,9 @@ function stammV1(): RohSammlungen {
     return kopie;
   };
   return {
-    muehle: MUEHLEN.map((m) =>
-      m.id === 'muehle-sculptor' ? { ...ohne(m, 'kurzname'), skala: { typ: 'numerisch', min: 3.6, max: 4.0, schritt: 0.05 } } : ohne(m, 'kurzname'),
-    ),
+    muehle: STAMM_V1.muehle.map((m) => ({ ...m })),
     bruehgeraet: BRUEHGERAETE.map((b) => ohne(b, 'kurzname')),
-    setup: SETUPS.map((s) => ohne(s, 'reihenfolge')),
+    setup: STAMM_V1.setup.map((s) => ({ ...s })),
     zubehoer: [...ZUBEHOER],
     ablauf: [ABLAUF_LEER],
     getraenk: [...GETRAENKE],
@@ -112,9 +110,11 @@ describe('Umstellung auf Stand 2 — Beispielbestand', () => {
   const { sammlungen, bericht } = stelleAufV2(roh);
 
   it('aendert keine Id — Shots, Durchgaenge, Gussplaene zeigen auf dasselbe wie vorher', () => {
-    for (const name of ['kaffee', 'charge', 'shot', 'durchgang', 'position', 'gussplan', 'tasting', 'setup']) {
+    for (const name of ['kaffee', 'charge', 'shot', 'durchgang', 'position', 'gussplan', 'tasting']) {
       expect(idsVon(sammlungen, name)).toEqual(idsVon(roh, name));
     }
+    // Einzige Ausnahme, auf Julians Entscheidung: die beiden Pour-Over-Setups werden eins.
+    expect(idsVon(sammlungen, 'setup')).toEqual(idsVon(roh, 'setup').filter((id) => id !== 'setup-pourover-k6'));
     // Profile: alle alten Ids sind noch da (neue nur fuer bisher fehlende Zubereitungen).
     expect(idsVon(sammlungen, 'profil')).toEqual(expect.arrayContaining(idsVon(roh, 'profil')));
     const shotsVorher = new Map((roh['shot'] as { id: string; profilId: string }[]).map((s) => [s.id, s.profilId]));
@@ -183,7 +183,8 @@ describe('Umstellung auf Stand 2 — Bestand aus der Notion-Migration', () => {
 
   it('haengt ein Profil, dessen Name eine andere Zubereitungsart nennt, samt Shots um', () => {
     expect(bericht.umgehaengt).toEqual([
-      expect.objectContaining({ kaffee: 'Äthiopien Guji', name: 'Pour Over', muehleAbweichend: false, shots: 3 }),
+      // Sculptor-Mahlgrad, Pour Over mahlt jetzt an der C5 Pro: die Sculptor bleibt als Abweichung.
+      expect.objectContaining({ kaffee: 'Äthiopien Guji', name: 'Pour Over', muehleAbweichend: true, shots: 3 }),
     ]);
     const shots = sammlungen['shot'] as { profilId: string; setupId: string }[];
     expect(shots.filter((s) => s.profilId === 'notion-2-profil-0').every((s) => s.setupId === 'setup-pourover-sculptor')).toBe(true);
@@ -219,11 +220,10 @@ describe('Umstellung auf Stand 2 — Bestand aus der Notion-Migration', () => {
   });
 
   it('meldet Zubereitungen mit gleichen Geraeten, ohne sie zusammenzulegen', () => {
-    expect(idsVon(sammlungen, 'setup')).toEqual(idsVon(roh, 'setup'));
-    expect(bericht.doppelteZubereitungen).toEqual([]); // die sechs Stammzubereitungen sind alle verschieden
+    expect(bericht.doppelteZubereitungen).toEqual([]); // die Stammzubereitungen sind alle verschieden
     const mitDoppel = stammV1();
     (mitDoppel['setup'] as Record<string, unknown>[]).push({ ...(mitDoppel['setup'] as Record<string, unknown>[])[0], id: 'setup-x', name: 'Espresso zwei' });
-    expect(stelleAufV2(mitDoppel).bericht.doppelteZubereitungen).toEqual([['Espresso · Sculptor · Mozzafiato', 'Espresso zwei']]);
+    expect(stelleAufV2(mitDoppel).bericht.doppelteZubereitungen).toEqual([['Espresso', 'Espresso zwei']]);
   });
 
   it('ist idempotent', () => {
@@ -241,6 +241,56 @@ describe('Blends', () => {
       kaffee: [{ id: 'b', name: 'Blend', roester: 'R', aktiv: true, art: 'blend', herkunft: ['Brasilien', 'Indien'], entkoffeiniert: false, geeignetFuer: [], chargeIds: [], erkenntnisse: [] }],
     });
     expect((sammlungen['kaffee'] as { komponenten: unknown[] }[])[0]!.komponenten).toEqual([{ herkunft: 'Brasilien, Indien' }]);
+  });
+});
+
+describe('Geraetepark 18.12.2026 (Julian): C5 Pro, K6 ausgemustert, eine Zubereitung je Art', () => {
+  const v1 = beispielbestandV1();
+  const roh = { ...stammV1(), ...v1.sammlungen } as RohSammlungen;
+  const { sammlungen, bericht } = stelleAufV2(roh);
+  type S = { id: string; name: string; muehleId: string };
+  const setups = sammlungen['setup'] as S[];
+  const muehlen = sammlungen['muehle'] as { id: string; ausgemustert?: boolean; skala: { typ: string } }[];
+  const profile = sammlungen['profil'] as { id: string; setupId: string; muehleId?: string; name?: string }[];
+  const shots = sammlungen['shot'] as { id: string; profilId: string; setupId: string; muehleId?: string }[];
+
+  it('kurze Namen, Standardmuehlen, Pour Over zusammengelegt', () => {
+    expect(setups.map((x) => [x.id, x.name, x.muehleId])).toEqual([
+      ['setup-espresso', 'Espresso', 'muehle-sculptor'],
+      ['setup-pourover-sculptor', 'Pour Over', 'muehle-c5-pro'],
+      ['setup-moka-1', 'Moka 1 Tasse', 'muehle-c5-pro'],
+      ['setup-moka-3', 'Moka 3 Tassen', 'muehle-c5-pro'],
+      ['setup-coldbrew', 'Cold Brew', 'muehle-c5-pro'],
+    ]);
+    expect(muehlen.find((m) => m.id === 'muehle-c5-pro')?.skala.typ).toBe('klicks');
+    expect(muehlen.find((m) => m.id === 'muehle-k6')?.ausgemustert).toBe(true);
+    expect(bericht.geraetepark.umgestellt).toBe(true);
+  });
+
+  it('jeder Shot behaelt die Muehle, mit der er gemacht wurde', () => {
+    const vorher = roh['shot'] as { id: string; setupId: string }[];
+    const altMuehle: Record<string, string> = { 'setup-espresso': 'muehle-sculptor', 'setup-pourover-sculptor': 'muehle-sculptor', 'setup-pourover-k6': 'muehle-k6', 'setup-moka-1': 'muehle-k6', 'setup-moka-3': 'muehle-k6', 'setup-coldbrew': 'muehle-k6' };
+    for (const s of vorher) expect(shots.find((x) => x.id === s.id)?.muehleId).toBe(altMuehle[s.setupId]);
+    expect(shots.some((s) => s.setupId === 'setup-pourover-k6')).toBe(false);
+  });
+
+  it('Rezepte mit K6 oder Sculptor behalten ihre Muehle als abweichend, Ids bleiben', () => {
+    expect(profile.find((p) => p.id === 'bsp-profil-guji-v60')).toMatchObject({ setupId: 'setup-pourover-sculptor', muehleId: 'muehle-k6' });
+    expect(profile.find((p) => p.id === 'bsp-profil-kenia-v60')).toMatchObject({ setupId: 'setup-pourover-sculptor', muehleId: 'muehle-sculptor' });
+    expect(profile.find((p) => p.id === 'bsp-profil-haus-moka')?.muehleId).toBe('muehle-k6');
+    // Espresso: Standard bleibt die Sculptor, keine Abweichung.
+    expect(profile.filter((p) => p.setupId === 'setup-espresso').every((p) => p.muehleId === undefined)).toBe(true);
+    expect(bericht.geraetepark.zusammengelegt.map((z) => z.kaffee)).toEqual(['Äthiopien Guji Natural']);
+  });
+
+  it('ein zweiter Lauf aendert am Geraetepark nichts mehr', () => {
+    const zweiter = stelleAufV2(sammlungen);
+    expect(zweiter.sammlungen).toEqual(sammlungen);
+    expect(zweiter.bericht.geraetepark.umgestellt).toBe(false);
+  });
+
+  it('ein leerer Bestand bekommt keinen Geraetepark untergeschoben', () => {
+    expect(stelleAufV2({}).bericht.geraetepark.umgestellt).toBe(false);
   });
 });
 
@@ -298,5 +348,10 @@ describe('Datenbank: Umstellung beim Start, Export v2 und Import v1', () => {
     const kaffees = await alle('kaffee');
     expect(kaffees.every((k) => k.zubereitungIds.length > 0)).toBe(true);
     expect((await alle('shot')).some((s) => s.urteil === 'offen')).toBe(true);
+    // Umgestellt gegen die Geraete von damals, nicht gegen die schon neuen dieses Geraets:
+    expect(profile.find((p) => p.id === 'bsp-profil-guji-v60')).toMatchObject({ setupId: 'setup-pourover-sculptor', muehleId: 'muehle-k6' });
+    expect((await alle('shot')).filter((s) => s.profilId === 'bsp-profil-guji-v60').every((s) => s.muehleId === 'muehle-k6')).toBe(true);
+    // Die Geraete dieses Geraets bleiben, wie sie sind.
+    expect((await alle('setup')).map((x) => x.name).sort()).toEqual(['Cold Brew', 'Espresso', 'Moka 1 Tasse', 'Moka 3 Tassen', 'Pour Over']);
   });
 });

@@ -44,7 +44,7 @@
 <h2>Mühlen</h2>
 <Blattliste>
   {#each bestand.muehlen as m (m.id)}
-    <Blattzeile label={m.name} onKlick={() => onOeffnenMuehle(m.id)} />
+    <Blattzeile label={m.name} meta={m.ausgemustert ? 'nicht mehr vorhanden' : undefined} onKlick={() => onOeffnenMuehle(m.id)} />
   {/each}
   <Blattzeile label="+ Mühle" akzent chevron={false} onKlick={() => onOeffnenMuehle()} />
 </Blattliste>

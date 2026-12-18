@@ -12,7 +12,7 @@ import type { IDBPTransaction } from 'idb';
 import { SAMMLUNGEN, oeffneDB, type Sammlung, type BruehwerkSchema } from './db';
 import { alle, schreiben, SCHEMA_FUER, type SammlungWert } from './ablage';
 import { aenderungMelden } from './aenderung';
-import { stelleAufV2, type UmstellungsBericht } from './migration/v2';
+import { STAMM_V1, stelleAufV2, type UmstellungsBericht } from './migration/v2';
 
 /**
  * 2 seit E2 + E3: Rezepte ohne Pflichtnamen, Zubereitungen am Kaffee, Urteil
@@ -172,7 +172,23 @@ export async function importiere(datei: unknown, optionen: { modus?: ImportModus
   const kontext: Record<string, unknown[]> = {};
   if (aussen.schemaVersion < EXPORT_SCHEMA_VERSION) {
     for (const name of KONTEXT_SAMMLUNGEN) {
-      if (!(name in aussen.sammlungen)) kontext[name] = await alle(name);
+      if (name in aussen.sammlungen) continue;
+      const hier = (await alle(name)) as unknown[];
+      // Muehlen und Zubereitungen gelten so, wie sie zur Zeit der Datei
+      // aussahen (Stamm vor E2), ergaenzt um eigene dieses Geraets — die
+      // umgestellten Stammgeraete hier wuerden der Umstellung vorgaukeln,
+      // der Geraetepark sei schon neu (migration/v2.ts::STAMM_V1).
+      if (name === 'muehle' || name === 'setup') {
+        const stamm = STAMM_V1[name];
+        const stammIds = new Set(stamm.map((e) => e['id']));
+        const stammHeute = new Set(name === 'muehle' ? ['muehle-c5-pro'] : []);
+        kontext[name] = [
+          ...stamm,
+          ...hier.filter((e) => !stammIds.has((e as { id: string }).id) && !stammHeute.has((e as { id: string }).id)),
+        ];
+      } else {
+        kontext[name] = hier;
+      }
     }
   }
   const umgestellt = aufAktuellenStand(aussen, kontext).aussen;
