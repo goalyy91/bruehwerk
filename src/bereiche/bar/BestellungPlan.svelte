@@ -8,7 +8,7 @@
   // geplant. Bereits erledigte Durchgaenge dieser Bestellung bleiben
   // unangetastet stehen, falls waehrenddessen eine Position dazukam.
 
-  import { bestand, schreiben } from '../bestand.svelte';
+  import { bestand, schreiben, chargeStatusAktualisieren } from '../bestand.svelte';
   import { neueId } from '../../daten/id';
   import { planeBezuege, verschnittAngebotSichtbar, bohnenwechselKandidaten, type Position as PlanPosition } from '../../domain/plan';
   import { geschaetzteDauer, reihenfolge, type ReihenfolgeDurchgang, type SetupNutzung } from '../../domain/ablauf';
@@ -213,6 +213,9 @@
         const d = eintrag.durchgang;
         const profil = bestand.profile.find((p) => p.id === d.profilId);
         const setup = profil ? bestand.setups.find((s) => s.id === profil.setupId) : undefined;
+        // Audit F-03: Rotation vor dem Festlegen der Charge, sonst traegt der
+        // Durchgang einen veralteten Zeiger (siehe ShotErfassung.svelte).
+        if (profil) await chargeStatusAktualisieren(d.kaffeeId, profil.ziel.input);
         const kaffee = bestand.kaffees.find((k) => k.id === d.kaffeeId);
         if (!profil || !setup || !kaffee?.aktuelleChargeId) continue;
         const neuerDurchgang: Durchgang = {

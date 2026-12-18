@@ -249,7 +249,16 @@
 
   async function urteilGewaehlt(stufe: 'daneben' | 'okay' | 'sehr gut') {
     if (!profil || !kaffee) return;
-    if (!kaffee.aktuelleChargeId) {
+    // Audit F-03: die Rotation VOR dem Buchen, nicht nur danach. Steht der
+    // Zeiger noch auf einer alten Charge (auf Julians Geraet: dem
+    // Migrations-Platzhalter), landete sonst genau dieser Shot noch dort.
+    try {
+      await chargeStatusAktualisieren(kaffee.id, profil.ziel.input);
+    } catch {
+      // Lesen/Schreiben des Zeigers gescheitert — dann gilt der bisherige.
+    }
+    const chargeId = bestand.kaffees.find((k) => k.id === kaffee.id)?.aktuelleChargeId;
+    if (!chargeId) {
       // Audit F-11: vorher "Nicht gespeichert · nochmal speichern" — eine
       // Schleife, die nie gelingen konnte. Jetzt der direkte Weg.
       phase = 'keineCharge';
@@ -261,7 +270,7 @@
       id: neueId(),
       ts: Date.now(),
       kaffeeId: kaffee.id,
-      chargeId: kaffee.aktuelleChargeId,
+      chargeId,
       profilId: profil.id,
       setupId: profil.setupId,
       ist: istAusErfassung({ input, mg, rpm, kt }, istWerte, profil.ziel),
