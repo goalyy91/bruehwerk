@@ -10,6 +10,7 @@
  */
 import { alle, schreiben as ablageSchreiben, loeschen as ablageLoeschen, type SammlungWert } from '../daten/ablage';
 import { seedFallsLeer } from '../daten/seed';
+import { bestandUmstellen } from '../daten/umstellung';
 import { speicherSichern, type SpeicherZustand } from '../daten/speicher';
 import type { Sammlung } from '../daten/db';
 import { chargeAusgeschieden, naechsteAktiveCharge, benoetigtProBezug } from '../domain/vorrat';
@@ -62,6 +63,15 @@ class Bestand {
       // Beim allerersten Start ist die DB leer — dann traegt seedFallsLeer
       // den Geraetepark aus stammdaten.ts ein, bevor gelesen wird.
       await seedFallsLeer();
+      // E2 + E3: einmalige Umstellung auf Zubereitungen/Rezepte, mit Sicherung
+      // davor. Scheitert sie, laeuft die App auf dem alten Stand weiter —
+      // die neuen Bildschirme lesen ihn mit (Rezept ohne zubereitungIds
+      // zeigt alle Rezepte, ein Profilname bleibt dann Variantenname).
+      try {
+        await bestandUmstellen();
+      } catch (fehler) {
+        console.error('Umstellung auf Stand 2 nicht gelaufen', fehler);
+      }
       const [
         kaffees,
         chargen,

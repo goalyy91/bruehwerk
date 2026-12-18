@@ -16,15 +16,19 @@ import { SYMPTOME } from '../domain/diagnose';
 export const MUEHLE_SCULPTOR: Muehle = {
   id: 'muehle-sculptor',
   name: 'Timemore Sculptor 076S',
-  // Nur der Espresso-Bereich ist im Konzept beziffert. Der Pour-Over-Bereich
-  // ist offen und wird nachgetragen, sobald er feststeht.
-  skala: { typ: 'numerisch', min: 3.6, max: 4.0, schritt: 0.05 },
+  kurzname: 'Sculptor',
+  // E2 (Audit F-12): hinterlegt war 3,60–4,00 — die echten Werte liegen um
+  // 2,55. Die Skala ist jetzt bewusst weit (0–10), damit kein Stepper einen
+  // echten Wert abschneidet; die Grenzen der Muehle selbst sind nicht
+  // gemessen (docs/umbau/annahmen-e2-e3.md, A6).
+  skala: { typ: 'numerisch', min: 0, max: 10, schritt: 0.05 },
   rpmEinstellbar: true,
 };
 
 export const MUEHLE_K6: Muehle = {
   id: 'muehle-k6',
   name: 'KINGrinder K6',
+  kurzname: 'K6',
   skala: { typ: 'klicks', min: 10, max: 240, schritt: 1 },
   rpmEinstellbar: false,
 };
@@ -32,6 +36,7 @@ export const MUEHLE_K6: Muehle = {
 export const BRUEHGERAET_MOZZAFIATO: Bruehgeraet = {
   id: 'bruehgeraet-mozzafiato',
   name: 'Rocket Mozzafiato R',
+  kurzname: 'Mozzafiato',
   typ: 'espresso',
   gruppen: 1,
   dampflanze: true,
@@ -53,6 +58,7 @@ export const BRUEHGERAET_MOZZAFIATO: Bruehgeraet = {
 export const BRUEHGERAET_BIALETTI_1: Bruehgeraet = {
   id: 'bruehgeraet-bialetti-1',
   name: 'Bialetti 1 Tasse',
+  kurzname: 'Bialetti 1',
   typ: 'moka',
   gruppen: 1,
   dampflanze: false,
@@ -65,6 +71,7 @@ export const BRUEHGERAET_BIALETTI_1: Bruehgeraet = {
 export const BRUEHGERAET_BIALETTI_3: Bruehgeraet = {
   id: 'bruehgeraet-bialetti-3',
   name: 'Bialetti 3 Tassen',
+  kurzname: 'Bialetti 3',
   typ: 'moka',
   gruppen: 1,
   dampflanze: false,
@@ -77,6 +84,7 @@ export const BRUEHGERAET_BIALETTI_3: Bruehgeraet = {
 export const BRUEHGERAET_HARIO_V60: Bruehgeraet = {
   id: 'bruehgeraet-hario-v60',
   name: 'Hario V60 02',
+  kurzname: 'V60',
   typ: 'pourover',
   gruppen: 1,
   dampflanze: false,
@@ -94,6 +102,7 @@ export const BRUEHGERAET_HARIO_V60: Bruehgeraet = {
 export const BRUEHGERAET_COLDBREW_KARAFFE: Bruehgeraet = {
   id: 'bruehgeraet-coldbrew-karaffe',
   name: 'Cold-Brew-Karaffe',
+  kurzname: 'Karaffe',
   typ: 'coldbrew',
   gruppen: 1,
   dampflanze: false,
@@ -165,6 +174,7 @@ export const ABLAUF_LEER: Ablauf = {
  */
 export const SETUP_ESPRESSO: Setup = {
   id: 'setup-espresso',
+  reihenfolge: 0,
   name: 'Espresso · Sculptor · Mozzafiato',
   muehleId: MUEHLE_SCULPTOR.id,
   bruehgeraetId: BRUEHGERAET_MOZZAFIATO.id,
@@ -174,6 +184,7 @@ export const SETUP_ESPRESSO: Setup = {
 
 export const SETUP_POUR_OVER_SCULPTOR: Setup = {
   id: 'setup-pourover-sculptor',
+  reihenfolge: 1,
   name: 'Pour Over · Sculptor · V60',
   muehleId: MUEHLE_SCULPTOR.id,
   bruehgeraetId: BRUEHGERAET_HARIO_V60.id,
@@ -183,6 +194,7 @@ export const SETUP_POUR_OVER_SCULPTOR: Setup = {
 
 export const SETUP_POUR_OVER_K6: Setup = {
   id: 'setup-pourover-k6',
+  reihenfolge: 2,
   name: 'Pour Over · K6 · V60',
   muehleId: MUEHLE_K6.id,
   bruehgeraetId: BRUEHGERAET_HARIO_V60.id,
@@ -192,6 +204,7 @@ export const SETUP_POUR_OVER_K6: Setup = {
 
 export const SETUP_MOKA_1: Setup = {
   id: 'setup-moka-1',
+  reihenfolge: 3,
   name: 'Moka · K6 · Bialetti 1 Tasse',
   muehleId: MUEHLE_K6.id,
   bruehgeraetId: BRUEHGERAET_BIALETTI_1.id,
@@ -201,6 +214,7 @@ export const SETUP_MOKA_1: Setup = {
 
 export const SETUP_MOKA_3: Setup = {
   id: 'setup-moka-3',
+  reihenfolge: 4,
   name: 'Moka · K6 · Bialetti 3 Tassen',
   muehleId: MUEHLE_K6.id,
   bruehgeraetId: BRUEHGERAET_BIALETTI_3.id,
@@ -211,6 +225,7 @@ export const SETUP_MOKA_3: Setup = {
 /** Cold Brew mahlt an der K6 — "deutlich groeber" als der Moka-Bereich (konzept.md:949), die konkrete Zahl liefert der erste Ansatz. */
 export const SETUP_COLDBREW: Setup = {
   id: 'setup-coldbrew',
+  reihenfolge: 5,
   name: 'Cold Brew · K6 · Karaffe',
   muehleId: MUEHLE_K6.id,
   bruehgeraetId: BRUEHGERAET_COLDBREW_KARAFFE.id,

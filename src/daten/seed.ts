@@ -8,7 +8,8 @@
  * schon einen Datensatz, hat entweder die Migration (Paket 02) oder ein
  * vorheriger Start bereits geschrieben — dann wird nichts ueberschrieben.
  */
-import { alle, lesen, schreiben } from './ablage';
+import { alle, lesen, schreiben, zaehlen } from './ablage';
+import { DATENSTAND_AKTUELL } from './migration/v2';
 import { MUEHLEN, BRUEHGERAETE, ZUBEHOER, SETUPS, ABLAUF_LEER, SYMPTOME_STAMM, AUFFAELLIGKEITEN_STAMM, PERSON_JULIAN } from './stammdaten';
 import { AROMASETS } from './aromen';
 import { GETRAENKE } from './stammdaten-getraenke';
@@ -73,6 +74,11 @@ export async function seedFallsLeer(): Promise<void> {
   // Migration) schon existiert.
   const einstellungenVorhanden = await lesen('einstellungen', EINSTELLUNGEN_ID);
   if (!einstellungenVorhanden) {
+    // E2 + E3: ein wirklich leerer Bestand hat nichts umzustellen und startet
+    // gleich auf dem heutigen Stand. Liegen schon Kaffees, Rezepte oder Shots
+    // da (Einstellungen fehlten aus anderem Grund), bleibt der Stand offen —
+    // dann stellt daten/umstellung.ts sie um.
+    const leer = (await zaehlen('kaffee')) + (await zaehlen('profil')) + (await zaehlen('shot')) === 0;
     await schreiben('einstellungen', {
       id: EINSTELLUNGEN_ID,
       begruendungKoffein: true,
@@ -83,6 +89,7 @@ export async function seedFallsLeer(): Promise<void> {
       bestandEingefrorenMonate: 8,
       // Ohne Festlegung entscheidet das Telefon (siehe schema/einstellungen.ts).
       thema: 'system',
+      ...(leer ? { datenstand: DATENSTAND_AKTUELL } : {}),
     });
   }
 }

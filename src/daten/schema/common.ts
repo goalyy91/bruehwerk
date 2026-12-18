@@ -31,8 +31,12 @@ export type Herkunft = z.infer<typeof Herkunft>;
  * tragen — wer es aus dem Schema nimmt, macht diese Shots ungueltig. Neu
  * vergeben wird es nicht mehr, angezeigt wird es als 'sehr gut'
  * (domain/tasting.ts::berechneGesamt).
+ *
+ * 'offen' (E3, Audit F-10): noch nicht bewertet. Shots aus der Bestellung
+ * bekommen es statt des frueheren Platzhalters 'okay' — ein Platzhalter, der
+ * wie ein Urteil aussieht, ist eine Behauptung, die nie jemand getroffen hat.
  */
-export const Urteil = z.enum(['daneben', 'okay', 'sehr gut', 'referenz']);
+export const Urteil = z.enum(['offen', 'daneben', 'okay', 'sehr gut', 'referenz']);
 export type Urteil = z.infer<typeof Urteil>;
 
 export const Staerke = z.enum(['leicht', 'deutlich']);

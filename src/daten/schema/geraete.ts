@@ -19,6 +19,8 @@ export const Muehle = z
   .object({
     id: Id,
     name: z.string().min(1),
+    /** E2 — Kuerzel fuer die Marke „abweichend“ in der Rezeptliste („K6“). Fehlt: der Name. */
+    kurzname: z.string().min(1).optional(),
     skala: MuehleSkala,
     rpmEinstellbar: z.boolean(),
     rpmBereich: z.object({ min: z.number(), max: z.number(), schritt: z.number().positive() }).optional(),
@@ -52,6 +54,8 @@ export const Bruehgeraet = z
   .object({
     id: Id,
     name: z.string().min(1),
+    /** E2 — Kuerzel fuer die Marke „abweichend“ in der Rezeptliste („V60“). Fehlt: der Name. */
+    kurzname: z.string().min(1).optional(),
     typ: z.enum(['espresso', 'moka', 'pourover', 'coldbrew']),
     gruppen: z.number().int().positive(),
     dampflanze: z.boolean(),
@@ -116,6 +120,16 @@ export type Ablauf = z.infer<typeof Ablauf>;
  * Geraete-Kombination. Alle vier sind jetzt globale App-Einstellungen,
  * siehe schema/einstellungen.ts::AppEinstellungen.
  */
+/**
+ * E2 — in der Oberflaeche heisst ein Setup **Zubereitung** (Espresso, V60,
+ * Moka …): einmal zentral festgelegt, mit Standardgeraeten. Der interne Name
+ * bleibt, damit keine Id und kein Verweis (Profil, Shot) wechselt.
+ *
+ * `startwerte`: woraus ein neues Rezept startet, wenn es noch kein
+ * aehnliches Rezept derselben Zubereitung gibt (domain/rezept.ts). Optional
+ * je Wert — was fehlt, ergaenzt die Domaene aus dem Geraet, nie mit 0
+ * (Audit F-12).
+ */
 export const Setup = z.object({
   id: Id,
   name: z.string().min(1),
@@ -123,5 +137,17 @@ export const Setup = z.object({
   bruehgeraetId: Id,
   zubehoerIds: z.array(Id).default([]),
   ablaufId: Id,
+  reihenfolge: z.number().optional(),
+  startwerte: z
+    .object({
+      input: z.number().positive().optional(),
+      mg: z.number().optional(),
+      output: z.number().positive().optional(),
+      zeit: z.number().positive().optional(),
+      pre: z.number().nonnegative().optional(),
+      kt: z.number().optional(),
+      temperatur: z.number().optional(),
+    })
+    .optional(),
 });
 export type Setup = z.infer<typeof Setup>;
