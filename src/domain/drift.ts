@@ -8,7 +8,7 @@
  * selbst, er sagt nur, dass ein Schritt feiner naheliegt.
  */
 
-import { bildeMessreihe } from './messreihe';
+import { pruefeSpielraum, type Spielraum } from './spielraum';
 
 export interface ChargenUebergang {
   /** Sekunden, um die der erste Shot der neuen Charge schneller (negativ) oder langsamer (positiv) lief. */
@@ -58,16 +58,40 @@ export function chargenHinweis(uebergaenge: readonly ChargenUebergang[]): string
   return `Neue Charge — die letzten beiden Male lief sie ${spanne} s schneller. Starte einen Schritt feiner.`;
 }
 
+export interface DriftShot {
+  readonly zeit: number;
+  readonly urteil: string;
+}
+
 /**
  * Siebte Regelzeile, konzept.md:514: "läuft schneller als die eigene
  * Historie, Urteil ok" -> "Drift oder neue Charge" -> "einen Schritt feiner
- * — als Alltagskorrektur, nicht als Dial-in". "Schneller als die eigene
- * Historie" heisst hier: schneller als jeder bisherige Shot dieses Profils
- * (ausserhalb der Messreihe, K67/K75 in die andere Richtung gelesen).
+ * — als Alltagskorrektur, nicht als Dial-in".
+ *
+ * Seit Audit 18.12.2026 (F-08) erst, wenn die **letzten zwei Shots in Folge**
+ * schneller liefen als Ziel minus Spielraum, und beide "okay" waren. Vorher
+ * reichte ein einzelner Shot, der schneller war als jeder bisherige — auch
+ * nach "sehr gut", samt Pflicht-Tap. Das war genau das Alarmsignal ohne
+ * Inhalt, das K6 vermeiden will: ein Shot ist Streuung, zwei sind eine
+ * Richtung. Nach "sehr gut" nie — ein schneller Shot, der sehr gut
+ * schmeckt, ist kein Grund, etwas zu aendern. Bei "daneben" uebernimmt die
+ * Diagnose. Der Spielraum kommt aus domain/spielraum.ts (eine Quelle, F-46).
+ *
+ * `shots` chronologisch, aelteste zuerst, inklusive des juengsten.
  */
-export function driftHinweis(vorherigeZeiten: readonly number[], aktuelleZeit: number, urteilOk: boolean): string | undefined {
-  if (!urteilOk) return undefined;
-  const reihe = bildeMessreihe(vorherigeZeiten);
-  if (!reihe || aktuelleZeit >= reihe.min) return undefined;
-  return 'Drift oder neue Charge — läuft schneller als die eigene Historie. Einen Schritt feiner, als Alltagskorrektur.';
+export function driftHinweis(
+  shots: readonly DriftShot[],
+  zielZeit: number,
+  groesse: 'zeit' | 'durchlaufzeit',
+  spielraum: Spielraum,
+): string | undefined {
+  const letzteZwei = shots.slice(-2);
+  if (letzteZwei.length < 2) return undefined;
+  const alleSchnell = letzteZwei.every((s) => {
+    if (s.urteil !== 'okay') return false;
+    const befund = pruefeSpielraum(groesse, zielZeit, s.zeit, spielraum);
+    return !befund.innerhalb && befund.richtung === 'unter';
+  });
+  if (!alleSchnell) return undefined;
+  return 'Drift oder neue Charge — die letzten zwei Shots liefen schneller als geplant. Einen Schritt feiner, als Alltagskorrektur.';
 }
