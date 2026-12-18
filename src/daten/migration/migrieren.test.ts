@@ -122,3 +122,30 @@ describe('migriereSeiten — gegen die echte Seed-Datei, lockere Zuordnung (>= 5
     expect(zweiterLauf.shots.map((s) => s.id)).toEqual(ergebnis.shots.map((s) => s.id));
   });
 });
+
+describe('geeignetFuer migrierter Kaffees — Getränkename wird beim Laden zur Zubereitung (Audit F-05)', () => {
+  const ergebnis = migriereSeiten(seed.seiten, GEZOGEN_AM_MS);
+
+  it('Notion „Best Fit“ (Cappuccino, Espresso, Pour Over) landet nach dem Laden als Zubereitung', () => {
+    const geladen = ergebnis.kaffees.map((k) => Kaffee.parse(k).geeignetFuer);
+    const alleWerte = new Set(geladen.flat());
+    expect([...alleWerte].sort()).toEqual(['espresso', 'pourover']);
+  });
+
+  it('ein Datensatz, wie er heute auf dem Gerät liegt, wird gelesen und normalisiert', () => {
+    const aufDemGeraet = { ...ergebnis.kaffees[0]!, geeignetFuer: ['Cappuccino'] };
+    expect(Kaffee.parse(aufDemGeraet).geeignetFuer).toEqual(['espresso']);
+  });
+
+  it('idempotent: zweimal laden ändert nichts mehr', () => {
+    const einmal = Kaffee.parse({ ...ergebnis.kaffees[0]!, geeignetFuer: ['Cappuccino', 'Pour Over'] });
+    const zweimal = Kaffee.parse(einmal);
+    expect(zweimal.geeignetFuer).toEqual(['espresso', 'pourover']);
+    expect(zweimal).toEqual(einmal);
+  });
+
+  it('doppelte Zubereitungen fallen zusammen, Unbekanntes bleibt unangetastet', () => {
+    const k = Kaffee.parse({ ...ergebnis.kaffees[0]!, geeignetFuer: ['Cappuccino', 'espresso', 'Latte Macchiato', 'Siphon'] });
+    expect(k.geeignetFuer).toEqual(['espresso', 'Siphon']);
+  });
+});

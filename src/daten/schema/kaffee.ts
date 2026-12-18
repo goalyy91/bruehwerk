@@ -5,6 +5,39 @@ import { z } from 'zod';
 import type { Spielraum } from '../../domain/spielraum';
 import { Id, Herkunft } from './common';
 
+/**
+ * Getraenkename (klein geschrieben) -> Zubereitung, fuer die Namen der
+ * Startgetraenke (daten/stammdaten-getraenke.ts; schema.test.ts haelt beide
+ * deckungsgleich). Steht hier statt dort, weil das Schema sonst die
+ * Stammdaten importieren muesste, die ihrerseits das Schema importieren.
+ */
+export const GETRAENK_ZU_ZUBEREITUNG: Readonly<Record<string, string>> = {
+  espresso: 'espresso',
+  doppio: 'espresso',
+  'espresso macchiato': 'espresso',
+  cappuccino: 'espresso',
+  'latte macchiato': 'espresso',
+  'long black': 'espresso',
+  'pour over': 'pourover',
+  moka: 'moka',
+  'cold brew': 'coldbrew',
+};
+
+/**
+ * Idempotent: eine Zubereitung bildet auf sich selbst ab, Unbekanntes bleibt
+ * unveraendert stehen (lieber sichtbar falsch als still geloescht), Doppelte
+ * fallen zusammen. Kein Array -> unveraendert weiter an die Validierung.
+ */
+function normalisiereGeeignetFuer(wert: unknown): unknown {
+  if (!Array.isArray(wert)) return wert;
+  const ergebnis: unknown[] = [];
+  for (const eintrag of wert) {
+    const normal = typeof eintrag === 'string' ? (GETRAENK_ZU_ZUBEREITUNG[eintrag.trim().toLowerCase()] ?? eintrag) : eintrag;
+    if (!ergebnis.includes(normal)) ergebnis.push(normal);
+  }
+  return ergebnis;
+}
+
 export const Aufbereitung = z.enum([
   'washed',
   'honey',
@@ -59,8 +92,14 @@ export const Kaffee = z.object({
   roestgradRoester: z.string().optional(),
   entkoffeiniert: z.boolean(),
   entkoffeinierung: Entkoffeinierung.optional(),
-  /** K46 — die Bohnen-Seite der Kopplung an Getraenke.zubereitung. */
-  geeignetFuer: z.array(z.string().min(1)).default([]),
+  /**
+   * K46 — die Bohnen-Seite der Kopplung an Getraenke.zubereitung.
+   * Beim Lesen normalisiert (Audit F-05): die Notion-Migration schrieb den
+   * Getraenkenamen aus „Best Fit“ („Cappuccino“), das Formular schreibt die
+   * Zubereitung („espresso“), und bohnenSchnittmenge vergleicht exakt — mit
+   * migrierten Kaffees fand die Bestellung fuer kein Getraenk eine Bohne.
+   */
+  geeignetFuer: z.preprocess(normalisiereGeeignetFuer, z.array(z.string().min(1))).default([]),
   chargeIds: z.array(Id).default([]),
   /**
    * UX-2: kein eigener Kaffee-Status mehr (offen/angebrochen/leer) — doppelt
