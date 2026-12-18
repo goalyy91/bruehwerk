@@ -12,6 +12,7 @@
   import { neueId } from '../../daten/id';
   import { rangiereGetraenke, vorbelegung, begruendung, vorbelegteAntwort } from '../../domain/ranking';
   import { bohnenSchnittmenge } from '../../domain/getraenk';
+  import { mitPositionen } from '../../domain/bestellung';
   import { insBildRuecken } from '../../muster/insBildRuecken';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
@@ -170,7 +171,7 @@
   let fehler = $state('');
 
   async function positionHinzufuegen() {
-    if (!bestellung || !getraenkId || !koffein || !kaffeeId) return;
+    if (!getraenkId || !koffein || !kaffeeId) return;
     fehler = '';
     const neu: Position = {
       id: neueId(),
@@ -183,7 +184,8 @@
     };
     try {
       await schreiben('position', neu);
-      await schreiben('bestellung', { ...bestellung, positionIds: [...bestellung.positionIds, neu.id] });
+      // Audit F-24: die erste Position legt die Bestellung an.
+      await schreiben('bestellung', mitPositionen(bestellung, [neu.id], { id: neueId(), ts: Date.now() }));
       zuruecksetzenFuerNaechste();
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
@@ -226,7 +228,7 @@
   }
 
   async function mengenPositionenHinzufuegen() {
-    if (!bestellung || !mengenGetraenkId || !mengenKaffeeId) return;
+    if (!mengenGetraenkId || !mengenKaffeeId) return;
     fehler = '';
     const neueIds: string[] = [];
     try {
@@ -244,7 +246,7 @@
       }
       // Ein abschliessender Schreibvorgang statt einer pro Position —
       // derselbe Zuschnitt wie BestellungPlan.svelte::abarbeitenStarten().
-      await schreiben('bestellung', { ...bestellung, positionIds: [...bestellung.positionIds, ...neueIds] });
+      await schreiben('bestellung', mitPositionen(bestellung, neueIds, { id: neueId(), ts: Date.now() }));
       mengenZuruecksetzenFuerNaechste();
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
@@ -254,9 +256,8 @@
 
 <Kopfzeile titel="Bestellung" {onZurueck} />
 
-{#if !bestellung}
-  <p class="hinweis">Keine offene Bestellung.</p>
-{:else}
+<!-- Audit F-24: ohne offene Bestellung ist das hier der Anfang einer neuen,
+     kein Fehlerzustand — sie entsteht mit der ersten Position. -->
   {#if positionen.length > 0}
     <div class="kartenblock">
       <Blattliste>
@@ -465,7 +466,6 @@
     </div>
   {/if}
   {/if}
-{/if}
 
 <style>
   /* Nur noch der Abstand — Fläche, Radius, Schatten und die Haarlinien

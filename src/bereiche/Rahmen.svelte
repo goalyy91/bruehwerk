@@ -137,6 +137,7 @@
         {:else if route.name === 'bar'}
       <Bar
         onOeffnenBestellung={() => navigation.gehe({ name: 'bestellungAufnehmen' })}
+        onOeffnenAbarbeiten={() => navigation.gehe({ name: 'bestellungAbarbeiten' })}
         onOeffnenKaffee={(kaffeeId) => navigation.gehe({ name: 'kaffee', kaffeeId })}
         onOeffnenProfil={(kaffeeId, profilId) => navigation.gehe({ name: 'profil', kaffeeId, profilId })}
         onOeffnenBeobachtungen={() => navigation.gehe({ name: 'beobachtungen' })}

@@ -16,7 +16,6 @@
 
   import { untrack } from 'svelte';
   import { bestand, schreiben } from '../bestand.svelte';
-  import { neueId } from '../../daten/id';
   import { rangiereGetraenke, vorbelegung } from '../../domain/ranking';
   import { begruessung } from '../../domain/begruessung';
   import { zustandLesen, zustandBeobachten, wartetSeit, type CloudZustand } from '../../daten/cloud';
@@ -40,10 +39,11 @@
   import Knopf from '../../muster/Knopf.svelte';
   import VorbelegteFrage from '../../muster/VorbelegteFrage.svelte';
   import Einzelauswahl from '../../muster/Einzelauswahl.svelte';
-  import type { Bestellung } from '../../daten/schema';
+  import { fortsetzenBei } from '../../domain/bestellung';
 
   let {
     onOeffnenBestellung,
+    onOeffnenAbarbeiten,
     onOeffnenKaffee,
     onOeffnenProfil,
     onOeffnenBeobachtungen,
@@ -52,6 +52,8 @@
     onOeffnenCloud,
   }: {
     onOeffnenBestellung: () => void;
+    /** Audit F-13: eine Bestellung mit Durchgängen setzt in der Abarbeitung fort. */
+    onOeffnenAbarbeiten: () => void;
     onOeffnenKaffee: (kaffeeId: string) => void;
     onOeffnenProfil: (kaffeeId: string, profilId: string) => void;
     onOeffnenBeobachtungen: () => void;
@@ -344,28 +346,15 @@
 
   let fehler = $state('');
 
-  async function bestellungSicherstellen(): Promise<void> {
-    if (offeneBestellung) return;
-    const neu: Bestellung = {
-      id: neueId(),
-      ts: Date.now(),
-      positionIds: [],
-      durchgangIds: [],
-      dauerGeschaetzt: 0,
-      verschnitt: 0,
-      status: 'offen',
-    };
-    await schreiben('bestellung', neu);
-  }
-
-  async function getraenkWaehlen(): Promise<void> {
+  // Audit F-24: hier entsteht keine Bestellung mehr — erst die erste
+  // Position legt sie an (BestellungAufnehmen.svelte, domain/bestellung.ts).
+  // Vorher erzeugte schon das blosse Ansehen ein „Fortsetzen ×“.
+  // Audit F-13: mit Durchgaengen geht es in die Abarbeitung, nicht in die
+  // Aufnahme und von dort in einen leeren Plan.
+  function getraenkWaehlen(): void {
     fehler = '';
-    try {
-      await bestellungSicherstellen();
-      onOeffnenBestellung();
-    } catch (e) {
-      fehler = e instanceof Error ? e.message : String(e);
-    }
+    if (offeneBestellung && fortsetzenBei(offeneBestellung) === 'abarbeiten') onOeffnenAbarbeiten();
+    else onOeffnenBestellung();
   }
 
   // ---------------------------------------------------------------------
