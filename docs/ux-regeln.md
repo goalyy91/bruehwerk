@@ -152,13 +152,19 @@ dunkel.
 - Flächen: `--grund` (Seite) · `--blatt` (Karten, Sheets, Felder) · `--gedrueckt` ·
   `--linie`. Karten und Sheets heben sich mit leichtem **Schatten** ab
   (`--schatten-karte`), die frühere Regel „keine Schatten“ ist aufgehoben.
-- Text: `--tinte` · `--gedaempft`. Felder: `--feldrand` (sichtbare Grenze, ≥ 3:1).
+- Text: `--tinte` · `--gedaempft`. Felder: `--feldrand` (sichtbare Grenze, ≥ 3:1) —
+  außer in einer Formularkarte (Anordnung „links“, E1b): dort 44 px, Fläche `--grund`
+  statt Rand, Fokus 2 px Akzent; das Label links bleibt immer sichtbar.
 - Akzent: `--akzent`, `--akzent-flaeche`, `--auf-akzent`; Zustände `--gut`,
   `--achtung`, `--kritisch` je mit Fläche. Jedes Text-Hintergrund-Paar ist in beiden
   Themes auf WCAG AA geprüft (`tests/tokens-kontrast.test.ts`).
-- Schrift: **Source Serif 4 nur für Überschriften und große Zahlen**, alles, was man
-  bedient oder liest, in **Source Sans 3**. Größen nur in rem (`--fs-titel-gross`,
-  `--fs-abschnitt`, `--fs-text`, `--fs-neben`, `--fs-klein`), nie in px.
+- Schrift (Nachzug E1b, Julian 18.12.2026): **Source Serif 4 trägt den Inhalt** —
+  Titel, große Anzeigezahlen, Begrüßung, Kaffee- und Getränkenamen, Sätze und
+  Notizen. **Source Sans 3 trägt die Bedienung** — Labels, Knöpfe, Felder, Chips,
+  Werte in Formularen, Navigation. Objektname in einer Karte: Serif `--fs-name`
+  (18 px), 500. Gruppenköpfe und Kachel-Labels normal geschrieben (keine Versalien,
+  keine Sperrung), 14 px, 600, gedämpft. Größen nur in rem, nie in px.
+  `tests/bildsprache/schrift.ts` hält beide Richtungen fest.
 - Maße: `--tap` 44 px Mindest-Tippfläche, `--zeile` 52 px Zeilenhöhe, Radien
   `--r-feld` 14 · `--r-karte` 18 · `--r-sheet` 24. Die früheren harten Kanten sind
   aufgehoben.

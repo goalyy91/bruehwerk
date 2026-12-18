@@ -41,11 +41,10 @@
 <style>
   .gruppenkopf {
     font-family: var(--schrift-sans);
-    font-size: var(--fs-label);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
+    font-size: var(--fs-gruppenkopf);
     color: var(--gedaempft);
     margin: 0 0 var(--r-kachelabstand);
+    font-weight: var(--gw-stark);
   }
   .zeile {
     padding: 7px 0;

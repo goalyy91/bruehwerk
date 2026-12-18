@@ -199,8 +199,6 @@
         }}
       />
     {:else}
-      <!-- Serif bewusst: große Zahl, Anzeige des Werts (Lastenheft 3: „Serif
-           für große Zahlen“); bedient wird sie nur, um die Ziffern zu öffnen. -->
       <button
         bind:this={wertKnopf}
         type="button"
@@ -286,7 +284,9 @@
     border-radius: var(--r-feld);
     background: transparent;
     color: var(--tinte);
-    font-family: var(--schrift-serif);
+    /* E1b: ein Wert im Formular ist Bedienung — Sans, wie die Ziffern beim
+       Tippen. Vorher Serif: beim Antippen sprang die Schrift. */
+    font-family: var(--schrift-sans);
     font-size: var(--fs-abschnitt);
     font-weight: var(--gw-titel);
     line-height: var(--tap);

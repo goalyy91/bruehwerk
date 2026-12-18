@@ -76,11 +76,10 @@
     flex-direction: column;
   }
   .gruppenkopf {
-    font-size: var(--fs-label);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
+    font-size: var(--fs-gruppenkopf);
     color: var(--gedaempft);
     padding-bottom: var(--r2);
+    font-weight: var(--gw-stark);
   }
   .zeile {
     display: flex;

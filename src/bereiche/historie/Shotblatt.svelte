@@ -324,6 +324,8 @@
     font-size: var(--fs-meta);
   }
   .tasting-satz {
+    /* E1b: ein Satz zum Lesen ist Inhalt — Serif. */
+    font-family: var(--schrift-serif);
     font-size: var(--fs-satz);
     color: var(--satz);
     margin: 0 0 var(--r2);
@@ -362,6 +364,8 @@
     font-size: var(--fs-bedienwort);
   }
   .freitext {
+    /* E1b: ein Satz zum Lesen ist Inhalt — Serif. */
+    font-family: var(--schrift-serif);
     font-size: var(--fs-satz);
     color: var(--satz);
     font-style: italic;

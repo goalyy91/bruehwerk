@@ -525,10 +525,8 @@
   h2 {
     font-family: var(--schrift-sans);
     font-size: var(--fs-gruppenkopf);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
     color: var(--gedaempft);
-    font-weight: var(--gw-text);
+    font-weight: var(--gw-stark);
     margin: var(--r5) 0 var(--r-kachelabstand);
   }
   .hinweis-kachel {
@@ -608,9 +606,8 @@
   .spielraum-kopf {
     font-family: var(--schrift-sans);
     font-size: var(--fs-gruppenkopf);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
     color: var(--gedaempft);
+    font-weight: var(--gw-stark);
   }
   .link {
     display: block;

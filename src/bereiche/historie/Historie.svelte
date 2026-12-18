@@ -101,8 +101,7 @@
     margin-bottom: var(--r4);
   }
   .zaehlung {
-    font-size: var(--fs-label);
-    letter-spacing: var(--label-spacing);
+    font-size: var(--fs-neben);
     color: var(--gedaempft);
     margin: 0 0 var(--r4);
   }
@@ -113,10 +112,8 @@
   h2 {
     font-family: var(--schrift-sans);
     font-size: var(--fs-gruppenkopf);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
     color: var(--gedaempft);
-    font-weight: var(--gw-text);
+    font-weight: var(--gw-stark);
     margin: var(--r5) 0 var(--r-kachelabstand);
   }
   h2:first-of-type {

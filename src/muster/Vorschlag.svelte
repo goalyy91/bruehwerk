@@ -132,6 +132,8 @@
     font-weight: var(--gw-text);
   }
   .satz {
+    /* E1b: ein Satz zum Lesen ist Inhalt — Serif. */
+    font-family: var(--schrift-serif);
     font-size: var(--fs-satz);
     color: var(--satz);
   }

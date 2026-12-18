@@ -141,6 +141,9 @@ mit einem eingeschmuggelten `import { mount } from 'svelte'` schlägt fehl.
 was es zentral gibt — eigenes `.panel` statt `muster/Blattliste.svelte`,
 eigener Gruppenkopf statt des globalen `h2`, eigene Feldkopie statt
 `muster/Feld.svelte`, Formularzeilen ohne Karte, Serif auf einem Bedienelement.
+Seit dem Nachzug E1b gilt auch die Gegenrichtung: Begrüßung, Kaffee- und
+Getränkenamen und Notizen **müssen** Serif tragen (`tests/bildsprache/schrift.ts`)
+— E1 hatte sie auf Sans gestellt, und der Charakter ging verloren.
 
 Seit E1 des Umbaus (Dezember 2026) liegen die Regeln einzeln in
 `tests/bildsprache/` und gelten auch für `src/muster`: kein `<select>` und kein

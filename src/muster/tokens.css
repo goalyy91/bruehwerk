@@ -100,9 +100,11 @@
   --d-kat-nussig-kakao: #b98f68;
   --d-kat-suess: #cfae5e;
 
-  /* ---- Schrift · Lastenheft E1 ----
-     Serif (600) nur für Überschriften und große Zahlen, nie auf
-     Bedienelementen. Bedienung und Text: Sans 400/600. */
+  /* ---- Schrift · Lastenheft E1, Nachzug E1b (Julian, 18.12.2026) ----
+     Serif trägt den INHALT: Titel, große Zahlen, Begrüßung, Kaffee- und
+     Getränkenamen, Sätze und Notizen. Sans trägt die BEDIENUNG: Labels,
+     Knöpfe, Felder, Chips, Werte in Formularen, Navigation. Serif auf einem
+     Bedienelement bleibt verboten (tests/bildsprache/basis.ts). */
   --schrift-serif: 'Source Serif 4 Variable', Georgia, serif;
   --schrift-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
   /* Alter Name, bis E5: --schrift war „trägt allen Inhalt“ und damit Serif.
@@ -115,6 +117,10 @@
   --fs-text: 1rem; /* Text, Bedienung (16 px) */
   --fs-neben: 0.875rem; /* Nebentext (14 px) */
   --fs-klein: 0.8125rem; /* Kleinstes (13 px) — darunter nichts */
+  /* E1b: Objektname in einer Karte (Kaffeekarte, Getränkekachel, Meldung),
+     Serif 500. Zwischen Text und Abschnitt: ein Name ist Inhalt, aber
+     keine Überschrift. */
+  --fs-name: 1.125rem; /* 18 px */
 
   /* Alte Größen-Namen, auf die fünf Stufen gelegt (bis E5). */
   --fs-blattitel: var(--fs-titel-gross);
@@ -125,8 +131,10 @@
   --fs-wert: var(--fs-abschnitt);
   --fs-urteil: var(--fs-text);
   --fs-segment: var(--fs-neben);
-  --fs-gruppenkopf: var(--fs-klein);
-  --fs-kachel-label: var(--fs-klein);
+  /* E1b: Gruppenkopf und Kachel-Label normal geschrieben, 14 px, 600,
+     gedämpft — keine Versalien, keine Sperrung (Julian, 18.12.2026). */
+  --fs-gruppenkopf: var(--fs-neben);
+  --fs-kachel-label: var(--fs-neben);
   --fs-meta: var(--fs-klein);
   --fs-label: var(--fs-klein);
   --fs-erklaerung: var(--fs-neben);
@@ -135,8 +143,11 @@
   --gw-zahl: 500;
   --gw-stark: 600;
   --gw-titel: 600;
+  --gw-name: 500;
 
   --zahl-features: tabular-nums lining-nums;
+  /* Sperrung nur noch für Versal-Kürzel (Tageszeit, Einheit); Gruppenköpfe
+     und Kachel-Labels tragen seit E1b keine mehr. */
   --label-spacing: 0.08em;
   --label-spacing-kachel: 0.06em;
 
@@ -156,7 +167,8 @@
   /* ---- Bedienmaße · Lastenheft E1 ---- */
   --tap: 44px; /* jedes Tap-Ziel mindestens 44 × 44 */
   --zeile: 52px; /* Listen- und Einstellungszeile mindestens 52 hoch */
-  --feld-hoehe: 52px; /* Eingabefeld */
+  --feld-hoehe: 52px; /* eigenständiges Eingabefeld, mit Rand */
+  --feld-hoehe-karte: var(--tap); /* E1b: Feld in einer Formularkarte, ohne Rand, 44 */
   --primaer-hoehe: 54px; /* Primärknopf */
   --icon-kachel: 30px; /* Icon-Kachel in der Zeile */
   --schalter-breite: 51px;
@@ -433,18 +445,23 @@ button,
   gap: var(--r-kachelabstand);
 }
 
-/* Gruppenkopf (Handoff 3.2: Sans, Versalien, .14em, gedämpft) — Paket 1-3
-   liessen das noch je Datei lokal stehen ("<h2>" tauchte identisch in elf
-   Screens auf), Paket 4 zieht es hier zusammen. Lokale Regeln in
-   einzelnen Dateien duerfen weiterhin nur den margin ueberschreiben, da
-   Svelte-Scoping ihnen automatisch Vorrang vor dieser globalen Regel gibt. */
+/* Gruppenkopf — Paket 1-3 liessen das noch je Datei lokal stehen ("<h2>"
+   tauchte identisch in elf Screens auf), Paket 4 zieht es hier zusammen.
+   Lokale Regeln in einzelnen Dateien duerfen weiterhin nur den margin
+   ueberschreiben, da Svelte-Scoping ihnen automatisch Vorrang vor dieser
+   globalen Regel gibt.
+   E1b (Julian, 18.12.2026): keine Versalien, keine Sperrung — normal
+   geschrieben, 14 px, 600, gedämpft („Röstung & Bewertung“). Versalien mit
+   Sperrung machten aus jedem Kopf ein Etikett und nahmen dem Bildschirm
+   den Ton; normal geschrieben liest er sich als Satzanfang. */
 h2 {
   font-family: var(--schrift-sans);
   font-size: var(--fs-gruppenkopf);
-  letter-spacing: var(--label-spacing);
-  text-transform: uppercase;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--gedaempft);
   font-weight: var(--gw-stark);
+  line-height: 1.35;
   margin: var(--r5) 0 var(--r2);
 }
 

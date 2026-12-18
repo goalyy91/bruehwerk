@@ -238,10 +238,11 @@
     font-weight: var(--gw-text);
   }
   .rahmen {
+    --hoehe: var(--feld-hoehe);
     display: flex;
     align-items: center;
     gap: var(--r2);
-    min-height: var(--feld-hoehe);
+    min-height: var(--hoehe);
     padding: 0 var(--r4);
     background: var(--blatt);
     border: 1px solid var(--feldrand);
@@ -266,10 +267,33 @@
     border-color: var(--linie);
     cursor: default;
   }
+  /* E1b (Julian, 18.12.2026): in einer Formularkarte (Anordnung „links“) ist
+     das Feld leichter — 44 hoch, Fläche --grund statt Rand, im Ruhezustand
+     kein Rand. Die Karte gibt schon die Fläche vor, ein Rand je Zeile
+     machte daraus ein Kastengitter. Das Label links bleibt immer sichtbar,
+     der Fokus 2 px Akzent wie überall. Eigenständige Felder (Anordnung
+     „oben“) behalten Rand und 52 px. */
+  .feld.links .rahmen {
+    --hoehe: var(--feld-hoehe-karte);
+    padding: 0 var(--r3);
+    background: var(--grund);
+    border-color: transparent;
+  }
+  .feld.links .rahmen.deaktiviert {
+    background: var(--gedrueckt);
+    border-color: transparent;
+  }
+  .feld.links .rahmen:focus-within,
+  :global([data-vorschau='fokus']) .feld.links .rahmen {
+    border-color: var(--akzent);
+  }
+  .feld.links .rahmen.fehler {
+    border-color: var(--kritisch);
+  }
   .eingabe {
     flex: 1;
     min-width: 0;
-    height: calc(var(--feld-hoehe) - 2px);
+    height: calc(var(--hoehe) - 2px);
     padding: 0;
     border: none;
     background: transparent;

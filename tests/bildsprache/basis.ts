@@ -67,27 +67,6 @@ export const REGELN: readonly Regel[] = [
   },
   {
     /**
-     * Serif ist die Anzeigenschrift (Namen, Titel, Zahlen). Was man bedient,
-     * traegt Sans — siehe Commit "Zug A".
-     *
-     * Die Unterscheidung ist nicht immer mechanisch moeglich: eine antippbare
-     * Kachel, die einen *Getraenkenamen* zeigt, ist Inhalt und darf Serif
-     * behalten (Bar.svelte). Solche Faelle tragen den Vermerk
-     * `Serif bewusst` in derselben Regel — das erzwingt eine Entscheidung,
-     * statt sie stillschweigend durchzulassen.
-     */
-    gilt: 'bereiche',
-    name: 'Serif auf einem Bedienelement statt --schrift-sans',
-    pruefen: (s: string) =>
-      (s.match(/\{[^{}]*\}/g) ?? []).some(
-        (block) =>
-          block.includes('font-family: var(--schrift);') &&
-          !block.includes('Serif bewusst') &&
-          /cursor: pointer|background: var\(--vertiefung\)/.test(block),
-      ),
-  },
-  {
-    /**
      * Knopfwoerter schreiben sich klein — ausser sie beginnen mit einem
      * Hauptwort (Wording-Runde 2026-09-08).
      *

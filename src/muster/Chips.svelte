@@ -178,10 +178,8 @@
     gap: var(--r2);
   }
   .gruppentitel {
-    font-size: var(--fs-klein);
+    font-size: var(--fs-gruppenkopf);
     font-weight: var(--gw-stark);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
     color: var(--gedaempft);
   }
   .reihe {
