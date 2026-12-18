@@ -100,9 +100,9 @@ describe('Startwerte (Audit F-12)', () => {
 describe('Blend-Summe', () => {
   it('sagt, was fehlt oder zu viel ist', () => {
     expect(komponentenSumme([undefined])).toBeUndefined();
-    expect(komponentenSumme([60, 40])?.satz).toBe('Summe 100 %');
-    expect(komponentenSumme([60, 35])?.satz).toBe('fehlen 5 %');
-    expect(komponentenSumme([60, 50])?.satz).toBe('10 % zu viel');
+    expect(komponentenSumme([60, 40])?.satz).toBe('Summe 100\u00a0%');
+    expect(komponentenSumme([60, 35])?.satz).toBe('fehlen 5\u00a0%');
+    expect(komponentenSumme([60, 50])?.satz).toBe('10\u00a0% zu viel');
     expect(komponentenSumme([60, undefined])?.stimmt).toBe(false);
   });
 });
