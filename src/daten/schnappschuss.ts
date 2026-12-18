@@ -19,7 +19,7 @@
  * ueberschrieben.
  */
 import { oeffneDB } from './db';
-import { exportiere, importiere, type ExportDatei } from './export';
+import { exportiere, importiere, pruefeImport, type ExportDatei, type ImportModus } from './export';
 
 /** So viele bleiben liegen — die aelteste faellt danach heraus. */
 export const WIEVIELE_BLEIBEN = 3;
@@ -75,6 +75,20 @@ export async function schnappschussZurueckspielen(id: string): Promise<void> {
   const eintrag = await db.get('schnappschuss', id);
   if (!eintrag) throw new Error('Diese Sicherung gibt es nicht mehr.');
   await importiere(eintrag.datei);
+}
+
+/**
+ * Eine Datei von aussen einspielen (Audit F-07) — wie die Aktualisierung:
+ * erst eine Sicherung im Geraet, schlaegt sie fehl, wird nicht importiert.
+ * Vorher wird die Datei vollstaendig geprueft: eine kaputte Datei soll keine
+ * Sicherung anlegen, denn jede neue verdraengt die aelteste der drei.
+ * Vorher importierte die App per put ohne Rueckfrage und ohne Sicherung —
+ * eine aeltere Datei setzte neuere Aenderungen still zurueck.
+ */
+export async function dateiEinspielen(datei: unknown, modus: Exclude<ImportModus, 'ueberschreiben'>): Promise<void> {
+  pruefeImport(datei);
+  await schnappschussAnlegen('vor dem Import einer Datei');
+  await importiere(datei, { modus });
 }
 
 export async function schnappschussLoeschen(id: string): Promise<void> {

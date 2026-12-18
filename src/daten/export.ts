@@ -96,6 +96,26 @@ function pruefeSammlung<S extends Sammlung>(
   (ziel as Record<Sammlung, unknown>)[sammlung] = eintraege;
 }
 
+function pruefeSammlungen(aussen: z.infer<typeof AUSSENSCHEMA>): Partial<ExportSammlungen> {
+  const einzelfehler: ImportEinzelfehler[] = [];
+  const geparst: Partial<ExportSammlungen> = {};
+  for (const sammlung of SAMMLUNGEN) {
+    pruefeSammlung(geparst, einzelfehler, sammlung, aussen.sammlungen[sammlung] ?? []);
+  }
+  if (einzelfehler.length > 0) throw new ImportFehler(einzelfehler);
+  return geparst;
+}
+
+/**
+ * Prueft eine Datei vollstaendig, ohne zu schreiben, und nennt, was drin ist
+ * — fuer die Rueckfrage vor dem Import (Audit F-07). Wirft wie importiere().
+ */
+export function pruefeImport(datei: unknown): { erzeugtAm: number; shots: number; kaffees: number } {
+  const aussen = AUSSENSCHEMA.parse(datei);
+  const geparst = pruefeSammlungen(aussen);
+  return { erzeugtAm: aussen.erzeugtAm, shots: geparst.shot?.length ?? 0, kaffees: geparst.kaffee?.length ?? 0 };
+}
+
 /**
  * Wie die Datei auf den Bestand trifft:
  *
@@ -103,23 +123,20 @@ function pruefeSammlung<S extends Sammlung>(
  *   Datei ersetzt den mit derselben Id, alles andere bleibt.
  * - `ersetzen`: danach liegt in jeder Sammlung, die die Datei mitbringt,
  *   genau das, was in der Datei steht — auch Geloeschtes bleibt geloescht
- *   (Audit F-14). Sammlungen, die eine aeltere Datei noch gar nicht
+ *   (Audit F-14, F-07). Sammlungen, die eine aeltere Datei noch gar nicht
  *   kannte, bleiben unangetastet: ueber sie sagt die Datei nichts.
+ * - `ergaenzen`: was hier fehlt, kommt dazu; gibt es einen Datensatz auf
+ *   beiden Seiten, gewinnt der mit dem neueren `ts`, bei Gleichstand oder
+ *   ohne `ts` der auf diesem Geraet (Audit F-07). Grenze: `ts` ist bei den
+ *   meisten Datensaetzen der Entstehungszeitpunkt, kein Aenderungszeitpunkt.
  */
-export type ImportModus = 'ueberschreiben' | 'ersetzen';
+export type ImportModus = 'ueberschreiben' | 'ersetzen' | 'ergaenzen';
 
 export async function importiere(datei: unknown, optionen: { modus?: ImportModus } = {}): Promise<void> {
   const modus = optionen.modus ?? 'ueberschreiben';
   const aussen = AUSSENSCHEMA.parse(datei); // wirft ZodError bei kaputter Grundstruktur — bewusst ungefangen, das ist ein Programmierfehler des Aufrufers, kein erwarteter Fall
 
-  const einzelfehler: ImportEinzelfehler[] = [];
-  const geparst: Partial<ExportSammlungen> = {};
-
-  for (const sammlung of SAMMLUNGEN) {
-    pruefeSammlung(geparst, einzelfehler, sammlung, aussen.sammlungen[sammlung] ?? []);
-  }
-
-  if (einzelfehler.length > 0) throw new ImportFehler(einzelfehler);
+  const geparst = pruefeSammlungen(aussen);
 
   const db = await oeffneDB();
   const tx = db.transaction(SAMMLUNGEN, 'readwrite');
@@ -129,12 +146,37 @@ export async function importiere(datei: unknown, optionen: { modus?: ImportModus
     const eintraege = geparst[sammlung] ?? [];
     if (modus === 'ersetzen' && vorhandenInDatei.has(sammlung)) {
       arbeit.push(tx.objectStore(sammlung).clear(), ...schreibeAlle(tx, sammlung, eintraege));
+    } else if (modus === 'ergaenzen') {
+      arbeit.push(ergaenzeSammlung(tx, sammlung, eintraege));
     } else {
       arbeit.push(...schreibeAlle(tx, sammlung, eintraege));
     }
   }
   await Promise.all([...arbeit, tx.done]);
   aenderungMelden();
+}
+
+function zeitstempel(eintrag: unknown): number | undefined {
+  const ts = (eintrag as { ts?: unknown }).ts;
+  return typeof ts === 'number' ? ts : undefined;
+}
+
+/** `ergaenzen` fuer eine Sammlung: fehlt hier -> dazu; auf beiden Seiten -> der neuere `ts`, bei Gleichstand dieses Geraet. */
+async function ergaenzeSammlung<S extends Sammlung>(
+  tx: SchreibTransaktion,
+  sammlung: S,
+  eintraege: readonly SammlungWert[S][],
+): Promise<void> {
+  const store = tx.objectStore(sammlung);
+  for (const eintrag of eintraege) {
+    const hier = await store.get((eintrag as { id: string }).id);
+    if (hier !== undefined) {
+      const tsDatei = zeitstempel(eintrag);
+      const tsHier = zeitstempel(hier);
+      if (tsDatei === undefined || tsHier === undefined || tsDatei <= tsHier) continue;
+    }
+    await store.put(eintrag);
+  }
 }
 
 type SchreibTransaktion = IDBPTransaction<BruehwerkSchema, typeof SAMMLUNGEN, 'readwrite'>;

@@ -99,3 +99,40 @@ describe('importiere — Modus „ersetzen“ (Audit F-14)', () => {
     expect(await alle('riechprotokoll')).toEqual([eintrag]);
   });
 });
+
+describe('importiere — Modus „ergänzen“ (Audit F-07)', () => {
+  const bestellung = (id: string, ts: number, verschnitt = 0) => ({
+    id, ts, positionIds: [], durchgangIds: [], dauerGeschaetzt: 0, verschnitt, status: 'abgeschlossen' as const,
+  });
+
+  it('was hier fehlt, kommt dazu; was nur hier liegt, bleibt', async () => {
+    await schreiben('muehle', MUEHLE_K6);
+    const datei = await exportiere();
+    await _datenbankZuruecksetzen();
+    await schreiben('muehle', MUEHLE_SCULPTOR);
+
+    await importiere(datei, { modus: 'ergaenzen' });
+    expect((await alle('muehle')).map((m) => m.id).sort()).toEqual([MUEHLE_K6.id, MUEHLE_SCULPTOR.id].sort());
+  });
+
+  it('auf beiden Seiten: der neuere Zeitstempel gewinnt — eine ältere Datei setzt nichts zurück', async () => {
+    await schreiben('bestellung', bestellung('alt-in-datei', 100, 9));
+    await schreiben('bestellung', bestellung('neu-in-datei', 100, 9));
+    const datei = await exportiere();
+    datei.sammlungen.bestellung = [bestellung('alt-in-datei', 50, 0), bestellung('neu-in-datei', 200, 0)];
+
+    await importiere(datei, { modus: 'ergaenzen' });
+    const nachher = new Map((await alle('bestellung')).map((b) => [b.id, b.verschnitt]));
+    expect(nachher.get('alt-in-datei')).toBe(9);
+    expect(nachher.get('neu-in-datei')).toBe(0);
+  });
+
+  it('ohne Zeitstempel oder bei Gleichstand bleibt dieses Gerät (der Fall aus dem Audit: Mahlgrad 2,7 → 2,55)', async () => {
+    await schreiben('muehle', MUEHLE_SCULPTOR);
+    const datei = await exportiere();
+    await schreiben('muehle', { ...MUEHLE_SCULPTOR, name: 'hier geändert' });
+
+    await importiere(datei, { modus: 'ergaenzen' });
+    expect((await alle('muehle'))[0]!.name).toBe('hier geändert');
+  });
+});

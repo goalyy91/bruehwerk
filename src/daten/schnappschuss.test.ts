@@ -6,6 +6,7 @@ import {
   schnappschussZurueckspielen,
   schnappschussLoeschen,
   WIEVIELE_BLEIBEN,
+  dateiEinspielen,
 } from './schnappschuss';
 import { alle, schreiben, loeschen } from './ablage';
 import { _datenbankZuruecksetzen, oeffneDB } from './db';
@@ -123,5 +124,32 @@ describe('Sicherung vor der Aktualisierung', () => {
     const { exportiere } = await import('./export');
     const datei = await exportiere();
     expect(Object.keys(datei.sammlungen)).not.toContain('schnappschuss');
+  });
+});
+
+describe('Datei einspielen — erst sichern, dann fragen beantwortet (Audit F-07)', () => {
+  it('legt vor dem Import eine Gerätesicherung mit dem Stand davor an', async () => {
+    await schreiben('muehle', MUEHLE_SCULPTOR);
+    const { exportiere } = await import('./export');
+    const datei = await exportiere();
+    await schreiben('muehle', MUEHLE_K6);
+
+    await dateiEinspielen(datei, 'ersetzen');
+
+    const [sicherung] = await schnappschuesse();
+    expect(sicherung?.anlass).toBe('vor dem Import einer Datei');
+    expect(sicherung?.datei.sammlungen.muehle.map((m) => m.id).sort()).toEqual([MUEHLE_K6.id, MUEHLE_SCULPTOR.id].sort());
+    expect((await alle('muehle')).map((m) => m.id)).toEqual([MUEHLE_SCULPTOR.id]);
+  });
+
+  it('eine kaputte Datei wird abgelehnt, bevor eine Sicherung eine ältere verdrängt', async () => {
+    await schreiben('muehle', MUEHLE_SCULPTOR);
+    const { exportiere } = await import('./export');
+    const datei = await exportiere();
+    const kaputt = { ...datei, sammlungen: { ...datei.sammlungen, muehle: [{ id: 'kaputt' }] } };
+
+    await expect(dateiEinspielen(kaputt, 'ergaenzen')).rejects.toThrow();
+    expect(await schnappschuesse()).toEqual([]);
+    expect((await alle('muehle')).map((m) => m.id)).toEqual([MUEHLE_SCULPTOR.id]);
   });
 });
