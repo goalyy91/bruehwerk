@@ -1,16 +1,14 @@
 <script lang="ts">
-  // Muster 1 · Urteil (Sitzung 6 - Übergabe, Abschnitt 2).
-  // 2×2-Gitter, vier gleich große Kacheln, Wort mittig, kein Rangzeichen.
+  // Muster 1 · Urteil. Drei Stufen, Wort mittig, kein Rangzeichen.
   //
-  // Visueller Redesign-Reset (Handoff Abschnitt 3.6/3.8): Gewählt ist jetzt
-  // ausschließlich die Füllfläche des Themes — kein Akzentstrich mehr, kein
-  // zusätzliches "gut"-Zeichen obendrauf. Das Zustandszeichen (gefüllt/halb/
-  // schraffiert) bleibt eine eigene Sprache für Messwerte (siehe
-  // Verlaufskurve.svelte, IstGegenZiel.svelte) und beschreibt dort einen
-  // Shot-Befund — hier ging es um die Auswahlmarkierung einer Bedienfläche,
-  // die beiden Zeichen wurden vorher unnötig vermischt.
-
+  // Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4): gleiche Form
+  // wie Knopf und Chips (Blatt, Rand in --feldrand, Radius 14), drei gleich
+  // breite Felder in einer Reihe, mindestens 52 px hoch — das Urteil ist der
+  // zweite Tap des Alltagspfads und wird blind getroffen. Gewählt trägt die
+  // Farbe seiner Bedeutung: daneben = Kritisch-Fläche, okay = Akzent-Fläche,
+  // sehr gut = Gut-Fläche. Vibration über tippen().
   import { untrack } from 'svelte';
+  import { tippen } from './haptik.svelte';
 
   // Rueckmeldung 2026-09-08: 'Referenz' ist raus — drei Stufen reichen.
   // Die vierte hing an keiner eigenen Funktion (nur 'daneben' loest die
@@ -28,17 +26,19 @@
   let gewaehlt = $state<Stufe | undefined>(untrack(() => start));
 
   function waehle(stufe: Stufe) {
+    tippen();
     gewaehlt = stufe;
     onWahl?.(stufe);
   }
 </script>
 
-<div class="urteil">
+<div class="urteil" role="group" aria-label="Wie war er?">
   {#each STUFEN as stufe (stufe)}
     <button
       type="button"
-      class="kachel"
+      class="kachel druck {stufe === 'sehr gut' ? 'sehr-gut' : stufe}"
       class:gewaehlt={gewaehlt === stufe}
+      aria-pressed={gewaehlt === stufe}
       onclick={() => waehle(stufe)}
     >
       {stufe}
@@ -47,33 +47,44 @@
 </div>
 
 <style>
-  /* Rückmeldung 2026-09-08 zum Mockup: „die wie war er chips aber gerne
-     kleiner". Aus dem 2×2-Raster mit vier 58-px-Feldern wird eine Reihe
-     Pillen, die umbricht — dieselben vier Wörter, deutlich weniger Fläche.
-     Die Höhe bleibt bei --treffer (48 px): das Urteil ist der zweite Tap des
-     Alltagspfads, und die Trefferfläche ist laut tokens.css nicht
-     verhandelbar. Kleiner *wirken* darf es, kleiner *getroffen* werden nicht. */
   .urteil {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
     gap: var(--r2);
   }
   .kachel {
-    position: relative;
-    min-height: var(--treffer);
-    padding: 0 var(--r4);
-    border: none;
-    border-radius: var(--r-pille);
-    background: var(--vertiefung);
-    color: var(--satz);
+    min-height: var(--zeile);
+    padding: var(--r1) var(--r2);
+    border: 1px solid var(--feldrand);
+    border-radius: var(--r-feld);
+    background: var(--blatt);
+    color: var(--tinte);
     font-family: var(--schrift-sans);
-    font-size: var(--fs-satz);
-    font-weight: var(--gw-text);
+    font-size: var(--fs-text);
+    font-weight: var(--gw-stark);
+    line-height: 1.2;
     cursor: pointer;
-    transition: background var(--t-auswahl) var(--e-rein);
+    transition:
+      transform var(--t-druck) var(--e-rein),
+      background var(--t-auswahl) var(--e-rein);
   }
-  .kachel.gewaehlt {
-    background: var(--fuellung);
-    color: var(--auf-fuellung);
+  .kachel:active,
+  :global([data-vorschau='gedrueckt']) .kachel {
+    background: var(--gedrueckt);
+  }
+  .kachel.gewaehlt.daneben {
+    background: var(--kritisch-flaeche);
+    border-color: var(--kritisch);
+    color: var(--kritisch);
+  }
+  .kachel.gewaehlt.okay {
+    background: var(--akzent-flaeche);
+    border-color: var(--akzent);
+    color: var(--akzent);
+  }
+  .kachel.gewaehlt.sehr-gut {
+    background: var(--gut-flaeche);
+    border-color: var(--gut);
+    color: var(--gut);
   }
 </style>

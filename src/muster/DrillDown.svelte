@@ -215,8 +215,8 @@
     border: none;
     border-radius: 50%;
     color: var(--akzent);
-    font-family: var(--schrift);
-    font-size: 20px;
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-abschnitt);
     line-height: 1;
     cursor: pointer;
   }
@@ -226,7 +226,7 @@
     border: none;
     background: none;
     color: var(--akzent);
-    font-family: var(--schrift);
+    font-family: var(--schrift-sans);
     font-size: var(--fs-satz);
     text-align: left;
     cursor: pointer;
@@ -252,7 +252,7 @@
     border-top: 1px solid var(--linie);
     background: var(--blatt);
     color: var(--satz);
-    font-family: var(--schrift);
+    font-family: var(--schrift-sans);
     font-size: var(--fs-satz);
     text-align: left;
     cursor: pointer;
@@ -297,7 +297,7 @@
     border: none;
     background: none;
     color: var(--satz);
-    font-family: var(--schrift);
+    font-family: var(--schrift-sans);
     font-size: var(--fs-satz);
     text-align: left;
     cursor: pointer;
@@ -368,7 +368,7 @@
     font-family: var(--schrift-sans);
     font-size: var(--fs-meta);
     cursor: pointer;
-    min-height: 32px;
+    min-height: var(--tap);
   }
   /* Akzentfarbe statt --satz wie .marke: das ist ein Umschalter, kein
      entfernbarer Chip — die Farbe sagt "andere Handlung", nicht "anderes Aroma". */
@@ -381,6 +381,6 @@
     font-family: var(--schrift-sans);
     font-size: var(--fs-meta);
     cursor: pointer;
-    min-height: 32px;
+    min-height: var(--tap);
   }
 </style>

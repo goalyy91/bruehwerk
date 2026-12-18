@@ -1,8 +1,8 @@
 /*
- * Tokens. Wörtlich aus dem visuellen Redesign-Handoff übernommen
- * (docs/design/redesign-v1-handoff.md, Abschnitt 3 · Fassung „Sitzung 8 ·
- * Finalisierung", freigegeben) — Handoff ist Source of Truth für alles
- * Visuelle, docs/konzept.md und docs/ux-regeln.md bleiben unberührt.
+ * Tokens · Baukasten E1 „Werkstatt warm“ (Designrichtung A, 18.12.2026).
+ * Quelle der Werte: docs/umbau/lastenheft-e1.md, Abschnitt 3. Sie lösen das
+ * Tokenblatt des Redesign-Handoffs ab (docs/design/, dort als abgelöst
+ * markiert).
  *
  * Zweistufig, K73: erst alle Rohfarben beider Themes im :root — sie
  * existieren also immer, egal was das System meldet. Danach werden nur
@@ -10,83 +10,76 @@
  * nur Verweise. [data-theme] gewinnt gegen die Systemeinstellung, weil
  * :root:not([data-theme]) im Media-Block steht.
  *
- * Drei Flächenebenen, nie vier: Grund → Blatt → Vertiefung (Handoff 3.5).
- * Eine Füllfläche je Theme für Auswahl UND Primäraktion (Handoff 3.1/3.6) —
- * deshalb kein „--marke-gut" mehr: „gewählt" ist ab jetzt ausschließlich
- * die Füllfläche, nie ein zusätzliches Zeichen obendrauf.
+ * Kontrastregeln (gemessen, siehe tests/tokens-kontrast.test.ts): jeder
+ * Text ≥ 4,5:1 auf Grund, Blatt und seiner eigenen Fläche, jede Grenze
+ * eines Bedienelements ≥ 3:1.
  *
- * Redesign v2 (docs/design/offene-punkte-redesign.md, Abschnitt 21+):
- * `--schatten`/`--schatten-weich` sind neu und widersprechen Handoff
- * "NICHT VERHANDELBAR: keine Schatten, nirgends" — bewusst, mit Julians
- * Freigabe ("Designregeln sind vorab gelockert") und am Bildsprache-Mockup
- * über fünf Rückmelderunden unwidersprochen bestätigt. Sparsam einsetzen:
- * nur bei angehobenen/tappbaren Flächen (Primäraktion, Bestandkarte), nicht
- * als generelle "Elevation" auf jeder Karte.
+ * Alte Namen bleiben als Verweise auf die neuen stehen (--fuellung,
+ * --vertiefung, --badge, …), damit kein Bildschirm bricht, bevor er in E5
+ * neu gebaut wird. Neue Bausteine benutzen nur die neuen Namen.
  */
 
 @import '@fontsource-variable/source-serif-4';
 @import '@fontsource-variable/source-sans-3';
 
 :root {
-  /* ---- Rohfarben HELL · immer definiert (Handoff 3.1) ---- */
-  --h-grund: #f1ebe1;
-  --h-blatt: #fcfaf6;
-  /* Kontrast der Bedienschicht (2026-09-07). Die Vertiefung stand auf #e8dfd1
-     und damit bei 1,11:1 zum Grund — rechnerisch ein Unterschied, praktisch
-     keiner: Eingabefelder und Schalterbahnen waren am Telefon bei Tageslicht
-     unsichtbar. Jetzt 1,36:1. Bewusst nicht auf die von WCAG 1.4.11 fuer
-     Bedienelement-*Grenzen* geforderten 3:1 gezogen: die Grenze traegt hier
-     Beschriftung, Abstand und Position mit, und eine Kontur haette jedes
-     Formular in sichtbare Kaesten zerlegt (Mockup-Entscheidung, Variante A).
-     Der eine Fall, wo das nicht traegt — der Schalter —, loest es ueber den
-     Schlagschatten am Knopf, so wie jedes native System es macht. */
-  --h-vertiefung: #d9cab4;
-  /* Gedaempfter Text *auf* der Vertiefung. --gedaempft selbst kommt dort nur
-     noch auf 2,38:1; dieser Wert auf 3,20:1 und bleibt zugleich klar leichter
-     als eingegebener Text (10,8:1) — Platzhalter muss als leer erkennbar
-     bleiben. */
-  --h-gedaempft-tief: #766c5e;
-  --h-linie: #f0e8db;
-  --h-spur: #cfc4b2;
+  /* ---- Rohfarben HELL · Lastenheft E1, Abschnitt 3 ---- */
+  --h-grund: #f3eee6;
+  --h-blatt: #fffdf9;
   --h-tinte: #1e1a16;
-  --h-satz: #4a423a;
-  --h-gedaempft: #8a8175;
-  --h-akzent: #a2643b;
-  --h-fuellung: #83553a;
-  --h-fuellung-leicht: #d9b7a0;
-  --h-auf-fuellung: #f7efe4;
-  --h-badge: #f4ece1;
-  --h-achtung: #7d6415;
-  --h-kritisch: #93332a;
+  --h-satz: #3d352d; /* Fließtext, zwischen Tinte und Gedämpft (10,4:1 auf Grund) */
+  --h-gedaempft: #675d52; /* 5,6:1 auf Grund */
+  --h-linie: #e8dfd3;
+  --h-feldrand: #958571; /* 3,5:1 auf Blatt */
+  --h-akzent: #8b4a26; /* 6,7:1 auf Blatt */
+  --h-akzent-flaeche: #f2e4d8;
+  --h-auf-akzent: #fff8f1;
+  --h-gedrueckt: #efe6da;
+  --h-schalter-aus: #d8ccbd;
+  --h-gut: #3e6a38;
+  --h-gut-flaeche: #e3ebdb;
+  --h-achtung: #85570f;
+  --h-kritisch: #9a3a2c;
+  --h-kritisch-flaeche: #f4e0da;
+  --h-snackbar: #2a231d;
+  --h-snackbar-text: #ffffff;
+  --h-snackbar-aktion: #f3c9a4;
+  --h-spur: #cfc4b2; /* nur Zierlinien und Kurven, nie Text */
   --h-schatten: rgba(41, 28, 18, 0.16);
   --h-schatten-weich: rgba(41, 28, 18, 0.08);
+  --h-schleier: rgba(30, 26, 22, 0.38); /* hinter Sheets */
 
-  /* ---- Rohfarben DUNKEL · immer definiert (Handoff 3.1/7) ---- */
+  /* ---- Rohfarben DUNKEL · Vorschlag E1, aus der alten Dunkel-Palette
+     abgeleitet, gleiche Kontrastregeln (Abnahme durch Julian) ---- */
   --d-grund: #17140f;
-  --d-blatt: #211d18;
-  --d-vertiefung: #423a30; /* war #2b2620 — 1,23:1, siehe Hell oben. Jetzt 1,64:1. */
-  --d-gedaempft-tief: #a09789; /* 3,87:1 auf der Vertiefung */
-  --d-linie: #2f2922;
-  --d-spur: #5f584e;
+  --d-blatt: #221e19;
   --d-tinte: #f1ece4;
-  --d-satz: #cfc8be;
-  --d-gedaempft: #948c81;
-  --d-akzent: #d29a66;
-  --d-fuellung: #e0ae79;
-  --d-fuellung-leicht: #8f6c4d;
-  --d-auf-fuellung: #221d18;
-  --d-badge: #2b2620;
-  --d-achtung: #c9a15a;
-  --d-kritisch: #cd7a63;
+  --d-satz: #d6cfc5;
+  --d-gedaempft: #a89f93; /* 7,0:1 auf Grund */
+  --d-linie: #322b24;
+  --d-feldrand: #7f7364; /* 3,6:1 auf Blatt */
+  --d-akzent: #e0a574; /* 7,7:1 auf Blatt */
+  --d-akzent-flaeche: #3a2b20;
+  --d-auf-akzent: #1e1712;
+  --d-gedrueckt: #2c2620;
+  --d-schalter-aus: #4a4238;
+  --d-gut: #97c48c;
+  --d-gut-flaeche: #24301f;
+  --d-achtung: #ddb060;
+  --d-kritisch: #ec9480;
+  --d-kritisch-flaeche: #3b231d;
+  --d-snackbar: #f1ece4; /* im Dunkeln hell: die Rückmeldung muss sich abheben */
+  --d-snackbar-text: #1e1a16;
+  --d-snackbar-aktion: #8b4a26;
+  --d-spur: #5f584e;
   --d-schatten: rgba(0, 0, 0, 0.5);
   --d-schatten-weich: rgba(0, 0, 0, 0.3);
+  --d-schleier: rgba(0, 0, 0, 0.55);
 
   /* ---- Kategoriefarben Aromarad · Rohfarben, beide Themes ----
-     K36-Aufhebung (Redesign v2): neun gedaempfte, warme Toene — ausschliesslich
-     fuer den kleinen Punkt samt duennem Rand im Aromarad-Drilldown
-     (muster/DrillDown.svelte), keine Vollflaechen, keine Verwendung ausserhalb
-     des Aromarads. Id-Suffix = kategorieId aus daten/aromen.ts, direkt
-     verwendbar als `var(--kat-${kategorieId})`. */
+     K36-Aufhebung (Redesign v2): neun gedaempfte, warme Toene — nur als
+     Punkt und duenner Rand, nie als Vollflaeche. Id-Suffix = kategorieId
+     aus daten/aromen.ts, verwendbar als `var(--kat-${kategorieId})`. */
   --h-kat-blumig: #a8637a;
   --h-kat-fruchtig: #ab4a45;
   --h-kat-sauer-fermentiert: #8a7a2e;
@@ -107,25 +100,150 @@
   --d-kat-nussig-kakao: #b98f68;
   --d-kat-suess: #cfae5e;
 
-  /* ---- Zuordnung · HELL ist Standard ---- */
+  /* ---- Schrift · Lastenheft E1 ----
+     Serif (600) nur für Überschriften und große Zahlen, nie auf
+     Bedienelementen. Bedienung und Text: Sans 400/600. */
+  --schrift-serif: 'Source Serif 4 Variable', Georgia, serif;
+  --schrift-sans: 'Source Sans 3 Variable', system-ui, sans-serif;
+  /* Alter Name, bis E5: --schrift war „trägt allen Inhalt“ und damit Serif.
+     Er bleibt Serif, weil er heute fast nur an Titeln und Zahlen hängt. */
+  --schrift: var(--schrift-serif);
+
+  /* Größen in rem, Basis 16 px — folgen der Systemschrift. Fünf Stufen. */
+  --fs-titel-gross: 2.125rem; /* Titel (34 px) */
+  --fs-abschnitt: 1.25rem; /* Abschnittstitel (20 px) */
+  --fs-text: 1rem; /* Text, Bedienung (16 px) */
+  --fs-neben: 0.875rem; /* Nebentext (14 px) */
+  --fs-klein: 0.8125rem; /* Kleinstes (13 px) — darunter nichts */
+
+  /* Alte Größen-Namen, auf die fünf Stufen gelegt (bis E5). */
+  --fs-blattitel: var(--fs-titel-gross);
+  --fs-titel: 1.625rem; /* Titel mit Rückweg; zwischen Abschnitt und Titel, entfällt mit der neuen Kopfzeile */
+  --fs-objekt: var(--fs-abschnitt);
+  --fs-bedienwort: var(--fs-text);
+  --fs-satz: var(--fs-text);
+  --fs-wert: var(--fs-abschnitt);
+  --fs-urteil: var(--fs-text);
+  --fs-segment: var(--fs-neben);
+  --fs-gruppenkopf: var(--fs-klein);
+  --fs-kachel-label: var(--fs-klein);
+  --fs-meta: var(--fs-klein);
+  --fs-label: var(--fs-klein);
+  --fs-erklaerung: var(--fs-neben);
+
+  --gw-text: 400;
+  --gw-zahl: 500;
+  --gw-stark: 600;
+  --gw-titel: 600;
+
+  --zahl-features: tabular-nums lining-nums;
+  --label-spacing: 0.08em;
+  --label-spacing-kachel: 0.06em;
+
+  /* ---- Raum ---- */
+  --r1: 4px;
+  --r2: 8px;
+  --r-kachelabstand: 10px;
+  --r3: 12px;
+  --r-kartenabstand: 14px;
+  --r4: 16px;
+  --r5: 24px;
+  --r6: 32px;
+  --r7: 48px;
+  --seitenrand: 20px;
+  --safe-unten: env(safe-area-inset-bottom, 0px);
+
+  /* ---- Bedienmaße · Lastenheft E1 ---- */
+  --tap: 44px; /* jedes Tap-Ziel mindestens 44 × 44 */
+  --zeile: 52px; /* Listen- und Einstellungszeile mindestens 52 hoch */
+  --feld-hoehe: 52px; /* Eingabefeld */
+  --primaer-hoehe: 54px; /* Primärknopf */
+  --icon-kachel: 30px; /* Icon-Kachel in der Zeile */
+  --schalter-breite: 51px;
+  --schalter-hoehe: 31px;
+  --schalter-knopf: 27px;
+  --schalter-weg: 20px; /* Breite − Knopf − 2 × 2 px Rand */
+  --fokus-breite: 2px;
+
+  /* Alte Maße (bis E5), auf die neuen Untergrenzen gehoben. */
+  --treffer: 48px;
+  --blattzeile: 56px;
+  --fusszeile: 64px;
+  --angebot-duenn: 48px;
+  --typspalte: 98px;
+  --eigenschaftslabel: 104px;
+  --datumspalte: 64px;
+  --flaeschchen: 34px;
+  --rangzahl: 34px;
+  --rangname: 136px;
+  --tastatur: 368px;
+  --symbol-tab: 24px;
+  --spalt-mikro: 5px;
+  --max-liste: 320px;
+  --suchfeld-hoehe: 52px;
+  --kartenpolster-quer: 18px;
+  --primaeraktion-hoehe: var(--primaer-hoehe);
+  --segment-feld-hoehe: 40px; /* + 2 × 2 px Bahn = 44 */
+  --segment-bahn-polster: 2px;
+  --urteilskachel-hoehe: 58px;
+  --zeichen: 10px;
+  --zeichen-fuehrung: 11px;
+
+  /* ---- Radien · Lastenheft E1 ---- */
+  --r-feld: 14px; /* Felder und Knöpfe */
+  --r-karte: 18px; /* Karten, Listen */
+  --r-sheet: 24px; /* Sheets, oben */
+  --r-pille: 999px; /* Chips, Pill-Aktion, Schalter */
+  /* Alte Namen (bis E5) */
+  --r-blatt: var(--r-karte);
+  --r-kachel: var(--r-feld);
+  --r-wertfeld: var(--r-feld);
+  --r-knopf-rund: var(--tap);
+
+  /* ---- Bewegung · Lastenheft E1 ---- */
+  --druck-skala: 0.96;
+  --t-druck: 120ms;
+  --t-sheet: 260ms;
+  --t-snackbar: 220ms;
+  --e-sheet: cubic-bezier(0, 0, 0.2, 1); /* ease-out */
+  /* bestehende */
+  --t-ebene: 200ms;
+  --t-auswahl: 120ms;
+  --t-uebernehmen: 240ms;
+  --e-rein: cubic-bezier(0.2, 0, 0, 1);
+  --e-raus: linear;
+}
+
+/* ---- Zuordnung ----
+   Eine Liste, dreimal gebraucht: Standard hell, System dunkel, ausdrückliche
+   Wahl. Gepflegt wird sie über tests/tokens-kontrast.test.ts, der prüft,
+   dass alle drei Blöcke dieselben Namen tragen. */
+:root,
+[data-theme='hell'] {
   --grund: var(--h-grund);
   --blatt: var(--h-blatt);
-  --vertiefung: var(--h-vertiefung);
-  --linie: var(--h-linie);
-  --spur: var(--h-spur);
   --tinte: var(--h-tinte);
   --satz: var(--h-satz);
   --gedaempft: var(--h-gedaempft);
-  --gedaempft-tief: var(--h-gedaempft-tief);
+  --linie: var(--h-linie);
+  --feldrand: var(--h-feldrand);
   --akzent: var(--h-akzent);
-  --fuellung: var(--h-fuellung);
-  --fuellung-leicht: var(--h-fuellung-leicht);
-  --auf-fuellung: var(--h-auf-fuellung);
-  --badge: var(--h-badge);
+  --akzent-flaeche: var(--h-akzent-flaeche);
+  --auf-akzent: var(--h-auf-akzent);
+  --gedrueckt: var(--h-gedrueckt);
+  --schalter-aus: var(--h-schalter-aus);
+  --gut: var(--h-gut);
+  --gut-flaeche: var(--h-gut-flaeche);
   --achtung: var(--h-achtung);
   --kritisch: var(--h-kritisch);
+  --kritisch-flaeche: var(--h-kritisch-flaeche);
+  --snackbar: var(--h-snackbar);
+  --snackbar-text: var(--h-snackbar-text);
+  --snackbar-aktion: var(--h-snackbar-aktion);
+  --spur: var(--h-spur);
   --schatten: var(--h-schatten);
   --schatten-weich: var(--h-schatten-weich);
+  --schleier: var(--h-schleier);
   --kat-blumig: var(--h-kat-blumig);
   --kat-fruchtig: var(--h-kat-fruchtig);
   --kat-sauer-fermentiert: var(--h-kat-sauer-fermentiert);
@@ -135,131 +253,35 @@
   --kat-gewuerze: var(--h-kat-gewuerze);
   --kat-nussig-kakao: var(--h-kat-nussig-kakao);
   --kat-suess: var(--h-kat-suess);
-
-  /* ---- Schrift (Handoff 3.2) ---- */
-  --schrift: 'Source Serif 4 Variable', Georgia, serif; /* trägt allen Inhalt */
-  --schrift-sans: 'Source Sans 3 Variable', system-ui, sans-serif; /* trägt nur den Apparat */
-
-  --fs-blattitel: 32px; /* Blattitel, Screentitel groß, 600, 1.12, -.02em */
-  --fs-titel: 26px; /* Screentitel mit Rückweg, 600, 1.2, -.02em */
-  --fs-objekt: 20px; /* Objektname/Frage ("Wie war er?"), 400, 1.25, -.01em */
-  /* Etappe 9, Block D: 17→16 und 15→14.5. Source Serif 4 traegt bei gleicher
-     Zahl mehr optisches Gewicht als eine Systemschrift — ein knapper Punkt
-     weniger wirkt deshalb "leicht" statt "klein". Beide bleiben ueber der
-     13-px-Untergrenze fuer Fliesstext. --fs-wert und die Titel bleiben
-     ausdruecklich unangetastet: filigran heisst weniger Flaeche *um* die
-     Zahlen, nicht kleinere Zahlen. */
-  --fs-bedienwort: 16px; /* Listenname, Bedienwort, Zeile, 400, 1.3 */
-  --fs-satz: 14.5px; /* Satz, Beschreibung, 400, 1.55 */
-  --fs-wert: 19px; /* Wert/Zahl, 500, tabular-nums lining-nums, -.01em */
-  --fs-urteil: var(--fs-bedienwort); /* Alias: Urteilskachel-/Chip-Text folgt Bedienwort-Größe */
-  --fs-segment: 13.5px; /* Segment-Leiste: eine Stufe unter dem Satz, siehe Bauteilmaße unten */
-
-  --fs-gruppenkopf: 10.5px; /* Sans, Versalien, .14em */
-  --fs-kachel-label: 10.5px; /* Sans, Versalien, .12em */
-  --fs-meta: 12px; /* Sans, Meta/Einheit/Zählform/Datum, gedämpft */
-  --fs-label: 11px; /* Sans, Tab-Label */
-  --fs-erklaerung: 12.5px; /* Sans, gedämpfter Erklärsatz unter Schalter/Feld — Etappe 8, war 12.5/14.5px gemischt */
-
-  --gw-text: 400;
-  --gw-zahl: 500;
-  --gw-titel: 600; /* nur auf Füllfläche, im aktiven Tab-Label, in großen Titeln (Handoff 3.2) */
-
-  --zahl-features: tabular-nums lining-nums; /* + letter-spacing:-0.01em, siehe .zahl */
-  --label-spacing: 0.14em; /* Gruppenkopf-Versalien */
-  --label-spacing-kachel: 0.12em; /* Kachel-Label-Versalien, etwas enger */
-
-  /* ---- Raum (Handoff 3.3: 4 · 8 · 10 · 12 · 14 · 18 · 20 · 22 · 24) ---- */
-  --r1: 4px;
-  --r2: 8px;
-  --r-kachelabstand: 10px; /* Kachelabstand */
-  --r3: 12px;
-  --r-kartenabstand: 14px; /* Kartenabstand */
-  --r4: 18px; /* Blattpolster/Kartenpolster */
-  --r5: 24px; /* Gruppenabstand, obere Spanne */
-  --r6: 32px;
-  --r7: 48px;
-  --seitenrand: 22px;
-  --safe-unten: env(safe-area-inset-bottom, 22px);
-  --treffer: 48px; /* Trefferfläche ≥ 48, nicht verhandelbar */
-  --blattzeile: 56px; /* Zeile in Blattliste/Blattzeile — Etappe 8: ersetzt 48/56/60px-Streuung */
-  --fusszeile: 64px; /* Tab-Leiste (Handoff 3.8) */
-  --angebot-duenn: 48px;
-  --typspalte: 98px;
-  --eigenschaftslabel: 104px;
-  --datumspalte: 64px;
-  --flaeschchen: 34px;
-  --rangzahl: 34px;
-  --rangname: 136px;
-  --tastatur: 368px; /* Systemtastatur inkl. Safe Area */
-  --symbol-tab: 24px; /* Icon-Größe in der unteren Tab-Leiste (Handoff 3.8) */
-  --spalt-mikro: 5px; /* Abstand Tab-Icon zu Tab-Label (Handoff 3.8) */
-  --feld-schmal: 64px; /* schmale Zahlenfelder, z. B. Min/Max/Schritt */
-  --feld-min: 100px; /* Mindestbreite frei fliessender Textfelder in einer Zeile */
-  --max-liste: 320px; /* Deckelhoehe scrollbarer Listen/Berichte, z. B. Migrationsbericht */
-
-  /* ---- Radien (Handoff 3.4) ---- */
-  --r-blatt: 20px;
-  --r-karte: 18px;
-  --r-kachel: 16px; /* auch Urteilskachel */
-  --r-pille: 999px; /* Bedienelement/Pille/Suchfeld/Segment/Chip */
-  --r-wertfeld: 4px; /* einziger eckiger Kern im System */
-  --r-knopf-rund: 38px; /* Kopfzeilen-Knopf, rundes Zeichen-Badge (voll rund) */
-
-  /* ---- Bauteilmaße (Handoff 3.8) ---- */
-  --suchfeld-hoehe: 60px;
-  --kartenpolster-quer: 20px; /* Kartenpolster 18/20 (Handoff 3.3) — 18 deckt --r4 bereits ab */
-  --primaeraktion-hoehe: 50px;
-  /* Etappe 9, Block D — schlanker gezeichnet, Tippzone bewusst betrachtet:
-     Beim Schalter traegt die ganze Zeile die 48 px (Schalter.svelte
-     .schalter-zeile), die Pille darf deshalb frei schrumpfen. Beim Segment
-     ist das Feld *selbst* die Tippflaeche — es gibt keine Zeile drumherum.
-     Deshalb 38 statt der im Plan genannten 36: der optische Unterschied ist
-     im Mockup kaum zu sehen, aber die Trefferflaeche verliert gegenueber
-     heute (42) nur vier statt sechs Pixel. Die Bahn behaelt ihr 3-px-Polster,
-     die Leiste misst damit 44 statt 48. */
-  --segment-feld-hoehe: 38px;
-  --segment-bahn-polster: 3px;
-  --schalter-breite: 44px;
-  --schalter-hoehe: 26px;
-  --schalter-knopf: 20px;
-  --schalter-weg: 18px; /* Knopfweg = Breite − Knopf − 2×3 px Rand */
-  --urteilskachel-hoehe: 58px;
-
-  /* ---- Zustandszeichen (Handoff 3.6, Form unverändert) ---- */
-  --zeichen: 10px;
-  --zeichen-fuehrung: 11px;
-
-  /* ---- Bewegung ---- */
-  --t-ebene: 200ms;
-  --t-auswahl: 120ms;
-  --t-uebernehmen: 240ms;
-  --e-rein: cubic-bezier(0.2, 0, 0, 1);
-  --e-raus: linear;
+  color-scheme: light;
 }
 
-/* Dark, wenn das System es sagt und nichts anderes gewählt ist.
-   Enthält nur Verweise — keine Farbwerte. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     --grund: var(--d-grund);
     --blatt: var(--d-blatt);
-    --vertiefung: var(--d-vertiefung);
-    --linie: var(--d-linie);
-    --spur: var(--d-spur);
     --tinte: var(--d-tinte);
     --satz: var(--d-satz);
     --gedaempft: var(--d-gedaempft);
-    --gedaempft-tief: var(--d-gedaempft-tief);
+    --linie: var(--d-linie);
+    --feldrand: var(--d-feldrand);
     --akzent: var(--d-akzent);
-    --fuellung: var(--d-fuellung);
-    --fuellung-leicht: var(--d-fuellung-leicht);
-    --auf-fuellung: var(--d-auf-fuellung);
-    --badge: var(--d-badge);
+    --akzent-flaeche: var(--d-akzent-flaeche);
+    --auf-akzent: var(--d-auf-akzent);
+    --gedrueckt: var(--d-gedrueckt);
+    --schalter-aus: var(--d-schalter-aus);
+    --gut: var(--d-gut);
+    --gut-flaeche: var(--d-gut-flaeche);
     --achtung: var(--d-achtung);
     --kritisch: var(--d-kritisch);
+    --kritisch-flaeche: var(--d-kritisch-flaeche);
+    --snackbar: var(--d-snackbar);
+    --snackbar-text: var(--d-snackbar-text);
+    --snackbar-aktion: var(--d-snackbar-aktion);
+    --spur: var(--d-spur);
     --schatten: var(--d-schatten);
     --schatten-weich: var(--d-schatten-weich);
+    --schleier: var(--d-schleier);
     --kat-blumig: var(--d-kat-blumig);
     --kat-fruchtig: var(--d-kat-fruchtig);
     --kat-sauer-fermentiert: var(--d-kat-sauer-fermentiert);
@@ -269,29 +291,35 @@
     --kat-gewuerze: var(--d-kat-gewuerze);
     --kat-nussig-kakao: var(--d-kat-nussig-kakao);
     --kat-suess: var(--d-kat-suess);
+    color-scheme: dark;
   }
 }
 
-/* Ausdrückliche Wahl · gewinnt immer */
 [data-theme='dunkel'] {
   --grund: var(--d-grund);
   --blatt: var(--d-blatt);
-  --vertiefung: var(--d-vertiefung);
-  --linie: var(--d-linie);
-  --spur: var(--d-spur);
   --tinte: var(--d-tinte);
   --satz: var(--d-satz);
   --gedaempft: var(--d-gedaempft);
-  --gedaempft-tief: var(--d-gedaempft-tief);
+  --linie: var(--d-linie);
+  --feldrand: var(--d-feldrand);
   --akzent: var(--d-akzent);
-  --fuellung: var(--d-fuellung);
-  --fuellung-leicht: var(--d-fuellung-leicht);
-  --auf-fuellung: var(--d-auf-fuellung);
-  --badge: var(--d-badge);
+  --akzent-flaeche: var(--d-akzent-flaeche);
+  --auf-akzent: var(--d-auf-akzent);
+  --gedrueckt: var(--d-gedrueckt);
+  --schalter-aus: var(--d-schalter-aus);
+  --gut: var(--d-gut);
+  --gut-flaeche: var(--d-gut-flaeche);
   --achtung: var(--d-achtung);
   --kritisch: var(--d-kritisch);
+  --kritisch-flaeche: var(--d-kritisch-flaeche);
+  --snackbar: var(--d-snackbar);
+  --snackbar-text: var(--d-snackbar-text);
+  --snackbar-aktion: var(--d-snackbar-aktion);
+  --spur: var(--d-spur);
   --schatten: var(--d-schatten);
   --schatten-weich: var(--d-schatten-weich);
+  --schleier: var(--d-schleier);
   --kat-blumig: var(--d-kat-blumig);
   --kat-fruchtig: var(--d-kat-fruchtig);
   --kat-sauer-fermentiert: var(--d-kat-sauer-fermentiert);
@@ -301,35 +329,20 @@
   --kat-gewuerze: var(--d-kat-gewuerze);
   --kat-nussig-kakao: var(--d-kat-nussig-kakao);
   --kat-suess: var(--d-kat-suess);
+  color-scheme: dark;
 }
-[data-theme='hell'] {
-  --grund: var(--h-grund);
-  --blatt: var(--h-blatt);
-  --vertiefung: var(--h-vertiefung);
-  --linie: var(--h-linie);
-  --spur: var(--h-spur);
-  --tinte: var(--h-tinte);
-  --satz: var(--h-satz);
-  --gedaempft: var(--h-gedaempft);
-  --gedaempft-tief: var(--h-gedaempft-tief);
-  --akzent: var(--h-akzent);
-  --fuellung: var(--h-fuellung);
-  --fuellung-leicht: var(--h-fuellung-leicht);
-  --auf-fuellung: var(--h-auf-fuellung);
-  --badge: var(--h-badge);
-  --achtung: var(--h-achtung);
-  --kritisch: var(--h-kritisch);
-  --schatten: var(--h-schatten);
-  --schatten-weich: var(--h-schatten-weich);
-  --kat-blumig: var(--h-kat-blumig);
-  --kat-fruchtig: var(--h-kat-fruchtig);
-  --kat-sauer-fermentiert: var(--h-kat-sauer-fermentiert);
-  --kat-gruen-pflanzlich: var(--h-kat-gruen-pflanzlich);
-  --kat-sonstiges: var(--h-kat-sonstiges);
-  --kat-roestig: var(--h-kat-roestig);
-  --kat-gewuerze: var(--h-kat-gewuerze);
-  --kat-nussig-kakao: var(--h-kat-nussig-kakao);
-  --kat-suess: var(--h-kat-suess);
+
+/* ---- Alte Farbnamen (bis E5), als Verweise auf die neuen ----
+   Hier, nicht in den Themeblöcken: ein Verweis wird erst beim Gebrauch
+   aufgelöst und folgt damit dem Theme von selbst. */
+:root,
+[data-theme] {
+  --vertiefung: var(--gedrueckt); /* Schalterbahn, Segmentbahn, alte Felder */
+  --gedaempft-tief: var(--gedaempft);
+  --fuellung: var(--akzent); /* Primärfläche und Auswahl */
+  --auf-fuellung: var(--auf-akzent);
+  --fuellung-leicht: var(--akzent-flaeche);
+  --badge: var(--akzent-flaeche);
 }
 
 /* ---- Grundlagen, die an jedem Bildschirm gelten ---- */
@@ -352,10 +365,16 @@ body {
 body {
   background: var(--grund);
   color: var(--tinte);
-  font-family: var(--schrift);
-  font-size: var(--fs-satz);
+  /* E1: Text und Bedienung tragen Sans, Serif nur Überschriften und große
+     Zahlen (Lastenheft E1, Abschnitt 3). */
+  font-family: var(--schrift-sans);
+  /* Lange Namen (Kaffee, Röster, Notiz) brechen um, statt die Seite
+     quer scrollbar zu machen (web-design-guidelines, Content Handling). */
+  overflow-wrap: break-word;
+  font-size: var(--fs-text);
   font-weight: var(--gw-text);
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Der native Tipp-Blitz mobiler Browser (kurz hellblau) hat nichts mit
@@ -400,7 +419,8 @@ button,
    damit sie ausserhalb von Bestand-Kontexten nicht ungewollt mitgezogen
    wird. */
 .zahl-buehne {
-  font-size: 26px;
+  font-family: var(--schrift-serif);
+  font-size: var(--fs-titel);
   line-height: 1;
 }
 
@@ -424,8 +444,8 @@ h2 {
   letter-spacing: var(--label-spacing);
   text-transform: uppercase;
   color: var(--gedaempft);
-  font-weight: var(--gw-text);
-  margin: var(--r5) 0 var(--r-kachelabstand);
+  font-weight: var(--gw-stark);
+  margin: var(--r5) 0 var(--r2);
 }
 
 /* Formularzeile (Handoff-Screen-Mapping "Geräte/Geräteformulare": "Blatt
@@ -463,57 +483,22 @@ h2 {
   width: auto;
 }
 
-/* Eingabefeld Text (Handoff 3.8 "Eingabefeld Text/Auswahl": Vertiefung,
-   Radius 4, Höhe 38, Serif 17) — derselbe Bauteil, den AuswahlListe.svelte
-   fuer ihr geschlossenes Feld schon nutzt, hier fuer echte Freitext-
-   Eingaben (Name, Röster, Herkunft, Chargennummer, …). Höhe 38 statt der
-   48-px-Trefferregel: dieselbe woertliche Handoff-Vorgabe wie bei
-   AuswahlListe.svelte (siehe docs/design/offene-punkte-redesign.md,
-   Punkt 2). */
-.eingabefeld-text {
-  /* Zug A (2026-09-07): Sans. Die Projektregel lautet "Serif traegt den
-     Inhalt, Sans nur den Apparat" — bisher war sie nur auf Apparat-*Groessen*
-     angewandt (Meta, Label), nicht auf Apparat-*Rollen*. Ein Eingabefeld ist
-     Bedienung, egal wie gross seine Schrift ist.
-     Der Grund dahinter: Source Serif ist eine schoene Anzeigenschrift und
-     eine mittelmaessige Bedienschrift. Sie wirkt bei 14-19 px wie ein
-     gedrucktes Formular, nicht wie eine App. Sie bleibt deshalb da, wo sie
-     stark ist — Namen, Titel, Zahlen —, und wird dort *groesser* statt
-     ueberall kleiner (Rueckmeldung 2026-09-07: "nicht schoen, nicht premium"). */
-  font-family: var(--schrift-sans);
-  font-size: var(--fs-bedienwort);
-  background: var(--vertiefung);
-  border: none;
-  border-radius: var(--r-wertfeld);
-  min-height: 38px;
-  padding: 0 var(--r3);
-  color: var(--tinte);
-  flex: 1;
-  min-width: var(--feld-min);
-}
-/* Zahlenfeld, das nur wenige Stellen aufnimmt (Min/Max/Schritt, Schwellen,
-   Prozentanteile). Ohne das dehnt `flex: 1` jedes Zahlenfeld auf die halbe
-   Zeilenbreite — ein dreistelliger Wert in einem 200-px-Feld sieht aus, als
-   fehle etwas. Stand bis 2026-09-08 lokal in KaffeeBearbeiten; andere
-   Bildschirme benutzten die Klasse, ohne dass sie dort galt. */
-.eingabefeld-text.schmal {
-  flex: 0 0 var(--feld-schmal);
-  min-width: 0;
-  text-align: right;
-}
-.eingabefeld-text::placeholder {
-  /* War --spur und damit auf der tieferen Feldflaeche bei 1,07:1 — praktisch
-     unsichtbar. --gedaempft-tief liegt bei 3,20:1 und bleibt trotzdem klar
-     leichter als eingegebener Text (10,8:1): ein Platzhalter muss lesbar
-     sein und zugleich als "noch leer" erkennbar bleiben. */
-  color: var(--gedaempft-tief);
-}
-
 /* Fokus sichtbar für Tastatur/Screenreader, ohne neues Token — und
    ausdrücklich eine andere Form als jede Auswahlmarkierung (Handoff 3.7). */
 :focus-visible {
-  outline: 2px solid var(--akzent);
+  outline: var(--fokus-breite) solid var(--akzent);
   outline-offset: 2px;
+}
+
+/* Druck-Feedback (Lastenheft E1: Skalierung 0,96, 120 ms). Bausteine
+   tragen die Klasse selbst; ganze Zeilen nicht — eine Zeile über die volle
+   Breite zu verkleinern sieht aus wie ein Ruckeln, sie färbt sich stattdessen
+   in --gedrueckt. */
+.druck {
+  transition: transform var(--t-druck) var(--e-rein);
+}
+.druck:active:not(:disabled) {
+  transform: scale(var(--druck-skala));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -521,4 +506,44 @@ h2 {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
+  .druck:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- Tokens der Baustein-Stränge (E1, Schritt 2) ----
+   Jeder Strang ergänzt nur seinen eigenen Block, damit sich parallele
+   Änderungen nicht in derselben Zeile begegnen. Farben nur als Verweis auf
+   die Rollen oben (var(--akzent) …), nie als neuer Rohwert: neue Rohfarben
+   brauchen beide Themes und den Kontrasttest. */
+:root {
+  /* -- Strang A · Eingabe -- */
+  --stepper-knopf: var(--tap); /* Minus/Plus, 44 × 44 */
+  --stepper-knopf-gross: var(--zeile); /* Messzeile: 52 × 52 */
+  --wertfeld-breite: 7.5rem; /* Wertfeld in Werteliste/IstGegenZiel: vierstellig + Einheit, wächst mit der Systemschrift */
+
+  /* -- Strang B · Ebenen -- */
+  --z-sheet: 50; /* über Rahmen und Tab-Leiste */
+  --z-snackbar: 40; /* unter einem offenen Sheet */
+  --sheet-max: calc(100dvh - var(--r7)); /* oben bleibt ein Streifen Seite sichtbar */
+  --griff-breite: 36px;
+  --griff-hoehe: 5px;
+  --radio: 22px; /* Radiokreis in Auswahl-Zeilen */
+  --radio-punkt: 10px;
+  --snackbar-abstand: calc(var(--fusszeile) + var(--safe-unten) + var(--r3)); /* über der Tab-Leiste */
+  --t-ausweichen: 180ms; /* Nachbarn in der Sortierliste */
+  --snackbar-breite: 560px; /* auf breiten Bildschirmen nicht über die ganze Breite */
+
+  /* -- Strang C · Bedienung -- */
+  /* Griff des Schalters: in beiden Themes hell, wie jedes native System —
+     der Schatten trägt die Form, nicht die Farbe. Deshalb bewusst die
+     helle Rohfarbe, nicht die umschaltende Rolle --blatt. */
+  --schalter-griff: var(--h-blatt);
+  --schalter-polster: 2px; /* (31 − 27) / 2 */
+  --pille-hoehe: 36px; /* sichtbare Pill-Aktion; die Trefferfläche bleibt 44 */
+  --chip-hoehe: var(--tap);
+  --chip-abstand: var(--r2);
+  --schatten-druck: 0 1px 2px var(--schatten-weich), 0 1px 1px var(--schatten-weich);
+  --schatten-karte: 0 1px 2px var(--schatten-weich), 0 8px 22px -14px var(--schatten);
+  --schatten-griff: 0 2px 4px var(--schatten), 0 0 0 0.5px var(--schatten-weich);
 }

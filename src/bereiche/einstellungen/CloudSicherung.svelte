@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Cloud-Sicherung (14.11.2026) — Bildschirm zu daten/cloud.ts.
   //
   // UX: vier Zustände, je eine Primäraktion (ux-regeln R3):
@@ -167,12 +168,28 @@
   </ol>
   <Blattliste>
     <div class="formularzeile">
-      <span class="formularzeile-label">Repo</span>
-      <input class="eingabefeld-text" type="text" placeholder="besitzer/bruehwerk-daten" autocapitalize="off" autocomplete="off" spellcheck="false" bind:value={repo} />
+      <Feld
+        label="Repo"
+        modus="formular"
+        anordnung="links"
+        platzhalter="besitzer/bruehwerk-daten"
+        autocapitalize="off"
+        autocomplete="off"
+        spellcheck={false}
+        bind:wert={repo}
+      />
     </div>
     <div class="formularzeile">
-      <span class="formularzeile-label">Token</span>
-      <input class="eingabefeld-text" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" bind:value={token} />
+      <Feld
+        label="Token"
+        typ="passwort"
+        modus="formular"
+        anordnung="links"
+        platzhalter="github_pat_…"
+        autocomplete="off"
+        spellcheck={false}
+        bind:wert={token}
+      />
     </div>
   </Blattliste>
   <div class="knopfreihe">
@@ -244,8 +261,16 @@
   {#if tokenFeldOffen}
     <Blattliste>
       <div class="formularzeile">
-        <span class="formularzeile-label">Neuer Token</span>
-        <input class="eingabefeld-text" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" bind:value={neuerToken} />
+        <Feld
+          label="Neuer Token"
+          typ="passwort"
+          modus="formular"
+          anordnung="links"
+          platzhalter="github_pat_…"
+          autocomplete="off"
+          spellcheck={false}
+          bind:wert={neuerToken}
+        />
       </div>
     </Blattliste>
     <div class="knopfreihe">

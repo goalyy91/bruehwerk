@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Bruehgeraetblatt — Teil G + Korrekturrunde Teil 3. Ein Knopf
   // "speichern"/"anlegen" statt Autosave je Feld (siehe Muehleblatt.svelte)
   // — Moka erzwingt fuehrungswert:null per Refine (K7), das darf nicht bei
@@ -29,7 +30,7 @@
   // Fuehrungswert) ueber Segment (Regel 5).
   //
   // Visueller Redesign-Reset, Paket 4: Formularzeilen/Textfeld ueber die
-  // globalen Utilities aus tokens.css (.formularzeile, .eingabefeld-text)
+  // globalen Utilities aus tokens.css (.formularzeile, muster/Feld)
   // statt lokal nachgebauter --feld/--feld-rahmen-Boxen.
 
   import { untrack } from 'svelte';
@@ -171,8 +172,7 @@
 
 <Blattliste>
 <div class="formularzeile">
-  <span class="formularzeile-label">Name</span>
-  <input class="eingabefeld-text" type="text" bind:value={entwurf.name} />
+  <Feld label="Name" modus="formular" anordnung="links" bind:wert={entwurf.name} />
 </div>
 <div class="formularzeile spalte">
   <span class="formularzeile-label">Typ</span>
@@ -180,13 +180,13 @@
 </div>
 {#if entwurf.typ === 'espresso'}
   <div class="formularzeile">
-    <span class="formularzeile-label">Gruppen</span>
-    <input
-      class="eingabefeld-text zahl"
-      type="text"
-      inputmode="numeric"
-      value={entwurf.gruppen}
-      onchange={(e) => (entwurf.gruppen = Math.max(1, Math.round(Number(e.currentTarget.value.replace(',', '.')))))}
+    <Feld
+      label="Gruppen"
+      typ="zahl"
+      modus="formular"
+      anordnung="links"
+      stellen={0}
+      bind:wert={() => entwurf.gruppen, (w) => (entwurf.gruppen = Math.max(1, Math.round((w ?? 0))))}
     />
   </div>
   <p class="erklaerung">Anzahl Brühgruppen am Gerät — bei dir 1.</p>
@@ -199,15 +199,14 @@
   </div>
   {#if entwurf.flushDauer !== undefined}
     <div class="formularzeile">
-      <span class="formularzeile-label">Flush-Dauer</span>
-      <input
-        class="eingabefeld-text zahl"
-        type="text"
-        inputmode="decimal"
-        value={entwurf.flushDauer}
-        onchange={(e) => (entwurf.flushDauer = Number(e.currentTarget.value.replace(',', '.')))}
+      <Feld
+        label="Flush-Dauer"
+        typ="zahl"
+        modus="formular"
+        anordnung="links"
+        einheit="s"
+        bind:wert={() => entwurf.flushDauer, (w) => (entwurf.flushDauer = (w ?? 0))}
       />
-      <span class="einheit">s</span>
     </div>
   {/if}
 
@@ -292,11 +291,6 @@
     font-size: var(--fs-erklaerung);
     color: var(--gedaempft);
     margin: var(--r1) 0 var(--r2);
-  }
-  .einheit {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--gedaempft);
   }
   .unterseite {
     display: flex;

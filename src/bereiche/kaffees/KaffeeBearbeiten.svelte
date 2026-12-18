@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Kaffee bearbeiten — eigene Route (UX-2), abgetrennt vom Kaffeeblatt
   // (das ist jetzt reine Leseansicht). Folgt dem Entwurfs-Muster, das die
   // Geraete-Blaetter schon verwenden (Muehleblatt.svelte): ein lokaler
@@ -7,7 +8,7 @@
   // eingebetteten Kaffeeblatt-Formular.
   //
   // Visueller Redesign-Reset, Paket 4: Formularzeilen/Textfeld ueber die
-  // globalen Utilities aus tokens.css (.formularzeile, .eingabefeld-text),
+  // globalen Utilities aus tokens.css (.formularzeile, muster/Feld),
   // Roestgrad/Bewertung als Blattzeile mit senkrechter Haarlinie wie in
   // der Leseansicht (Kaffeeblatt.svelte ".blick", Paket 2) statt der
   // vorherigen randlosen Zeile.
@@ -79,10 +80,6 @@
       : entwurf.geeignetFuer.filter((z) => z !== zubereitung);
   }
 
-  function zahl(e: Event): number {
-    return Number((e.currentTarget as HTMLInputElement).value.replace(',', '.'));
-  }
-
   async function speichern() {
     if (!entwurf) return;
     fehler = undefined;
@@ -114,12 +111,10 @@
     <h2>Grunddaten</h2>
     <Blattliste>
     <div class="formularzeile">
-      <span class="formularzeile-label">Name</span>
-      <input class="eingabefeld-text" type="text" bind:value={entwurf.name} />
+      <Feld label="Name" modus="formular" anordnung="links" bind:wert={entwurf.name} />
     </div>
     <div class="formularzeile">
-      <span class="formularzeile-label">Röster</span>
-      <input class="eingabefeld-text" type="text" bind:value={entwurf.roester} />
+      <Feld label="Röster" modus="formular" anordnung="links" bind:wert={entwurf.roester} />
     </div>
     <div class="formularzeile spalte">
       <span class="formularzeile-label">Art</span>
@@ -178,19 +173,32 @@
     <h2>Herkunft &amp; Botanik</h2>
     <Blattliste>
     <div class="formularzeile">
-      <span class="formularzeile-label">Herkunft</span>
-      <input class="eingabefeld-text" type="text" placeholder="Land, Land …"
-        value={entwurf.herkunft.join(', ')} onchange={(e) => herkunftAendern((e.currentTarget as HTMLInputElement).value)} />
+      <Feld
+        label="Herkunft"
+        modus="formular"
+        anordnung="links"
+        platzhalter="Land, Land …"
+        bind:wert={() => entwurf.herkunft.join(', '), (w) => herkunftAendern(w)}
+      />
     </div>
     <div class="formularzeile">
-      <span class="formularzeile-label">Varietät</span>
-      <input class="eingabefeld-text" type="text" value={entwurf.varietaet ?? ''}
-        onchange={(e) => (entwurf!.varietaet = (e.currentTarget as HTMLInputElement).value || undefined)} />
+      <Feld
+        label="Varietät"
+        modus="formular"
+        anordnung="links"
+        bind:wert={() => entwurf.varietaet ?? '', (w) => (entwurf!.varietaet = w || undefined)}
+      />
     </div>
     <div class="formularzeile">
-      <span class="formularzeile-label">Anbauhöhe</span>
-      <input class="eingabefeld-text zahl" type="text" inputmode="numeric" value={entwurf.anbauhoehe ?? ''}
-        onchange={(e) => (entwurf!.anbauhoehe = Number((e.currentTarget as HTMLInputElement).value) || undefined)} /> m
+      <Feld
+        label="Anbauhöhe"
+        typ="zahl"
+        modus="formular"
+        anordnung="links"
+        stellen={0}
+        einheit="m"
+        bind:wert={() => entwurf.anbauhoehe ?? null, (w) => (entwurf!.anbauhoehe = (w ?? 0) || undefined)}
+      />
     </div>
     <div class="formularzeile spalte">
       <span class="formularzeile-label">Aufbereitung</span>
@@ -200,26 +208,29 @@
         onWahl={(w) => (entwurf!.aufbereitung = w as Aufbereitung)}
       />
     </div>
-    <!-- Rückmeldung 2026-09-07: das Trennzeichen zwischen den beiden Zahlen
-         landete beim Umbruch allein am Zeilenende ("% Arabica ·"), während
-         "% Robusta" in die nächste Zeile rutschte. Beide Anteile stehen
-         jetzt als je eine geschlossene Einheit, die als Ganzes umbricht. -->
+    <!-- Botanik: zwei Felder mit eigenem Label statt zwei Zahlen in einer
+         Zeile (E1, Feld): jedes Feld trägt seinen Namen sichtbar. -->
     <div class="formularzeile">
-      <span class="formularzeile-label">Botanik</span>
-      <div class="botanik">
-        <span class="anteil">
-          <input class="eingabefeld-text zahl schmal" type="text" inputmode="numeric"
-            value={entwurf.botanik?.arabicaProzent ?? ''}
-            onchange={(e) => botanikAendern('arabicaProzent', zahl(e))} />
-          <span class="anteil-name">% Arabica</span>
-        </span>
-        <span class="anteil">
-          <input class="eingabefeld-text zahl schmal" type="text" inputmode="numeric"
-            value={entwurf.botanik?.robustaProzent ?? ''}
-            onchange={(e) => botanikAendern('robustaProzent', zahl(e))} />
-          <span class="anteil-name">% Robusta</span>
-        </span>
-      </div>
+      <Feld
+        label="Arabica"
+        typ="zahl"
+        modus="formular"
+        anordnung="links"
+        stellen={0}
+        einheit="%"
+        bind:wert={() => entwurf.botanik?.arabicaProzent ?? null, (w) => botanikAendern('arabicaProzent', w ?? 0)}
+      />
+    </div>
+    <div class="formularzeile">
+      <Feld
+        label="Robusta"
+        typ="zahl"
+        modus="formular"
+        anordnung="links"
+        stellen={0}
+        einheit="%"
+        bind:wert={() => entwurf.botanik?.robustaProzent ?? null, (w) => botanikAendern('robustaProzent', w ?? 0)}
+      />
     </div>
     </Blattliste>
   </section>
@@ -243,17 +254,6 @@
 
   /* Beide Anteile als geschlossene Einheit, damit das Trennzeichen nicht
      allein am Zeilenende landet (Rueckmeldung 2026-09-07). */
-  .anteil {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--r1);
-    white-space: nowrap;
-  }
-  .anteil-name {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--gedaempft);
-  }
   h2 {
     margin: 0 0 var(--r-kachelabstand);
   }
@@ -292,20 +292,6 @@
     align-self: stretch;
     width: 1px;
     background: var(--linie);
-  }
-  .eingabefeld-text.zahl {
-    font-variant-numeric: var(--zahl-features);
-    text-align: right;
-    flex: 0 0 auto;
-    width: 80px;
-  }
-  .botanik {
-    display: flex;
-    align-items: center;
-    gap: var(--r1);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--satz);
   }
   .knopfreihe {
     display: flex;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Setupblatt — Teil G der Korrekturrunde. ablaufId bleibt fest auf
   // ABLAUF_LEER: Ablauf ist reines, oberflaechenloses Rechenmodell (K48),
   // die echten Ruestzeiten-Buendel spezifiziert erst der Planer (Paket 06).
@@ -15,7 +16,7 @@
   // wörtlich als ihren Fall).
   //
   // Visueller Redesign-Reset, Paket 4: Formularzeilen/Textfeld ueber die
-  // globalen Utilities aus tokens.css (.formularzeile, .eingabefeld-text).
+  // globalen Utilities aus tokens.css (.formularzeile, muster/Feld).
 
   import { untrack } from 'svelte';
   import { bestand, schreiben } from '../bestand.svelte';
@@ -73,8 +74,7 @@
 {:else}
 <Blattliste>
   <div class="formularzeile">
-    <span class="formularzeile-label">Name</span>
-    <input class="eingabefeld-text" type="text" bind:value={entwurf.name} />
+    <Feld label="Name" modus="formular" anordnung="links" bind:wert={entwurf.name} />
   </div>
   <div class="formularzeile spalte">
     <span class="formularzeile-label">Mühle</span>

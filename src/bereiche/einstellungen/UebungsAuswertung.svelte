@@ -11,6 +11,7 @@
   // Datei sammelt nur die Aroma-Namen (aus dem Aromaset, nicht Teil der
   // Domäne) dazu und schreibt die Zielfrequenz.
   import { bestand, schreiben } from '../bestand.svelte';
+  import { zahl } from '../../domain/zahl';
   import {
     familienTrefferquote,
     langsameRichtigeAntworten,
@@ -138,7 +139,7 @@
       einheit: '× pro Woche',
       onAendern: zielAendern,
       hinweis: abgleich
-        ? `faktisch ${abgleich.faktischProWoche.toFixed(1)}×${abgleich.weichtAb ? ' — Ziel anpassen?' : ''}`
+        ? `faktisch ${zahl(abgleich.faktischProWoche, { stellen: 1, fest: true })}×${abgleich.weichtAb ? ' — Ziel anpassen?' : ''}`
         : undefined,
     },
   ]);
@@ -193,7 +194,7 @@
   let entwicklungForm = $state<Uebungsform>('freierAbruf');
 
   function formatSekunden(ms: number): string {
-    return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0).replace('.', ',')}s`;
+    return `${zahl(ms / 1000, { stellen: ms < 10_000 ? 1 : 0, fest: true })}s`;
   }
   function formatProzent(anteil: number): string {
     return `${Math.round(anteil * 100)}%`;

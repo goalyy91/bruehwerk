@@ -107,6 +107,7 @@
        zurueckgenommen — erledigt heisst leiser, nicht unleserlich. */
     color: var(--gedaempft-tief);
     cursor: pointer;
+    min-height: var(--tap);
   }
   .label {
     font-size: var(--fs-satz);

@@ -16,8 +16,10 @@
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import Schalter from '../../muster/Schalter.svelte';
   import Blattliste from '../../muster/Blattliste.svelte';
+  import Feld from '../../muster/Feld.svelte';
   import type { AppEinstellungen } from '../../daten/schema';
   import { EINSTELLUNGEN_ID } from '../../daten/schema';
+  import { haptik, haptikSetzen, tippen } from '../../muster/haptik.svelte';
 
   let { onZurueck }: { onZurueck: () => void } = $props();
 
@@ -57,6 +59,28 @@
 
 <Kopfzeile titel="Verhalten" {onZurueck} />
 
+<!-- E1: Geräte-Einstellung, liegt im localStorage und nicht im Export
+     (muster/haptik.svelte.ts). Steht deshalb außerhalb des
+     {#if bestand.einstellungen}: sie braucht keinen Datensatz. -->
+<h2>Bedienung</h2>
+<Blattliste>
+  <div class="einstellung-zeile">
+    <Schalter
+      label="Vibration beim Tippen"
+      an={haptik.an}
+      onWahl={(a) => {
+        haptikSetzen(a);
+        tippen();
+      }}
+    />
+    <p class="erklaerung">
+      {haptik.an
+        ? 'Ein kurzer Impuls bei Auswahl, Urteil, Umsortieren und Stepper. Gilt nur für dieses Gerät.'
+        : 'Keine Vibration. Gilt nur für dieses Gerät.'}
+    </p>
+  </div>
+</Blattliste>
+
 {#if bestand.einstellungen}
   <h2>Beim Bestellen</h2>
   <Blattliste>
@@ -94,37 +118,40 @@
   <h2>Bestand</h2>
   <Blattliste>
     <div class="formularzeile">
-      <span class="formularzeile-label">Knapp</span>
-      <input
-        class="eingabefeld-text zahl schmal"
-        type="text"
-        inputmode="numeric"
-        value={bestand.einstellungen.bestandKnappBezuege}
-        onchange={(e) => einstellungAendern('bestandKnappBezuege', Math.max(0, Math.round(Number(e.currentTarget.value.replace(',', '.')))))}
+      <Feld
+        label="Knapp"
+        typ="zahl"
+        modus="sofort"
+        anordnung="links"
+        stellen={0}
+        einheit="Bezüge übrig"
+        wert={bestand.einstellungen.bestandKnappBezuege}
+        onSpeichern={(w) => einstellungAendern('bestandKnappBezuege', Math.max(0, Math.round(w ?? 0)))}
       />
-      <span class="einheit">Bezüge übrig</span>
     </div>
     <div class="formularzeile">
-      <span class="formularzeile-label">Angebrochen</span>
-      <input
-        class="eingabefeld-text zahl schmal"
-        type="text"
-        inputmode="numeric"
-        value={bestand.einstellungen.bestandFrischWochen}
-        onchange={(e) => einstellungAendern('bestandFrischWochen', Math.max(1, Math.round(Number(e.currentTarget.value.replace(',', '.')))))}
+      <Feld
+        label="Angebrochen"
+        typ="zahl"
+        modus="sofort"
+        anordnung="links"
+        stellen={0}
+        einheit="Wochen"
+        wert={bestand.einstellungen.bestandFrischWochen}
+        onSpeichern={(w) => einstellungAendern('bestandFrischWochen', Math.max(1, Math.round(w ?? 1)))}
       />
-      <span class="einheit">Wochen</span>
     </div>
     <div class="formularzeile">
-      <span class="formularzeile-label">Eingefroren</span>
-      <input
-        class="eingabefeld-text zahl schmal"
-        type="text"
-        inputmode="numeric"
-        value={bestand.einstellungen.bestandEingefrorenMonate}
-        onchange={(e) => einstellungAendern('bestandEingefrorenMonate', Math.max(1, Math.round(Number(e.currentTarget.value.replace(',', '.')))))}
+      <Feld
+        label="Eingefroren"
+        typ="zahl"
+        modus="sofort"
+        anordnung="links"
+        stellen={0}
+        einheit="Monate"
+        wert={bestand.einstellungen.bestandEingefrorenMonate}
+        onSpeichern={(w) => einstellungAendern('bestandEingefrorenMonate', Math.max(1, Math.round(w ?? 1)))}
       />
-      <span class="einheit">Monate</span>
     </div>
   </Blattliste>
   <p class="erklaerung ausserhalb">
@@ -149,10 +176,5 @@
      ein Satz erklaert alle drei Bestand-Felder auf einmal. */
   .erklaerung.ausserhalb {
     margin: var(--r1) 0 var(--r5);
-  }
-  .einheit {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--gedaempft);
   }
 </style>

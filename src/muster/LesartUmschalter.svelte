@@ -47,9 +47,8 @@
     border-radius: var(--r-pille);
     padding: var(--segment-bahn-polster);
   }
-  /* Redesign v2, Etappe 1 hatte hier Sans probiert, wurde am echten Gerät
-     zusammen mit Knopf.svelte .primaer zurueckgedreht — zurueck auf Serif,
-     dieselbe Schriftart wie Kaffeeblatt Name/Röster. */
+  /* Bedienelement: Sans (E1). Kein Umbruch — „auf X g“ stand sonst in
+     zwei Zeilen, wenn die Leiste neben der Summe schmal wird. */
   .feld {
     flex: 1;
     min-height: var(--segment-feld-hoehe);
@@ -57,8 +56,10 @@
     border-radius: var(--r-pille);
     background: transparent;
     color: var(--satz);
-    font-family: var(--schrift);
+    font-family: var(--schrift-sans);
     font-size: var(--fs-urteil);
+    white-space: nowrap;
+    padding: 0 var(--r3);
     cursor: pointer;
     transition: background var(--t-auswahl) var(--e-rein);
   }

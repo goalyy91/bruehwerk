@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Muehleblatt — Teil G der Korrekturrunde: Geraete selbst pflegen, ohne
   // Code-Aenderung. Anders als Kaffeeblatt/Profilblatt speichert dieses
   // Formular NICHT pro Feld automatisch: rpmBereich und rpmEinstellbar
@@ -61,17 +62,13 @@
     }
   }
 
-  function zahl(e: Event): number {
-    return Number((e.currentTarget as HTMLInputElement).value.replace(',', '.'));
-  }
 </script>
 
 <Kopfzeile titel={bestehend ? 'Mühle bearbeiten' : 'Neue Mühle'} {onZurueck} />
 
 <Blattliste>
 <div class="formularzeile">
-  <span class="formularzeile-label">Name</span>
-  <input class="eingabefeld-text" type="text" bind:value={entwurf.name} />
+  <Feld label="Name" modus="formular" anordnung="links" bind:wert={entwurf.name} />
 </div>
 <div class="formularzeile spalte">
   <span class="formularzeile-label">Skala</span>
@@ -86,38 +83,62 @@
      weisse Kasten um Min/Max/Schritt aus Julians Screenshot. Dieselben Werte
      jetzt als normale Formularzeilen in derselben einen Karte. -->
 <div class="formularzeile">
-  <span class="formularzeile-label">Min</span>
-  <input class="eingabefeld-text zahl schmal" type="text" inputmode="decimal"
-    value={entwurf.skala.min} onchange={(e) => (entwurf.skala = { ...entwurf.skala, min: zahl(e) })} />
+  <Feld
+    label="Min"
+    typ="zahl"
+    modus="formular"
+    anordnung="links"
+    bind:wert={() => entwurf.skala.min, (w) => (entwurf.skala = { ...entwurf.skala, min: (w ?? 0) })}
+  />
 </div>
 <div class="formularzeile">
-  <span class="formularzeile-label">Max</span>
-  <input class="eingabefeld-text zahl schmal" type="text" inputmode="decimal"
-    value={entwurf.skala.max} onchange={(e) => (entwurf.skala = { ...entwurf.skala, max: zahl(e) })} />
+  <Feld
+    label="Max"
+    typ="zahl"
+    modus="formular"
+    anordnung="links"
+    bind:wert={() => entwurf.skala.max, (w) => (entwurf.skala = { ...entwurf.skala, max: (w ?? 0) })}
+  />
 </div>
 <div class="formularzeile">
-  <span class="formularzeile-label">Schritt</span>
-  <input class="eingabefeld-text zahl schmal" type="text" inputmode="decimal"
-    value={entwurf.skala.schritt} onchange={(e) => (entwurf.skala = { ...entwurf.skala, schritt: zahl(e) })} />
+  <Feld
+    label="Schritt"
+    typ="zahl"
+    modus="formular"
+    anordnung="links"
+    bind:wert={() => entwurf.skala.schritt, (w) => (entwurf.skala = { ...entwurf.skala, schritt: (w ?? 0) })}
+  />
 </div>
 <div class="formularzeile">
   <Schalter label="Drehzahl einstellbar" an={entwurf.rpmEinstellbar} onWahl={(a) => (entwurf.rpmEinstellbar = a)} />
 </div>
 {#if entwurf.rpmEinstellbar}
   <div class="formularzeile">
-    <span class="formularzeile-label">Drehzahl Min</span>
-    <input class="eingabefeld-text zahl schmal" type="text" inputmode="decimal" value={entwurf.rpmBereich?.min ?? 0}
-      onchange={(e) => (entwurf.rpmBereich = { min: zahl(e), max: entwurf.rpmBereich?.max ?? 0, schritt: entwurf.rpmBereich?.schritt ?? 1 })} />
+    <Feld
+      label="Drehzahl Min"
+      typ="zahl"
+      modus="formular"
+      anordnung="links"
+      bind:wert={() => entwurf.rpmBereich?.min ?? 0, (w) => (entwurf.rpmBereich = { min: (w ?? 0), max: entwurf.rpmBereich?.max ?? 0, schritt: entwurf.rpmBereich?.schritt ?? 1 })}
+    />
   </div>
   <div class="formularzeile">
-    <span class="formularzeile-label">Drehzahl Max</span>
-    <input class="eingabefeld-text zahl schmal" type="text" inputmode="decimal" value={entwurf.rpmBereich?.max ?? 0}
-      onchange={(e) => (entwurf.rpmBereich = { min: entwurf.rpmBereich?.min ?? 0, max: zahl(e), schritt: entwurf.rpmBereich?.schritt ?? 1 })} />
+    <Feld
+      label="Drehzahl Max"
+      typ="zahl"
+      modus="formular"
+      anordnung="links"
+      bind:wert={() => entwurf.rpmBereich?.max ?? 0, (w) => (entwurf.rpmBereich = { min: entwurf.rpmBereich?.min ?? 0, max: (w ?? 0), schritt: entwurf.rpmBereich?.schritt ?? 1 })}
+    />
   </div>
   <div class="formularzeile">
-    <span class="formularzeile-label">Drehzahl Schritt</span>
-    <input class="eingabefeld-text zahl schmal" type="text" inputmode="decimal" value={entwurf.rpmBereich?.schritt ?? 1}
-      onchange={(e) => (entwurf.rpmBereich = { min: entwurf.rpmBereich?.min ?? 0, max: entwurf.rpmBereich?.max ?? 0, schritt: zahl(e) })} />
+    <Feld
+      label="Drehzahl Schritt"
+      typ="zahl"
+      modus="formular"
+      anordnung="links"
+      bind:wert={() => entwurf.rpmBereich?.schritt ?? 1, (w) => (entwurf.rpmBereich = { min: entwurf.rpmBereich?.min ?? 0, max: entwurf.rpmBereich?.max ?? 0, schritt: (w ?? 0) })}
+    />
   </div>
 {/if}
 </Blattliste>

@@ -19,9 +19,16 @@
 <script lang="ts">
   // Muster 5 · Ist gegen Ziel (Übergabe, Abschnitt 2 · K3 K5 K6).
   // Ziel im Gruppenkopf (11 px Versalien), Ist-Werte mit dem Ziel vorbelegt.
-  // Reihenfolge Output → Preinfusion → Zeit. Alle Werte 19 px rechtsbündig
-  // in fester Spalte — als CSS-Grid über alle Zeilen, damit die Spalte
+  // Reihenfolge Output → Preinfusion → Zeit. Alle Werte rechtsbündig in
+  // fester Spalte — als CSS-Grid über alle Zeilen, damit die Spalte
   // unabhängig von den einzelnen Zeileninhalten bündig bleibt.
+  //
+  // E1 (Lastenheft Abschnitt 4, plan-e1.md Strang A): neues Aussehen bei
+  // gleicher Schnittstelle — Felder mit sichtbarer Grenze und Fokus, Zahlen
+  // deutsch, Abweichungssatz aus muster/abweichung.ts („2 g mehr als Ziel“,
+  // dieselbe Formulierung wie die Messzeile). Nachfolger der Ist-Zeile ist
+  // Messzeile.svelte (Stepper statt Tippen); der Umbau der Shot-Erfassung
+  // darauf ist E5.
   //
   // Visueller Redesign-Reset (Handoff 3.9, Fassung „Finalisierung"): der
   // Führungswert bekommt keine Sonderauszeichnung mehr — kein 44-px-Sprung,
@@ -36,6 +43,8 @@
   import { untrack } from 'svelte';
   import { alsMinutenSekunden, ausMinutenSekunden } from '../domain/zeit';
   import { pruefeSpielraum, SPIELRAUM_VORGABE, type GemesseneGroesse } from '../domain/spielraum';
+  import { zahl, mitEinheit, liesZahl } from '../domain/zahl';
+  import { beschreibeAbweichung } from './abweichung';
 
   let {
     titel,
@@ -56,12 +65,27 @@
     onAenderung?.(ist);
   });
 
-  function aendern(i: number, roh: string) {
-    const zahl = zeilen[i]?.mmss ? ausMinutenSekunden(roh) : Number(roh.replace(',', '.'));
-    if (Number.isNaN(zahl)) return;
-    ist[i] = zahl;
+  // E1: liesZahl statt Number(): versteht Komma und Punkt, und ein leeres
+  // oder unlesbares Feld wird nicht still zu 0 (K64) — es zeigt wieder den
+  // letzten Wert.
+  function aendern(i: number, feld: HTMLInputElement) {
+    const zeile = zeilen[i];
+    if (!zeile) return;
+    const neu = zeile.mmss ? (feld.value.trim() === '' ? null : ausMinutenSekunden(feld.value)) : liesZahl(feld.value);
+    if (neu === null) {
+      feld.value = anzeige(zeile, ist[i] ?? zeile.ziel);
+      return;
+    }
+    ist[i] = neu;
     beruehrt[i] = true;
+    feld.value = anzeige(zeile, neu);
   }
+
+  function anzeige(zeile: IstGegenZielZeile, wert: number): string {
+    return zeile.mmss ? alsMinutenSekunden(wert) : zahl(wert, { stellen: 2 });
+  }
+
+  const id = $props.id();
 
   // Preinfusion hat keinen eigenen Spielraum und misst sich wie die Zeit
   // (der Aufrufer reicht dafuer spielraum.zeit herein).
@@ -86,8 +110,8 @@
   }
 </script>
 
-<div class="feld">
-  <div class="gruppenkopf">{titel}</div>
+<div class="feld" role="group" aria-labelledby="{id}-titel">
+  <div class="gruppenkopf" id="{id}-titel">{titel}</div>
   {#each zeilen as zeile, i (zeile.label)}
     {@const wert = ist[i] ?? zeile.ziel}
     {@const beruehrtI = beruehrt[i] ?? false}
@@ -98,27 +122,33 @@
         class:halb={ausserMessreihe}
         class:voll={beruehrtI && !ausserMessreihe}
         class:ring={!beruehrtI}
+        aria-hidden="true"
       ></span>
-      <span class="label">{zeile.label}</span>
-      <input
-        class="wert zahl"
-        class:mmss={zeile.mmss}
-        type="text"
-        inputmode={zeile.mmss ? 'text' : 'decimal'}
-        value={zeile.mmss ? alsMinutenSekunden(wert) : wert}
-        onchange={(e) => aendern(i, e.currentTarget.value)}
-      />
-      <!-- m:ss traegt die Einheit schon im Doppelpunkt — "3:05 s" waere doppelt. -->
-      {#if !zeile.mmss}<span class="einheit">{zeile.einheit}</span>{/if}
+      <label class="label" for="{id}-{i}">{zeile.label}</label>
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="rahmen" onclick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}>
+        <input
+          id="{id}-{i}"
+          class="wert"
+          type="text"
+          inputmode={zeile.mmss ? 'text' : 'decimal'}
+          value={anzeige(zeile, wert)}
+          aria-describedby={ausserMessreihe || (beruehrtI && ausserhalbSpielraum(zeile, wert)) ? `${id}-${i}-satz` : undefined}
+          onchange={(e) => aendern(i, e.currentTarget)}
+        />
+        <!-- m:ss traegt die Einheit schon im Doppelpunkt — "3:05 s" waere doppelt. -->
+        {#if !zeile.mmss}<span class="einheit">{zeile.einheit}</span>{/if}
+      </div>
     </div>
     {#if ausserMessreihe}
-      <div class="satz">
-        außerhalb der Messreihe · {zeile.messreihe?.min} bis {zeile.messreihe?.max} {zeile.einheit} ·
+      <div class="satz" id="{id}-{i}-satz">
+        außerhalb der Messreihe · {zahl(zeile.messreihe?.min ?? 0)} bis {mitEinheit(zeile.messreihe?.max ?? 0, zeile.einheit)} ·
         Vorschlag entfällt
       </div>
     {:else if beruehrtI && ausserhalbSpielraum(zeile, wert)}
-      <div class="satz">
-        {wert > zeile.ziel ? 'mehr' : 'weniger'} als das Ziel, außerhalb des Spielraums (± {zeile.spielraum} {zeile.einheit})
+      <div class="satz" id="{id}-{i}-satz">
+        {beschreibeAbweichung(GROESSE[zeile.label], zeile.ziel, wert, { spielraum: zeile.spielraum, einheit: zeile.einheit, stellen: zeile.mmss ? 0 : 1 }).satz}
+        · Spielraum ± {mitEinheit(zeile.spielraum, zeile.einheit)}
       </div>
     {/if}
   {/each}
@@ -127,9 +157,9 @@
 <style>
   .feld {
     display: grid;
-    grid-template-columns: auto 1fr auto auto;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    column-gap: var(--r2);
+    column-gap: var(--r3);
     row-gap: var(--r2);
     padding: var(--r4);
     background: var(--blatt);
@@ -138,7 +168,8 @@
   .gruppenkopf {
     grid-column: 1 / -1;
     font-family: var(--schrift-sans);
-    font-size: var(--fs-label);
+    font-size: var(--fs-klein);
+    font-weight: var(--gw-stark);
     letter-spacing: var(--label-spacing);
     text-transform: uppercase;
     color: var(--gedaempft);
@@ -147,55 +178,63 @@
     display: contents;
   }
   .label {
-    line-height: 1;
-    font-size: var(--fs-bedienwort);
-    color: var(--satz);
-  }
-  .wert {
-    justify-self: end;
-    /* War "width: 4ch" — mit box-sizing:border-box frass das eigene
-       Innenpolster (padding) davon einen Teil weg, ein dreistelliger Wert
-       wie "240" schnitt sichtbar ab (Rueckmeldung 2026-09-12).
-       Zwischenzeitlich auf "min-width: 5ch" geaendert, um genau das zu
-       beheben — als echte Regression zurueckgekommen (Rueckmeldung
-       2026-09-11): ein <input> ohne eigene "width" nimmt in einer Grid-
-       Spalte mit "auto"-Groesse die Browser-Standardbreite eines
-       Textfelds (roughly 20 Zeichen), nicht die des Inhalts — die Zeile
-       quoll auf und drueckte das Label daneben fast weg. Eine harte
-       Breite (wie beim mmss-Feld direkt darunter) ist hier also kein
-       Kompromiss, sondern der einzig richtige Weg: 6ch bleibt reichlich
-       fuer vierstellige Werte plus Innenpolster, waechst aber nicht von
-       selbst weiter. */
-    width: 6ch;
-    line-height: 1;
-    text-align: right;
-    border: none;
-    border-radius: var(--r-wertfeld);
-    background: var(--vertiefung);
-    padding: var(--r1) var(--r2);
-    font-family: var(--schrift);
-    font-size: var(--fs-wert);
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-text);
     color: var(--tinte);
   }
-  .wert.mmss {
-    width: 5ch;
+  /* Feld nach Lastenheft: sichtbare Grenze (Feldrand), Fokus 2 px Akzent,
+     Einheit im Feld. Feste Breite: ein <input> in einer auto-Spalte nähme
+     sonst die Browser-Standardbreite (~20 Zeichen) — Rückmeldung 2026-09-11. */
+  .rahmen {
+    display: flex;
+    align-items: center;
+    gap: var(--r1);
+    width: var(--wertfeld-breite);
+    min-height: var(--tap);
+    padding: 0 var(--r3);
+    background: var(--blatt);
+    border: 1px solid var(--feldrand);
+    border-radius: var(--r-feld);
+    cursor: text;
+  }
+  .rahmen:focus-within {
+    border-color: var(--akzent);
+    box-shadow: 0 0 0 1px var(--akzent);
+  }
+  .wert {
+    flex: 1;
+    min-width: 0;
+    height: calc(var(--tap) - 2px);
+    padding: 0;
+    border: none;
+    background: transparent;
+    text-align: right;
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-abschnitt);
+    font-variant-numeric: var(--zahl-features);
+    color: var(--tinte);
+  }
+  .wert:focus,
+  .wert:focus-visible {
+    outline: none;
   }
   .einheit {
-    justify-self: end;
-    line-height: 1;
+    flex: none;
     font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
+    font-size: var(--fs-neben);
     color: var(--gedaempft);
   }
   .satz {
-    grid-column: 1 / -1;
-    font-size: var(--fs-satz);
-    color: var(--satz);
-    padding-left: calc(var(--zeichen) + var(--r2));
+    grid-column: 2 / -1;
+    margin-top: calc(var(--r1) * -1);
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-neben);
+    color: var(--achtung);
   }
 
+  /* Herkunft (K54): Ring = übernommen (vorbelegt), Punkt = gemessen,
+     halb = außerhalb der Messreihe. */
   .zeichen {
-    align-self: center;
     flex: none;
     width: var(--zeichen);
     height: var(--zeichen);

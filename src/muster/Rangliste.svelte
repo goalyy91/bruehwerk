@@ -107,6 +107,7 @@
     text-align: left;
     font-family: inherit;
     cursor: pointer;
+    min-height: var(--tap);
   }
   .balkenspur {
     flex: 1;
@@ -141,5 +142,6 @@
     font-size: var(--fs-meta);
     text-align: left;
     cursor: pointer;
+    min-height: var(--tap);
   }
 </style>

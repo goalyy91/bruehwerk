@@ -53,6 +53,12 @@ class Navigation {
     const horcher = () => {
       const vorherigeTiefe = this.#tiefe;
       this.#tiefe = this.#tiefeAusZustand();
+      // Zurück auf denselben Pfad = eine Überlagerung (Sheet, Datenblatt)
+      // schließt sich. Die Seite darunter bleibt, wie sie war: kein
+      // Richtungswechsel (der die Seitenanimation auslöste) und kein Scroll
+      // auf die gemerkte bzw. Null-Position (Befund Strang B, E1).
+      const pfad = zuPfad(location.hash ? ausPfad(aktuellerPfad()) : START);
+      if (pfad === zuPfad(this.aktuell)) return;
       this.richtung = this.#tiefe < vorherigeTiefe ? 'zurueck' : 'vor';
       // Nie history.state blind uebernehmen — der Pfad wird immer neu
       // geparst, auch wenn state() beschaedigt oder fremd ist.

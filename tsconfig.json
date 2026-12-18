@@ -21,6 +21,7 @@
     "src/**/*.ts",
     "src/**/*.svelte",
     "tests/**/*.ts",
+    "werkzeuge/**/*.ts",
     "*.config.ts"
   ]
 }

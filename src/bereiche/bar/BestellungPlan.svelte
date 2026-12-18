@@ -380,7 +380,7 @@
   }
   .getraenke {
     font-family: var(--schrift-sans);
-    font-size: 12.5px;
+    font-size: var(--fs-klein);
     color: var(--gedaempft);
   }
   .meta {
@@ -464,7 +464,7 @@
     background: var(--blatt);
     color: var(--akzent);
     font-family: var(--schrift-sans);
-    font-size: 12.5px;
+    font-size: var(--fs-klein);
     font-weight: 600;
     padding: 9px 14px;
     border-radius: var(--r-pille);

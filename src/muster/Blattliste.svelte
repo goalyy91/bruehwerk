@@ -1,42 +1,58 @@
 <script lang="ts">
-  // Blattliste — Redesign v2, Etappe 8 Block D. Das Handoff nennt sie beim
-  // Namen (docs/design/redesign-v1-handoff.md, Abschnitt 6: Komponenten-
-  // Mapping für Kaffeeblatt/Einstellungen/Geräte), gebaut wurde sie nie —
-  // sieben Dateien bauten "Blatt mit Zeilen" seither wortgleich selbst nach
-  // (docs/design/offene-punkte-redesign.md, Abschnitt 30). Nur der äußere
-  // Rahmen: Blattfläche, Radius, Haarlinie zwischen den Kindern, der
-  // Redesign-v2-Schatten, den Bar/Kaffeeblatt/Bestellungs-Ablauf schon
-  // haben und die übrige App bisher nicht.
+  // Blattliste · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4,
+  // „Zeile … Gruppen mit kleinem Titel darüber“). Der Rahmen einer Gruppe:
+  // Blattfläche, Kartenradius 18, weicher Schatten, Haarlinie zwischen den
+  // Kindern.
   //
-  // Bewusst nur der Rahmen, keine feste Zeilenform: manche Aufrufer setzen
-  // Blattzeile.svelte hinein (die einfache Name+Chevron/Akzent-Zeile),
-  // andere (Personen, Beobachtungen, Temperatur-Referenz) haben eigenes
-  // Zeileninnenleben — Kontextmenü, Aufklapp-Formular, Herkunftszeichen —
-  // und bleiben dabei, nur der Rahmen um sie herum wird gemeinsam.
+  // Bewusst nur der Rahmen, keine feste Zeilenform: die meisten Kinder sind
+  // Zeile/Blattzeile, manche Bildschirme haben eigenes Zeileninnenleben
+  // (Personen, Beobachtungen, Temperatur-Referenz) und bleiben dabei.
   //
-  // Direkte Kind-Elemente kriegen ihre Trennlinie über einen globalen
-  // Selektor (":global(* + *)") — Svelte scoped sonst nur, was diese
-  // Komponente selbst schreibt, nicht den Inhalt eines Snippets.
-
+  // Neu und optional: `titel` — der kleine Gruppentitel darüber (globales h2
+  // aus tokens.css). Bisherige Aufrufe ohne titel bleiben unverändert.
+  //
+  // Trennlinie: zwischen zwei Zeilen mit Icon beginnt sie nach der
+  // Icon-Kachel (Lastenheft), sonst über die volle Innenbreite. Die Regeln
+  // greifen über :global, weil Svelte den Inhalt eines Snippets nicht scoped.
   import type { Snippet } from 'svelte';
 
-  let { children }: { children: Snippet } = $props();
+  let { titel, children }: { titel?: string; children: Snippet } = $props();
 </script>
 
-<div class="blattliste">
-  {@render children()}
-</div>
+{#if titel}
+  <section class="gruppe">
+    <h2>{titel}</h2>
+    <div class="blattliste">{@render children()}</div>
+  </section>
+{:else}
+  <div class="blattliste">{@render children()}</div>
+{/if}
 
 <style>
+  .gruppe > h2 {
+    margin: 0 0 var(--r2) var(--r4);
+  }
   .blattliste {
     background: var(--blatt);
-    border-radius: var(--r-blatt);
+    border-radius: var(--r-karte);
     padding: 0 var(--r4);
-    box-shadow: 0 8px 22px -14px var(--schatten);
+    box-shadow: var(--schatten-karte);
     display: flex;
     flex-direction: column;
   }
   .blattliste > :global(* + *) {
+    border-top: 1px solid var(--linie);
+  }
+  /* Zwei Icon-Zeilen untereinander: Linie erst nach der Kachel. */
+  .blattliste > :global(.mit-icon + .mit-icon) {
+    border-top: none;
+  }
+  .blattliste > :global(.mit-icon + .mit-icon)::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: calc(var(--r4) + var(--icon-kachel) + var(--r3));
     border-top: 1px solid var(--linie);
   }
 </style>

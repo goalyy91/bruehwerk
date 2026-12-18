@@ -10,8 +10,8 @@ konsistente, im Alltag schnelle App**, die sich wie eine persönliche Werkstatt 
 nicht wie ein Dashboard.
 
 Grundlage sind die neunundsiebzig Gestaltungspunkte (`K1`–`K79`) aus den sechs
-Design-Sitzungen, das Tokenblatt `src/muster/tokens.css` und die 22 Muster-Komponenten
-in `src/muster/`. Diese Regeln ändern daran nichts — sie legen fest, in welcher
+Design-Sitzungen, das Tokenblatt `src/muster/tokens.css` und der Baukasten in
+`src/muster/` (seit E1 des Umbaus, Dezember 2026, siehe Regel 6). Diese Regeln ändern daran nichts — sie legen fest, in welcher
 Reihenfolge man denkt, wenn ein neuer Bildschirm oder eine neue Informationshierarchie
 entsteht.
 
@@ -103,13 +103,17 @@ dahin noch hinter dem Menü versteckt war. Erst wenn eine Aktion für sich genom
 selten ist, wandert *sie* ins Menü — nicht weil eine zweite Aktion existiert, sondern
 weil sie selbst es rechtfertigt.
 
-**Bewusst kein Bottom Sheet.** `AuswahlListe.svelte` deckt „zuklappbare Auswahl aus
-mehreren Werten" bereits ab, ein zweiter Baustein für denselben Zweck wäre Redundanz
-(Regel 12, Konsistenz vor Einzellösung).
+**Bearbeiten und Auswählen öffnen ein Sheet** (`Sheet.svelte`, seit E1). Die frühere
+Regel „bewusst kein Bottom Sheet“ ist aufgehoben (Julian, 18.12.2026): Formulare, die
+mitten in der Seite aufklappen, waren einer der Gründe für den Eindruck „anfängermäßig“.
+Ein Sheet legt genau einen Verlaufseintrag an, die Zurück-Geste schließt es. Ausnahme
+bleibt der Schnellweg der Bar: dort wäre ein Sheet ein Tipp mehr (Regel 7), deshalb
+bleibt `Einzelauswahl.svelte` eine Chipreihe.
 
-**Bewusst keine Wischgeste zum Löschen** (K44) — auch nicht, wenn eine Referenz-App das
-so macht. Einen Schritt mitten im Aufguss oder ein Gerät wegzuwischen bemerkt man zu
-spät.
+**Wischen schließt, es löscht nie** (K44). Ein Sheet darf man nach unten wegziehen;
+keine Zeile, kein Schritt und kein Gerät verschwindet durch eine Wischgeste — auch
+nicht, wenn eine Referenz-App das so macht. Einen Schritt mitten im Aufguss
+wegzuwischen bemerkt man zu spät.
 
 ---
 
@@ -124,44 +128,77 @@ unnötigen Formulare — stattdessen die vorhandenen Auswahl-Muster:
 | `Einzelauswahl.svelte` | einzelne Option aus wenigen |
 | `Urteil.svelte` | Shot-Urteil `daneben · okay · sehr gut` |
 | `Schalter.svelte` | Ein/Aus, z. B. Koffein `normal · entkoffeiniert` |
-| `AuswahlListe.svelte` | zuklappbares Auswahlfeld für längere Listen, **kein** offenes `<select>`-Äquivalent |
+| `Auswahlchips.svelte` | Einzel- oder Mehrfachauswahl aus wenigen Werten als Chipreihe |
+| `Auswahl.svelte` | längere Listen: ein Feld, das ein Sheet mit der Liste öffnet. **Ersetzt jedes `<select>`** |
 
-**Sprachlich wichtig:** Das Wort *Chip* ist in Brühwerk belegt — ein Chip ist eine
-**Auffälligkeit mit Stärke** (K53, `Chips.svelte`, z. B. „deutlich papierig"), kein
-allgemeines Auswahlelement. Ein Chip trägt immer eine Stärke, die durch mehrfaches
-Tippen wechselt; für reine Zustandsauswahl ohne Stärke gilt eines der Muster oben.
+**Sprachlich wichtig:** `Chips.svelte` ist die **Auffälligkeit mit Stärke** (K53,
+z. B. „deutlich papierig“), die durch mehrfaches Tippen wechselt. `Auswahlchips.svelte`
+ist die reine Zustandsauswahl ohne Stärke. Für beide gilt: **die Position eines Chips
+ist fest** — Auswählen ändert den Zustand, nie die Reihenfolge (Audit F-35, Julian
+18.12.2026). Ein Chip, der beim Antippen an den Anfang springt, ist ein Fehler.
 
 ---
 
 ## 6. Das vorhandene Design-System — nicht neu erfinden
 
-Brühwerk hat bereits einen kleinen, verbindlichen Komponentenbaukasten. Neue Varianten
-entstehen nur, wenn eine konkrete Aufgabe mit dem Vorhandenen nicht lösbar ist.
+Brühwerk hat einen verbindlichen Baukasten, seit E1 des Umbaus (Dezember 2026,
+`docs/umbau/lastenheft-e1.md`, Designrichtung „Werkstatt warm“). Neue Varianten
+entstehen nur, wenn eine konkrete Aufgabe mit dem Vorhandenen nicht lösbar ist. Alles
+steht im **Musterblatt** (Einstellungen → Musterblatt), mit jedem Zustand, hell und
+dunkel.
 
-**Tokens** (`src/muster/tokens.css`):
+**Tokens** (`src/muster/tokens.css`), Rollen statt Farbwerten:
 
-- Fläche: `--grund` (Hintergrund) · `--ruhig` · `--feld` · `--feld-blatt` als
-  Flächenhierarchie über Farbwerte — **keine Schatten**.
-- Text: `--tinte` (Titel) · `--satz` (Inhalt) · `--gedaempft` (Meta/Sekundär).
-- Akzent: `--akzent` (kein „Primärfarbe"-Konzept mit gefüllten Buttons — der Akzent ist
-  zurückhaltend eingesetzt), `--achtung`, `--kritisch`.
-- Typografie: `--fs-fuehrung` (44 px, Führungswert) · `--fs-titel` · `--fs-urteil` ·
-  `--fs-satz` · `--fs-meta` · `--fs-label`.
-- Abstand/Radius: `--seitenrand`, `--treffer` (48 px Trefferfläche), `--r1`–`--r7`.
-  `--radius-feld: 0` und `--radius-chip: 2px` sind bewusst harte Kanten, kein
-  App-typisches Abrunden.
-- Bewegung: `--t-ebene`, `--t-auswahl`, `--t-uebernehmen` mit `--e-rein`/`--e-raus`,
-  `prefers-reduced-motion` global respektiert.
+- Flächen: `--grund` (Seite) · `--blatt` (Karten, Sheets, Felder) · `--gedrueckt` ·
+  `--linie`. Karten und Sheets heben sich mit leichtem **Schatten** ab
+  (`--schatten-karte`), die frühere Regel „keine Schatten“ ist aufgehoben.
+- Text: `--tinte` · `--gedaempft`. Felder: `--feldrand` (sichtbare Grenze, ≥ 3:1).
+- Akzent: `--akzent`, `--akzent-flaeche`, `--auf-akzent`; Zustände `--gut`,
+  `--achtung`, `--kritisch` je mit Fläche. Jedes Text-Hintergrund-Paar ist in beiden
+  Themes auf WCAG AA geprüft (`tests/tokens-kontrast.test.ts`).
+- Schrift: **Source Serif 4 nur für Überschriften und große Zahlen**, alles, was man
+  bedient oder liest, in **Source Sans 3**. Größen nur in rem (`--fs-titel-gross`,
+  `--fs-abschnitt`, `--fs-text`, `--fs-neben`, `--fs-klein`), nie in px.
+- Maße: `--tap` 44 px Mindest-Tippfläche, `--zeile` 52 px Zeilenhöhe, Radien
+  `--r-feld` 14 · `--r-karte` 18 · `--r-sheet` 24. Die früheren harten Kanten sind
+  aufgehoben.
+- Bewegung: Druck skaliert auf 0,96 in 120 ms (`.druck`), Sheet 260 ms, Snackbar
+  220 ms; `prefers-reduced-motion` schaltet alles ab. Vibration 8 ms beim Tippen,
+  abschaltbar unter Einstellungen → Verhalten (`haptik.svelte.ts`).
+- Zahlen immer über `domain/zahl.ts` (`zahl`, `mitEinheit`, `liesZahl`): deutsches
+  Komma, geschütztes Leerzeichen vor der Einheit, nie `toFixed` im Bild.
 
-**Muster** (`src/muster/`, 22 Bausteine, vollständige Liste im Musterblatt
-`src/bereiche/Musterblatt.svelte`): u. a. `Ablaufliste`, `AuswahlListe`,
-`BausteinListe`, `Bohnen`, `Chips`, `DoppelteEinheit`, `DrillDown`, `Einzelauswahl`,
-`Herkunft`, `IstGegenZiel`, `Kopfzeile`, `LesartUmschalter`, `Rangliste`, `Schalter`,
-`Segment`, `Sterne`, `Treppe`, `Urteil`, `Verlaufskurve`, `VorbelegteFrage`,
-`Vorschlag`, `Werteliste`.
+**Bausteine** (`src/muster/`), die wichtigsten:
 
-Vor jedem neuen Baustein: passt eines der 22 Muster mit kleiner Anpassung? Erst wenn
-das nachweislich nicht geht, entsteht ein neues Muster — und es gehört ins Musterblatt
+| Baustein | Wofür |
+| --- | --- |
+| `Feld` | jedes Eingabefeld: Label sichtbar, Einheit im Feld, Fehlertext darunter. Zwei Modi: `sofort` speichert beim Verlassen, `formular` liefert nur den Wert — gespeichert wird über den Knopf des Bildschirms. **Kein Mischzustand** je Bildschirm |
+| `Stepper` | Zahl mit − / +, gedrückt halten wiederholt, Wert antippen öffnet die Ziffern |
+| `Wertkachel` · `Messzeile` | Wert zeigen (Antippen öffnet den Stepper im Sheet) · gemessenen Wert gegen das Ziel, Abweichung als Satz |
+| `Sheet` | Ebene von unten für Bearbeiten und Auswahl |
+| `Auswahl` · `Auswahlchips` | Auswahl aus einer Liste (Sheet) · aus wenigen Werten (Chips) |
+| `Zeile` · `Blattliste` | Listenzeile ≥ 52 px · Karte, die Zeilen gruppiert |
+| `Schalter` | Ein/Aus, 51 × 31, als `role="switch"` |
+| `Segment` | zwei bis vier gleichwertige Ansichten |
+| `Knopf` | Primär (einer je Bildschirm), Sekundär, Text, Kritisch; deaktiviert bleibt lesbar |
+| `Kopfzeile` | Titel mit sichtbarem Rückweg |
+| `Snackbar` | Bestätigung nach Speichern oder Löschen, 4 s, optional „Rückgängig“ |
+| `Sortierliste` | Reihenfolge per Ziehgriff, Antippen bearbeitet im Sheet |
+| `Leerzustand` | was hier hingehört und wie es dahin kommt |
+
+Dazu die Fachmuster aus den Design-Sitzungen (`Chips`, `Urteil`, `Herkunft`,
+`DrillDown`, `Rangliste`, `Treppe`, `Verlaufskurve`, `VorbelegteFrage`, `Vorschlag`,
+`Ablaufliste`, `BausteinListe`, …).
+
+**Erzwungen, nicht angemahnt** (`tests/bildsprache.test.ts` mit den Regeln in
+`tests/bildsprache/`): kein `<select>` und kein eigenes Eingabefeld in `src/bereiche`,
+Eingaben in `src/muster` nur in den Eingabebausteinen und immer beschriftet, keine
+Schriftgröße in px, keine Serif auf einem Bedienelement, jedes antippbare Element mit
+Mindesthöhe aus einem Maß-Token, Chips nie sortiert, deaktiviert nie über halbe
+Deckkraft. Die Sperrklinke `ALTLASTEN` ist seit E1 leer.
+
+Vor jedem neuen Baustein: passt einer der vorhandenen mit kleiner Anpassung? Erst wenn
+das nachweislich nicht geht, entsteht ein neuer — und er gehört ins Musterblatt
 (Paket 01b, K74).
 
 ---
@@ -256,9 +293,10 @@ vorhandenen Mustern?
 - Diese Apps sind überwiegend **iOS-first**. Referenzgerät für Brühwerk ist
   Android/Chrome (`CLAUDE.md`, *Zwei Türen*) — ein iOS-typisches Pattern zu übernehmen
   ist kein Grund, eine Chrome-eigene Abhängigkeit oder iOS-Testaufwand einzugehen.
-- iOS-typische Patterns wie **Wischaktionen** oder **Bottom Sheets als Hauptnavigation**
-  stehen teils gegen bestehende Entscheidungen (K44, Regel 4 oben) und werden deshalb
-  nicht automatisch übernommen, nur weil eine Referenz-App sie nutzt.
+- iOS-typische Patterns wie **Wischaktionen zum Löschen** oder **Bottom Sheets als
+  Hauptnavigation** stehen gegen bestehende Entscheidungen (K44, Regel 4 oben) und
+  werden deshalb nicht automatisch übernommen, nur weil eine Referenz-App sie nutzt.
+  Sheets für Bearbeiten und Auswahl sind seit E1 Teil des Baukastens.
 
 Eine externe Inspiration wird erst Teil von Brühwerk, wenn sie den Drei-Perspektiven-
 Prozess bestanden hat.

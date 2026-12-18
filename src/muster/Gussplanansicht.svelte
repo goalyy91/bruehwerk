@@ -61,10 +61,10 @@
     font-size: var(--fs-meta);
     color: var(--gedaempft);
   }
-  /* Serif bewusst: die Zahl ist Inhalt, dieselbe Regel wie im Editor
-     (GussplanEditor.svelte). */
+  /* Sans seit E1, dieselbe Regel wie im Editor (GussplanEditor.svelte). */
   .wert {
-    font-family: var(--schrift);
+    font-family: var(--schrift-sans);
+    font-variant-numeric: var(--zahl-features);
     font-size: var(--fs-satz);
     color: var(--tinte);
     text-align: right;

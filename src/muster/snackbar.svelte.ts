@@ -1,0 +1,76 @@
+/**
+ * Snackbar — Rückmeldung nach jeder speichernden oder löschenden Aktion,
+ * optional mit „Rückgängig“ (Lastenheft E1, Abschnitt 4).
+ *
+ * Eine zentrale Funktion `melden()`, eine Ausgabestelle (Snackbar.svelte).
+ * Bildschirme rufen nur `melden`, sie bauen keine eigene Meldung. Es steht
+ * immer höchstens eine Meldung im Bild; eine neue ersetzt die alte.
+ *
+ * Dauer 4 s. Solange der Finger oder der Fokus auf der Meldung liegt, läuft
+ * die Zeit nicht weiter (WCAG 2.2.1: wer „Rückgängig“ ansteuert, soll es
+ * auch erreichen).
+ *
+ * Einbau in den Rahmen und in Bildschirme kommt mit E3 (Rückgängig) bzw.
+ * Schritt 3 — in E1 nur auf dem Musterblatt.
+ */
+
+export const SNACKBAR_DAUER_MS = 4000;
+
+export interface Meldung {
+  /** Fortlaufend; Svelte-Schlüssel, damit eine neue Meldung neu einblendet. */
+  nummer: number;
+  text: string;
+  /** Beschriftung der Aktion, Standard „Rückgängig“. */
+  aktionText?: string;
+  rueckgaengig?: () => void;
+}
+
+export const snackbar = $state<{ aktuell: Meldung | null }>({ aktuell: null });
+
+let zaehler = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let restMs = SNACKBAR_DAUER_MS;
+let gestartet = 0;
+
+function zeitStarten(ms: number): void {
+  clearTimeout(timer);
+  restMs = ms;
+  gestartet = Date.now();
+  timer = setTimeout(verwerfen, ms);
+}
+
+/** Zeigt eine Meldung. Gibt ihre Nummer zurück. */
+export function melden(meldung: { text: string; rueckgaengig?: () => void; aktionText?: string }): number {
+  zaehler += 1;
+  snackbar.aktuell = { nummer: zaehler, ...meldung };
+  zeitStarten(SNACKBAR_DAUER_MS);
+  return zaehler;
+}
+
+/** Nimmt die Meldung weg (Ablauf, Wischen, nach der Aktion). */
+export function verwerfen(): void {
+  clearTimeout(timer);
+  timer = undefined;
+  snackbar.aktuell = null;
+}
+
+/** Löst „Rückgängig“ aus und nimmt die Meldung weg — genau einmal. */
+export function rueckgaengigAusloesen(): void {
+  const aktion = snackbar.aktuell?.rueckgaengig;
+  verwerfen();
+  aktion?.();
+}
+
+/** Finger oder Fokus auf der Meldung: Zeit anhalten. */
+export function anhalten(): void {
+  if (!timer) return;
+  clearTimeout(timer);
+  timer = undefined;
+  restMs = Math.max(0, restMs - (Date.now() - gestartet));
+}
+
+/** Finger oder Fokus wieder weg: Restzeit weiterlaufen lassen (mindestens 1 s). */
+export function fortsetzen(): void {
+  if (timer || !snackbar.aktuell) return;
+  zeitStarten(Math.max(1000, restMs));
+}

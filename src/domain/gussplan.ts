@@ -22,6 +22,8 @@
  * Lesart — das Notion-Format war schon immer inkrementell pro Zeile.
  */
 
+import { zahl } from './zahl';
+
 export type Lesart = 'kumulativ' | 'inkrementell';
 
 export type GussMuster = 'zentrum' | 'spirale' | 'aussen';
@@ -68,9 +70,9 @@ export function bausteinZeile(b: GussplanBaustein, lesart: Lesart): string {
     case 'vorbereiten':
       return [b.filterSpuelen && 'Filter spülen', b.gefaessVorwaermen && 'Gefäß vorwärmen'].filter(Boolean).join(' · ') || '—';
     case 'bloom':
-      return `${b.menge} g${b.dauer !== undefined ? ` · ${b.dauer} s` : ''}`;
+      return `${zahl(b.menge)} g${b.dauer !== undefined ? ` · ${zahl(b.dauer)} s` : ''}`;
     case 'guss':
-      return `${lesart === 'kumulativ' ? 'auf' : '+'} ${b.zielmenge} g${b.dauer ? ` · ${b.dauer} s` : ''}${b.muster ? ` · ${b.muster}` : ''}`;
+      return `${lesart === 'kumulativ' ? 'auf' : '+'} ${zahl(b.zielmenge)} g${b.dauer ? ` · ${zahl(b.dauer)} s` : ''}${b.muster ? ` · ${b.muster}` : ''}`;
     case 'agitation':
       return b.art ?? '—';
     case 'warten':
@@ -81,9 +83,9 @@ export function bausteinZeile(b: GussplanBaustein, lesart: Lesart): string {
       // mehr, was hier steht.
       return b.notiz ? `bis ${b.notiz}` : 'bis';
     case 'bypass':
-      return `${b.menge} g${b.temperatur ? ` · ${b.temperatur} °C` : ''}`;
+      return `${zahl(b.menge)} g${b.temperatur ? ` · ${zahl(b.temperatur)} °C` : ''}`;
     case 'frei':
-      return `${b.rolle ?? 'Baustein'}${b.menge ? ` · ${b.menge} g` : ''}${b.dauer ? ` · ${b.dauer} s` : ''}`;
+      return `${b.rolle ?? 'Baustein'}${b.menge ? ` · ${zahl(b.menge)} g` : ''}${b.dauer ? ` · ${zahl(b.dauer)} s` : ''}`;
   }
 }
 
@@ -103,7 +105,7 @@ export function gesamtwasser(bausteine: readonly GussplanBaustein[], lesart: Les
 /** "1:16,7" — eine Nachkommastelle, deutsches Komma. */
 export function verhaeltnis(input: number, gesamtwasser: number): string {
   if (input <= 0) return '—';
-  return `1:${(gesamtwasser / input).toFixed(1).replace('.', ',')}`;
+  return `1:${zahl(gesamtwasser / input, { stellen: 1, fest: true })}`;
 }
 
 /**

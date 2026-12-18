@@ -1,34 +1,63 @@
 <script lang="ts">
-  // Segment — Auswahl aus 2-3 kurzen Optionen als durchgehende Leiste, alle
-  // Felder gleich breit (UX-2). Ersetzt Einzelauswahl ueberall dort, wo eine
-  // Zeile aus ungleich breiten Chips unruhig wirkt (Rueckmeldung zum
-  // Kaffees-Redesign) — fuer laengere oder unterschiedlich lange Optionen
-  // bleibt AuswahlListe.svelte die richtige Form.
+  // Segment · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4).
+  // Auswahl aus 2–4 kurzen Optionen als durchgehende Leiste, alle Felder
+  // gleich breit. Bahn in --gedrueckt, gewählte Option auf --blatt mit
+  // leichtem Schatten — die gewählte Option hebt sich ab wie ein Plättchen,
+  // statt sich einzufärben. Mindestens 44 px hoch.
   //
-  // Visueller Redesign-Reset (Handoff Abschnitt 3.8 "Segment"): Bahn in
-  // Vertiefung, Radius 999, Innenpolster 3, gewähltes Feld = Füllfläche.
-  // Der frühere Akzentstrich (Einzelauswahl u.a.) entfällt hier komplett zu-
-  // gunsten der einen gefüllten Fläche des Themes.
+  // Schnittstelle wie bisher (optionen, wert, onWahl). Neu, optional:
+  // `name` als zugänglicher Name der Gruppe und `deaktiviert`. Rollen:
+  // radiogroup/radio mit aria-checked — es ist immer genau eine gewählt.
+  // Vibration über tippen(), nur wenn sich die Wahl wirklich ändert.
+  import { tick } from 'svelte';
+  import { tippen } from './haptik.svelte';
 
   let {
     optionen,
     wert,
     onWahl,
+    name,
+    deaktiviert = false,
   }: {
     optionen: readonly { wert: string; label: string }[];
     wert: string;
     onWahl: (wert: string) => void;
+    name?: string;
+    deaktiviert?: boolean;
   } = $props();
+
+  function waehle(w: string) {
+    if (w === wert) return;
+    tippen();
+    onWahl(w);
+  }
+
+  // Pfeiltasten wie bei jeder Radiogruppe; nur die gewählte Option liegt in
+  // der Tab-Reihenfolge (roving tabindex).
+  function taste(e: KeyboardEvent) {
+    const richtung = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!richtung || deaktiviert) return;
+    e.preventDefault();
+    const i = optionen.findIndex((o) => o.wert === wert);
+    const ziel = optionen[(i + richtung + optionen.length) % optionen.length];
+    if (!ziel) return;
+    waehle(ziel.wert);
+    const gruppe = e.currentTarget as HTMLElement;
+    void tick().then(() => gruppe.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
+  }
 </script>
 
-<div class="segment" role="group">
+<div class="segment" role="radiogroup" aria-label={name} tabindex="-1" onkeydown={taste}>
   {#each optionen as option (option.wert)}
     <button
       type="button"
       class="feld"
       class:gewaehlt={option.wert === wert}
-      aria-pressed={option.wert === wert}
-      onclick={() => onWahl(option.wert)}
+      role="radio"
+      aria-checked={option.wert === wert}
+      tabindex={option.wert === wert ? 0 : -1}
+      disabled={deaktiviert}
+      onclick={() => waehle(option.wert)}
     >
       {option.label}
     </button>
@@ -38,28 +67,40 @@
 <style>
   .segment {
     display: flex;
-    gap: 2px;
-    background: var(--vertiefung);
-    border-radius: var(--r-pille);
+    gap: var(--segment-bahn-polster);
     padding: var(--segment-bahn-polster);
+    border-radius: var(--r-feld);
+    background: var(--gedrueckt);
   }
   .feld {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     min-height: var(--segment-feld-hoehe);
-    padding: 0 var(--r2);
+    padding: var(--r1) var(--r2);
     border: none;
-    border-radius: var(--r-pille);
+    border-radius: calc(var(--r-feld) - var(--segment-bahn-polster));
     background: transparent;
     color: var(--satz);
     font-family: var(--schrift-sans);
-    /* Etappe 9, Block D: eine Stufe unter dem Satz. Die Leiste ist Apparat,
-       kein Fliesstext — sie darf schmaler wirken als das, was sie umschaltet. */
-    font-size: var(--fs-segment);
+    font-size: var(--fs-neben);
+    font-weight: var(--gw-stark);
+    line-height: 1.2;
     cursor: pointer;
-    transition: background var(--t-auswahl) var(--e-rein);
+    transition:
+      background var(--t-auswahl) var(--e-rein),
+      box-shadow var(--t-auswahl) var(--e-rein);
   }
   .feld.gewaehlt {
-    background: var(--fuellung);
-    color: var(--auf-fuellung);
+    background: var(--blatt);
+    color: var(--tinte);
+    box-shadow: var(--schatten-druck);
+  }
+  .feld:active:not(.gewaehlt):not(:disabled),
+  :global([data-vorschau='gedrueckt']) .feld:not(.gewaehlt) {
+    background: color-mix(in srgb, var(--gedrueckt) 70%, var(--schalter-aus));
+  }
+  .feld:disabled {
+    cursor: default;
+    color: var(--gedaempft);
   }
 </style>

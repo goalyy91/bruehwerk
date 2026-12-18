@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Feld from '../../muster/Feld.svelte';
   // Kaffee anlegen — eigene Route (Navigations-Umbau UX-1), vorher ein
   // eingebettetes Formular am Ende der Liste. Ein halb ausgefuelltes
   // Formular muss auf Zurueck schliessen, nicht die App verlassen — das
@@ -14,7 +15,7 @@
   // docs/design/offene-punkte-redesign.md.
   //
   // Visueller Redesign-Reset, Paket 4: Textfelder ueber die globale
-  // Utility .eingabefeld-text aus tokens.css statt lokaler --feld-Box.
+  // Utility muster/Feld aus tokens.css statt lokaler --feld-Box.
 
   import { bestand, schreiben } from '../bestand.svelte';
   import { neueId } from '../../daten/id';
@@ -77,8 +78,8 @@
 <Kopfzeile titel="Neuer Kaffee" {onZurueck} />
 
 <div class="formular">
-  <input class="eingabefeld-text" type="text" placeholder="Name" bind:value={name} />
-  <input class="eingabefeld-text" type="text" placeholder="Röster" bind:value={roester} />
+  <Feld label="Name" modus="formular" bind:wert={name} />
+  <Feld label="Röster" modus="formular" bind:wert={roester} />
   <Segment
     optionen={[
       { wert: 'single', label: 'Single Origin' },
