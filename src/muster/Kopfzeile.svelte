@@ -1,127 +1,163 @@
 <script lang="ts">
-  // Kopfzeile — Ergaenzung zum Musterblatt (Korrekturrunde, Teil 5). Ein
-  // Titel, ein optionaler Zurueck-Chevron, eine Instanz pro Bildschirm.
+  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
+  // Kopfzeile · Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4).
   //
-  // Ersetzt die zuvor je Bildschirm wiederholten
-  // <button class="zurueck">…</button><h1>…</h1>-Paare. Der gemeldete Bug
-  // (zwei "‹"-Zeilen uebereinander beim Bearbeiten einer Muehle) kam nicht
-  // von dieser Komponente, sondern davon, dass zwei Bildschirme gleichzeitig
-  // eigene Navigations-Ebenen fuehrten — behoben durch einen einzigen
-  // Navigations-Eigentuemer je Bereich (siehe Einstellungen.svelte), nicht
-  // durch dieses Bauteil allein. Trotzdem: eine Kopfzeile, ein Zurueckweg,
-  // konsequent dieselbe Form ueberall (K78).
-
-  // UX-2: optionaler Aktions-Platz rechts (z. B. das Stift-Symbol zum
-  // Bearbeiten) — additiv, jeder bestehende Aufruf ohne `aktion` bleibt
-  // unveraendert.
+  // Eine Form für jeden Bildschirm: oben die Bedienreihe (Zurück oder
+  // Schließen links, 44 px; rechts die Aktionen), darunter der große
+  // Serif-Titel, darunter optional ein Untertitel in Gedämpft. Fehlt beides
+  // in der Bedienreihe, entfällt sie ganz, statt eine leere Zeile zu zeigen.
   //
-  // Visueller Redesign-Reset (Handoff 3.8/5): Rückweg als runder 38-px-
-  // Knopf auf Blattfläche, Zeichen im Akzent, statt reinem Text-Chevron.
+  // Schnittstelle wie bisher (46 Aufrufer): titel, onZurueck, aktion
+  // (Snippet), gross. `gross` hat keine Wirkung mehr — seit E1 ist jeder
+  // Titel groß (Lastenheft: „großer Serif-Titel“); der Parameter bleibt,
+  // damit kein Aufrufer bricht, und fällt in E5 weg.
   //
-  // Paket 2 (Kaffeeblatt der erste Aufrufer): zweite Titelgröße für
-  // Objektseiten (Handoff-Komponenten-Mapping "Titel Serif 26/600, bei
-  // Objektseiten 30-32 zweizeilig" — beides über dieselbe "Titelquelle"-
-  // Kopfzeile, nicht zwei Bauteile). `gross` ist additiv: Icon-Reihe
-  // (Rückweg + Aktion) rückt in eine eigene Zeile, der Titel steht als
-  // eigener 32/600-Block darunter statt inline daneben. Jeder bestehende
-  // Aufruf ohne `gross` bleibt exakt wie zuvor.
-  //
-  // Paket 4: `gross` traegt jetzt auch die Root-Tab-Screens (Kaffees,
-  // Einstellungen, Bar — Handoff nennt fuer sie explizit "Titel 32/600",
-  // ohne Rueckweg). Ohne onZurueck/aktion faellt die Icon-Reihe einfach
-  // weg, statt eine leere Zeile zu rendern.
-  //
-  // Paket 07: Bar.svelte verzichtet inzwischen ganz auf diese Kopfzeile —
-  // begruendete Einzelfall-Abweichung von der Root-Tab-Regel oben, siehe
-  // Kommentar dort. Die Begruessung uebernimmt die Headline-Rolle, die
-  // Tab-Leiste zeigt "Bar" ohnehin schon aktiv an.
+  // Neu und optional: `untertitel`, `schliessen` (× statt ‹ für Bildschirme,
+  // die man verlässt statt zurückgeht) und `pille` — eine Aktion als Pill
+  // rechts („+ Schritt“). Die Pill ist sichtbar 36 px hoch, die
+  // Trefferfläche bleibt 44 px.
   import type { Snippet } from 'svelte';
 
   let {
     titel,
+    untertitel,
     onZurueck,
+    schliessen = false,
     aktion,
-    gross = false,
+    pille,
+    gross: _gross = false,
   }: {
     titel: string;
+    untertitel?: string;
     onZurueck?: () => void;
+    /** × „schließen“ statt ‹ „zurück“ */
+    schliessen?: boolean;
     aktion?: Snippet;
+    pille?: { label: string; onKlick: () => void };
+    /** ohne Wirkung seit E1, siehe oben */
     gross?: boolean;
   } = $props();
 </script>
 
-{#if gross}
-  <header class="kopfzeile-gross">
-    {#if onZurueck || aktion}
-      <div class="iconreihe">
-        {#if onZurueck}
-          <button type="button" class="zurueck" onclick={onZurueck} aria-label="zurück">‹</button>
+<header class="kopfzeile">
+  {#if onZurueck || aktion || pille}
+    <div class="bedienreihe">
+      {#if onZurueck}
+        <button
+          type="button"
+          class="rueckweg druck"
+          onclick={onZurueck}
+          aria-label={schliessen ? 'schließen' : 'zurück'}
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            {#if schliessen}
+              <path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" />
+            {:else}
+              <path d="M12.5 4L6.5 10l6 6" stroke-linecap="round" stroke-linejoin="round" />
+            {/if}
+          </svg>
+        </button>
+      {/if}
+      <span class="rechts">
+        {#if aktion}{@render aktion()}{/if}
+        {#if pille}
+          <button type="button" class="pille druck" onclick={pille.onKlick}>
+            <span class="pille-flaeche">{pille.label}</span>
+          </button>
         {/if}
-        {#if aktion}<span class="aktion">{@render aktion()}</span>{/if}
-      </div>
-    {/if}
-    <h1 class="titel-gross">{titel}</h1>
-  </header>
-{:else}
-  <header class="kopfzeile">
-    {#if onZurueck}
-      <button type="button" class="zurueck" onclick={onZurueck} aria-label="zurück">‹</button>
-    {/if}
-    <h1>{titel}</h1>
-    {#if aktion}<span class="aktion">{@render aktion()}</span>{/if}
-  </header>
-{/if}
+      </span>
+    </div>
+  {/if}
+  <h1 class="titel">{titel}</h1>
+  {#if untertitel}<p class="untertitel">{untertitel}</p>{/if}
+</header>
 
 <style>
   .kopfzeile {
     display: flex;
-    align-items: center;
-    gap: var(--r2);
-    min-height: var(--treffer);
-    margin-bottom: var(--r4);
-  }
-  .kopfzeile-gross {
-    display: flex;
     flex-direction: column;
-    gap: var(--seitenrand);
-    margin-bottom: var(--seitenrand);
+    gap: var(--r2);
+    margin-bottom: var(--r5);
   }
-  .iconreihe {
+  .bedienreihe {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--r2);
+    min-height: var(--tap);
+    margin-bottom: var(--r2);
   }
-  .titel-gross {
-    font-size: var(--fs-blattitel);
+  .rechts {
+    display: flex;
+    align-items: center;
+    gap: var(--r2);
+    margin-left: auto;
+  }
+  .titel {
+    margin: 0;
+    font-family: var(--schrift-serif);
+    font-size: var(--fs-titel-gross);
     font-weight: var(--gw-titel);
     line-height: 1.12;
     letter-spacing: -0.02em;
-    margin: 0;
+    color: var(--tinte);
+    /* lange Kaffeenamen umbrechen statt aus dem Bild laufen, auch bei 200 % */
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
-  .zurueck {
+  .untertitel {
+    margin: 0;
+    font-size: var(--fs-neben);
+    color: var(--gedaempft);
+  }
+  .rueckweg {
     flex-shrink: 0;
-    width: var(--r-knopf-rund);
-    height: var(--r-knopf-rund);
+    width: var(--tap);
+    height: var(--tap);
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--blatt);
+    padding: 0;
     border: none;
     border-radius: 50%;
+    background: var(--blatt);
+    box-shadow: var(--schatten-druck);
     color: var(--akzent);
-    font-family: var(--schrift);
-    font-size: var(--fs-abschnitt);
-    line-height: 1;
     cursor: pointer;
   }
-  h1 {
-    flex: 1;
-    font-size: var(--fs-titel);
-    font-weight: var(--gw-titel);
-    margin: 0;
+  .rueckweg svg {
+    width: 20px;
+    height: 20px;
   }
-  .aktion {
-    flex-shrink: 0;
+  .rueckweg:active,
+  :global([data-vorschau='gedrueckt']) .rueckweg {
+    background: var(--gedrueckt);
+  }
+  /* Trefferfläche 44, sichtbare Pill 36 — die Fläche liegt innen. */
+  .pille {
     display: flex;
+    align-items: center;
+    min-height: var(--tap);
+    min-width: var(--tap);
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: var(--schrift-sans);
+    cursor: pointer;
+  }
+  .pille-flaeche {
+    display: flex;
+    align-items: center;
+    min-height: var(--pille-hoehe);
+    padding: 0 var(--r4);
+    border-radius: var(--r-pille);
+    background: var(--akzent-flaeche);
+    color: var(--akzent);
+    font-size: var(--fs-neben);
+    font-weight: var(--gw-stark);
+  }
+  .pille:active .pille-flaeche,
+  :global([data-vorschau='gedrueckt']) .pille-flaeche {
+    background: color-mix(in srgb, var(--akzent-flaeche) 80%, var(--akzent));
   }
 </style>

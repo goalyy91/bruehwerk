@@ -553,4 +553,15 @@ h2 {
   /* -- Strang B · Ebenen -- */
 
   /* -- Strang C · Bedienung -- */
+  /* Griff des Schalters: in beiden Themes hell, wie jedes native System —
+     der Schatten trägt die Form, nicht die Farbe. Deshalb bewusst die
+     helle Rohfarbe, nicht die umschaltende Rolle --blatt. */
+  --schalter-griff: var(--h-blatt);
+  --schalter-polster: 2px; /* (31 − 27) / 2 */
+  --pille-hoehe: 36px; /* sichtbare Pill-Aktion; die Trefferfläche bleibt 44 */
+  --chip-hoehe: var(--tap);
+  --chip-abstand: var(--r2);
+  --schatten-druck: 0 1px 2px var(--schatten-weich), 0 1px 1px var(--schatten-weich);
+  --schatten-karte: 0 1px 2px var(--schatten-weich), 0 8px 22px -14px var(--schatten);
+  --schatten-griff: 0 2px 4px var(--schatten), 0 0 0 0.5px var(--schatten-weich);
 }
