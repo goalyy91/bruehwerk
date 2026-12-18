@@ -113,10 +113,16 @@
     return vorbild?.ziel.mg ?? startwerteAusZubereitung({ typ, skala, startwerte: zubereitung?.startwerte }).mg;
   }
 
-  function geraeteOptionen(liste: readonly { id: string; name: string; ausgemustert?: boolean }[], standardId: string | undefined) {
+  // Ausgemustertes Gerät mit Kurzname, sonst schneidet die Zeile den Hinweis ab.
+  function geraeteOptionen(liste: readonly { id: string; name: string; kurzname?: string; ausgemustert?: boolean }[], standardId: string | undefined) {
     return liste.map((g) => ({
       wert: g.id,
-      label: g.id === standardId ? `${g.name} · Standard` : g.ausgemustert ? `${g.name} · nicht mehr vorhanden` : g.name,
+      label:
+        g.id === standardId
+          ? `${g.name} · Standard`
+          : g.ausgemustert
+            ? `${g.kurzname ?? g.name} · nicht mehr vorhanden`
+            : g.name,
     }));
   }
 
