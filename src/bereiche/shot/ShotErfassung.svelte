@@ -21,6 +21,7 @@
 
   import { bestand, schreiben, chargeStatusAktualisieren } from '../bestand.svelte';
   import { neueId } from '../../daten/id';
+  import { istAusErfassung } from '../../domain/erfassung';
   import { bildeMessreihe, messreiheSatz } from '../../domain/messreihe';
   import { ermittleDiagnose, berechneNeuenWert, type Befund, type RegelParameter } from '../../domain/diagnose';
   import { ermittleUebergaenge, chargenHinweis, driftHinweis } from '../../domain/drift';
@@ -73,9 +74,8 @@
    * fuer Reihenfolge UND Zuordnung; `onAenderung` zippt ihre Werte gegen
    * dieselbe Liste, keine zweite, separat gepflegte Positionsliste mehr.
    */
-  // 'pre' wird zwar erfasst und angezeigt, aber wie schon vor diesem Umbau
-  // NICHT in den Shot geschrieben (siehe urteilGewaehlt: `pre: profil.ziel.pre`)
-  // — reine Bestandsaufnahme des bisherigen Verhaltens, keine neue Regel.
+  // 'pre' wird seit Audit F-04 auch gespeichert (domain/erfassung.ts) —
+  // vorher schrieb urteilGewaehlt stur `profil.ziel.pre`, die Eingabe ging verloren.
   type IstZeileKey = 'output' | 'pre' | 'zeit';
   let istWerte = $state<Partial<Record<IstZeileKey, number>>>({});
 
@@ -247,15 +247,7 @@
       chargeId: kaffee.aktuelleChargeId,
       profilId: profil.id,
       setupId: profil.setupId,
-      ist: {
-        input,
-        mg,
-        rpm,
-        kt,
-        output: istWerte.output ?? profil.ziel.output,
-        pre: profil.ziel.pre,
-        zeit: istWerte.zeit ?? profil.ziel.zeit,
-      },
+      ist: istAusErfassung({ input, mg, rpm, kt }, istWerte, profil.ziel),
       istHerkunft: {},
       portionen: 1,
       urteil,
