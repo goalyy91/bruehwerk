@@ -12,6 +12,7 @@
   import { neueId } from '../../daten/id';
   import { rangiereGetraenke, vorbelegung, begruendung, vorbelegteAntwort } from '../../domain/ranking';
   import { bohnenSchnittmenge } from '../../domain/getraenk';
+  import { mitPositionen } from '../../domain/bestellung';
   import { insBildRuecken } from '../../muster/insBildRuecken';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
@@ -55,7 +56,11 @@
     fehler = '';
     try {
       await loeschen('position', pos.id);
-      await schreiben('bestellung', { ...bestellung, positionIds: bestellung.positionIds.filter((id) => id !== pos.id) });
+      const uebrig = bestellung.positionIds.filter((id) => id !== pos.id);
+      // Audit F-24, die Gegenrichtung: ohne Position und ohne Durchgang ist
+      // keine Bestellung mehr da — sonst bliebe ein „Fortsetzen ×“ für nichts.
+      if (uebrig.length === 0 && bestellung.durchgangIds.length === 0) await loeschen('bestellung', bestellung.id);
+      else await schreiben('bestellung', { ...bestellung, positionIds: uebrig });
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
     }
@@ -104,13 +109,13 @@
   // Bar-Screen nutzen, statt einer zweiten Kopie (ux-regeln.md Regel 6/12).
   //
   let getraenkId = $state('');
-  const getraenkeSortiert = $derived(rangiereGetraenke(bestand.positionen, bestand.getraenke.filter((g) => g.aktiv), personId, Date.now()));
+  const getraenkeSortiert = $derived(rangiereGetraenke(bestand.gezaehltePositionen(), bestand.getraenke.filter((g) => g.aktiv), personId, Date.now()));
   const getraenkGewaehlt = $derived(bestand.getraenke.find((g) => g.id === getraenkId));
 
   // Koffein vor der Bohne (K45 K56) — 20-Positionen-Fenster dieser Person.
   let koffein = $state<'normal' | 'entkoffeiniert' | undefined>(undefined);
   const eigenePositionenChronologisch = $derived(
-    bestand.positionen.filter((p) => p.personId === personId).sort((a, b) => a.ts - b.ts),
+    bestand.gezaehltePositionen().filter((p) => p.personId === personId).sort((a, b) => a.ts - b.ts),
   );
   const koffeinVorbelegung = $derived(vorbelegung(eigenePositionenChronologisch.map((p) => p.koffein === 'entkoffeiniert')));
 
@@ -170,7 +175,7 @@
   let fehler = $state('');
 
   async function positionHinzufuegen() {
-    if (!bestellung || !getraenkId || !koffein || !kaffeeId) return;
+    if (!getraenkId || !koffein || !kaffeeId) return;
     fehler = '';
     const neu: Position = {
       id: neueId(),
@@ -183,7 +188,8 @@
     };
     try {
       await schreiben('position', neu);
-      await schreiben('bestellung', { ...bestellung, positionIds: [...bestellung.positionIds, neu.id] });
+      // Audit F-24: die erste Position legt die Bestellung an.
+      await schreiben('bestellung', mitPositionen(bestellung, [neu.id], { id: neueId(), ts: Date.now() }));
       zuruecksetzenFuerNaechste();
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
@@ -200,7 +206,7 @@
   let mengenKoffein = $state<'normal' | 'entkoffeiniert'>('normal');
   let mengenKaffeeId = $state('');
 
-  const mengenGetraenkeSortiert = $derived(rangiereGetraenke(bestand.positionen, bestand.getraenke.filter((g) => g.aktiv), undefined, Date.now()));
+  const mengenGetraenkeSortiert = $derived(rangiereGetraenke(bestand.gezaehltePositionen(), bestand.getraenke.filter((g) => g.aktiv), undefined, Date.now()));
   const mengenGetraenkGewaehlt = $derived(bestand.getraenke.find((g) => g.id === mengenGetraenkId));
   const mengenBohnenOptionen = $derived(
     mengenGetraenkGewaehlt ? bohnenSchnittmenge(bestand.kaffees, mengenGetraenkGewaehlt.zubereitung, mengenKoffein) : [],
@@ -226,7 +232,7 @@
   }
 
   async function mengenPositionenHinzufuegen() {
-    if (!bestellung || !mengenGetraenkId || !mengenKaffeeId) return;
+    if (!mengenGetraenkId || !mengenKaffeeId) return;
     fehler = '';
     const neueIds: string[] = [];
     try {
@@ -244,7 +250,7 @@
       }
       // Ein abschliessender Schreibvorgang statt einer pro Position —
       // derselbe Zuschnitt wie BestellungPlan.svelte::abarbeitenStarten().
-      await schreiben('bestellung', { ...bestellung, positionIds: [...bestellung.positionIds, ...neueIds] });
+      await schreiben('bestellung', mitPositionen(bestellung, neueIds, { id: neueId(), ts: Date.now() }));
       mengenZuruecksetzenFuerNaechste();
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
@@ -254,9 +260,8 @@
 
 <Kopfzeile titel="Bestellung" {onZurueck} />
 
-{#if !bestellung}
-  <p class="hinweis">Keine offene Bestellung.</p>
-{:else}
+<!-- Audit F-24: ohne offene Bestellung ist das hier der Anfang einer neuen,
+     kein Fehlerzustand — sie entsteht mit der ersten Position. -->
   {#if positionen.length > 0}
     <div class="kartenblock">
       <Blattliste>
@@ -465,7 +470,6 @@
     </div>
   {/if}
   {/if}
-{/if}
 
 <style>
   /* Nur noch der Abstand — Fläche, Radius, Schatten und die Haarlinien

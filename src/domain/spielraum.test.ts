@@ -34,7 +34,7 @@ describe('ausserhalb des Spielraums', () => {
     expect(befund.innerhalb).toBe(false);
     if (befund.innerhalb) throw new Error('unerwartet innerhalb');
     expect(befund.richtung).toBe('ueber');
-    expect(befund.satz).toBe('lief laenger als geplant');
+    expect(befund.satz).toBe('lief länger als geplant');
     // Der Satz darf die Abweichung nicht beziffern.
     expect(befund.satz).not.toMatch(/\d/);
   });
@@ -70,5 +70,25 @@ describe('eingestellte Groessen', () => {
     expect(istEingestellt('zeit')).toBe(false);
     expect(istEingestellt('output')).toBe(false);
     expect(istEingestellt('durchlaufzeit')).toBe(false);
+  });
+});
+
+describe('Fliesskomma am Rand (Audit F-17)', () => {
+  it('jedes Ziel von 25,0 bis 60,0 g: Ziel + 0,4 g liegt innerhalb', () => {
+    const daneben: string[] = [];
+    for (let zehntel = 250; zehntel <= 600; zehntel++) {
+      const ziel = zehntel / 10;
+      const ist = Math.round((ziel + 0.4) * 10) / 10; // so, wie ein Eingabefeld ihn liefert
+      if (!pruefeSpielraum('output', ziel, ist).innerhalb) daneben.push(`${ziel} -> ${ist}`);
+    }
+    expect(daneben).toEqual([]);
+  });
+
+  it('Sätze mit Umlaut, nicht als ae (Oberflächentext, Audit F-46)', () => {
+    for (const [g, ist] of [['zeit', 40], ['durchlaufzeit', 400]] as const) {
+      const b = pruefeSpielraum(g, g === 'zeit' ? 30 : 300, ist);
+      if (b.innerhalb) throw new Error('unerwartet innerhalb');
+      expect(b.satz).toContain('länger');
+    }
   });
 });

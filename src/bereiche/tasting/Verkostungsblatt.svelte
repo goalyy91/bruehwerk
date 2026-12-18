@@ -125,7 +125,7 @@
       <h2>Aromen</h2>
       <p class="quelle">{gruppe.setName}</p>
       <ul class="aromenliste">
-        {#each gruppe.eintraege as a (a.pfad.join('|'))}
+        {#each gruppe.eintraege as a, i (i)}
           <li>
             {#if a.farbe}<span class="kategorie-punkt" style="--punkt-farbe: {a.farbe}"></span>{/if}
             <span class="name">{a.pfad[a.pfad.length - 1]}</span>

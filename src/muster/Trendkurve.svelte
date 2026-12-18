@@ -159,7 +159,7 @@
   </div>
   <div class="x-achse" aria-hidden="true"><span>{xLinks}</span><span>{xRechts}</span></div>
   <ul class="vorlesen">
-    {#each koordinaten as p (p.x)}<li>{p.zeit}: {p.beschriftung}</li>{/each}
+    {#each koordinaten as p, i (i)}<li>{p.zeit}: {p.beschriftung}</li>{/each}
   </ul>
 </figure>
 

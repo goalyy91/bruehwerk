@@ -21,6 +21,7 @@
 
   import { bestand, schreiben, chargeStatusAktualisieren } from '../bestand.svelte';
   import { neueId } from '../../daten/id';
+  import { istAusErfassung } from '../../domain/erfassung';
   import { bildeMessreihe, messreiheSatz } from '../../domain/messreihe';
   import { ermittleDiagnose, berechneNeuenWert, type Befund, type RegelParameter } from '../../domain/diagnose';
   import { ermittleUebergaenge, chargenHinweis, driftHinweis } from '../../domain/drift';
@@ -37,7 +38,12 @@
 
   // UX-Korrekturrunde (Regel 12): Kopfzeile setzt jeder Bildschirm selbst
   // statt Rahmen.svelte sie von aussen aufsetzt (siehe Musterblatt.svelte).
-  let { profilId, onZurueck, onFertig }: { profilId: string; onZurueck: () => void; onFertig: () => void } = $props();
+  let {
+    profilId,
+    onZurueck,
+    onFertig,
+    onChargeAnlegen,
+  }: { profilId: string; onZurueck: () => void; onFertig: () => void; onChargeAnlegen: () => void } = $props();
 
   const profil = $derived(bestand.profile.find((p) => p.id === profilId));
   const kaffee = $derived(profil ? bestand.kaffees.find((k) => k.id === profil.kaffeeId) : undefined);
@@ -73,9 +79,8 @@
    * fuer Reihenfolge UND Zuordnung; `onAenderung` zippt ihre Werte gegen
    * dieselbe Liste, keine zweite, separat gepflegte Positionsliste mehr.
    */
-  // 'pre' wird zwar erfasst und angezeigt, aber wie schon vor diesem Umbau
-  // NICHT in den Shot geschrieben (siehe urteilGewaehlt: `pre: profil.ziel.pre`)
-  // — reine Bestandsaufnahme des bisherigen Verhaltens, keine neue Regel.
+  // 'pre' wird seit Audit F-04 auch gespeichert (domain/erfassung.ts) —
+  // vorher schrieb urteilGewaehlt stur `profil.ziel.pre`, die Eingabe ging verloren.
   type IstZeileKey = 'output' | 'pre' | 'zeit';
   let istWerte = $state<Partial<Record<IstZeileKey, number>>>({});
 
@@ -114,12 +119,11 @@
     kt = profil.ziel.kt;
   });
 
-  type Phase = 'eingabe' | 'schreibfehler' | 'diagnose' | 'alltagskorrektur' | 'drift' | 'fertig';
+  type Phase = 'eingabe' | 'schreibfehler' | 'keineCharge' | 'diagnose' | 'alltagskorrektur' | 'fertig';
   let phase = $state<Phase>('eingabe');
   let schreibFehlerText = $state('');
   let entwurf = $state<Shot | undefined>(undefined);
   let mgAbweichung = $state<{ alt: number; neu: number } | undefined>(undefined);
-  let driftText = $state<string | undefined>(undefined);
 
   // Chargenwechsel-Hinweis (konzept.md:528) — proaktiv VOR dem Bezug, wenn
   // dieser Shot der erste auf der aktuellen Charge waere. Reine Anzeige,
@@ -132,6 +136,18 @@
     if (!isErsterShotAufCharge) return undefined;
     const uebergaenge = ermittleUebergaenge(profilShots.map((s) => ({ chargeId: s.chargeId, ts: s.ts, zeit: s.ist.zeit })));
     return chargenHinweis(uebergaenge);
+  });
+
+  // Drift (siebte Regelzeile) — seit Audit F-08 erst nach zwei schnellen
+  // Shots in Folge, nie nach "sehr gut", und nicht mehr als eigener Schritt
+  // mit Pflicht-Tap nach dem Loggen: der Hinweis steht wie der
+  // Chargenhinweis vor dem naechsten Bezug, also genau dort, wo man den
+  // Mahlgrad einstellt.
+  const driftHinweisText = $derived.by(() => {
+    if (!profil) return undefined;
+    const durchlaufzeit = bruehgeraet?.fuehrungswert === 'durchlaufzeit';
+    const chronologisch = [...profilShots].sort((a, b) => a.ts - b.ts).map((s) => ({ zeit: s.ist.zeit, urteil: s.urteil }));
+    return driftHinweis(chronologisch, profil.ziel.zeit, durchlaufzeit ? 'durchlaufzeit' : 'zeit', profil.spielraum);
   });
 
   // Diagnose-Schritt (nur bei "daneben") — Chips melden ihre Auswahl per
@@ -233,9 +249,19 @@
 
   async function urteilGewaehlt(stufe: 'daneben' | 'okay' | 'sehr gut') {
     if (!profil || !kaffee) return;
-    if (!kaffee.aktuelleChargeId) {
-      schreibFehlerText = 'keine aktuelle Charge am Kaffee hinterlegt';
-      phase = 'schreibfehler';
+    // Audit F-03: die Rotation VOR dem Buchen, nicht nur danach. Steht der
+    // Zeiger noch auf einer alten Charge (auf Julians Geraet: dem
+    // Migrations-Platzhalter), landete sonst genau dieser Shot noch dort.
+    try {
+      await chargeStatusAktualisieren(kaffee.id, profil.ziel.input);
+    } catch {
+      // Lesen/Schreiben des Zeigers gescheitert — dann gilt der bisherige.
+    }
+    const chargeId = bestand.kaffees.find((k) => k.id === kaffee.id)?.aktuelleChargeId;
+    if (!chargeId) {
+      // Audit F-11: vorher "Nicht gespeichert · nochmal speichern" — eine
+      // Schleife, die nie gelingen konnte. Jetzt der direkte Weg.
+      phase = 'keineCharge';
       return;
     }
 
@@ -244,18 +270,10 @@
       id: neueId(),
       ts: Date.now(),
       kaffeeId: kaffee.id,
-      chargeId: kaffee.aktuelleChargeId,
+      chargeId,
       profilId: profil.id,
       setupId: profil.setupId,
-      ist: {
-        input,
-        mg,
-        rpm,
-        kt,
-        output: istWerte.output ?? profil.ziel.output,
-        pre: profil.ziel.pre,
-        zeit: istWerte.zeit ?? profil.ziel.zeit,
-      },
+      ist: istAusErfassung({ input, mg, rpm, kt }, istWerte, profil.ziel),
       istHerkunft: {},
       portionen: 1,
       urteil,
@@ -278,24 +296,11 @@
         return;
       }
 
-      // Siebte Regelzeile (konzept.md:514) — feuert ohne Meldung, allein aus
-      // der Profil-Laufzeit. Bewusst VOR diesem Shot berechnet (die
-      // vorherigen Zeiten schliessen ihn nicht ein) — "schneller als die
-      // eigene Historie" darf sich nicht an sich selbst messen.
-      driftText = driftHinweis(
-        bestand.shots.filter((s) => s.profilId === profilId && s.id !== shot.id).map((s) => s.ist.zeit),
-        shot.ist.zeit,
-        true,
-      );
-
       if (shot.urteil === 'sehr gut' && profil && mg !== profil.ziel.mg) {
         // K12 — Alltagskorrektur nur bei 'sehr gut' UND abweichendem
-        // Mahlgrad, und ausdruecklich ohne Vorbelegung. Der Drift-Hinweis
-        // erscheint, falls vorhanden, im selben Zug als zusaetzliche Zeile.
+        // Mahlgrad, und ausdruecklich ohne Vorbelegung.
         mgAbweichung = { alt: profil.ziel.mg, neu: mg };
         phase = 'alltagskorrektur';
-      } else if (driftText) {
-        phase = 'drift';
       } else {
         phase = 'fertig';
         onFertig();
@@ -313,11 +318,6 @@
   function shotVerwerfen() {
     entwurf = undefined;
     phase = 'eingabe';
-  }
-
-  function driftAbschliessen() {
-    phase = 'fertig';
-    onFertig();
   }
 
   async function alltagskorrekturAntwort(ja: boolean) {
@@ -354,6 +354,13 @@
   <p class="hinweis">{schreibFehlerText}</p>
   <div class="knopfreihe">
     <Knopf stufe="primaer" onKlick={nochmalSpeichern}>nochmal speichern</Knopf>
+    <Knopf stufe="still" onKlick={shotVerwerfen}>Shot verwerfen</Knopf>
+  </div>
+{:else if phase === 'keineCharge'}
+  <p class="fehler-titel">Nicht gespeichert</p>
+  <p class="hinweis">Zu {kaffee.name} gibt es noch keine Charge — jeder Shot zählt auf eine Packung. Lege sie an, dann geht es hier weiter.</p>
+  <div class="knopfreihe">
+    <Knopf stufe="primaer" onKlick={onChargeAnlegen}>Charge anlegen</Knopf>
     <Knopf stufe="still" onKlick={shotVerwerfen}>Shot verwerfen</Knopf>
   </div>
 {:else if phase === 'diagnose'}
@@ -411,19 +418,14 @@
     <Knopf stufe="primaer" onKlick={() => alltagskorrekturAntwort(true)}>Ja</Knopf>
     <Knopf stufe="still" onKlick={() => alltagskorrekturAntwort(false)}>Nein</Knopf>
   </div>
-  {#if driftText}
-    <p class="hinweis drift-zeile">{driftText}</p>
-  {/if}
-{:else if phase === 'drift' && driftText}
-  <p class="hinweis">{driftText}</p>
-  <div class="knopfreihe">
-    <Knopf stufe="primaer" onKlick={driftAbschliessen}>fertig</Knopf>
-  </div>
 {:else}
   <p class="setup">{profil.name}</p>
 
   {#if chargenHinweisText}
     <p class="hinweis charge-hinweis">{chargenHinweisText}</p>
+  {/if}
+  {#if driftHinweisText}
+    <p class="hinweis charge-hinweis">{driftHinweisText}</p>
   {/if}
 
   <!-- Vor den Einstellwerten, nicht danach: man liest den Plan, bevor man
@@ -509,9 +511,6 @@
   }
   .charge-hinweis {
     margin: 0 0 var(--r4);
-  }
-  .drift-zeile {
-    margin-top: var(--r4);
   }
   .frage {
     font-size: var(--fs-satz);

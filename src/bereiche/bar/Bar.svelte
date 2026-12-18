@@ -16,7 +16,6 @@
 
   import { untrack } from 'svelte';
   import { bestand, schreiben } from '../bestand.svelte';
-  import { neueId } from '../../daten/id';
   import { rangiereGetraenke, vorbelegung } from '../../domain/ranking';
   import { begruessung } from '../../domain/begruessung';
   import { zustandLesen, zustandBeobachten, wartetSeit, type CloudZustand } from '../../daten/cloud';
@@ -40,10 +39,11 @@
   import Knopf from '../../muster/Knopf.svelte';
   import VorbelegteFrage from '../../muster/VorbelegteFrage.svelte';
   import Einzelauswahl from '../../muster/Einzelauswahl.svelte';
-  import type { Bestellung } from '../../daten/schema';
+  import { fortsetzenBei } from '../../domain/bestellung';
 
   let {
     onOeffnenBestellung,
+    onOeffnenAbarbeiten,
     onOeffnenKaffee,
     onOeffnenProfil,
     onOeffnenBeobachtungen,
@@ -52,6 +52,8 @@
     onOeffnenCloud,
   }: {
     onOeffnenBestellung: () => void;
+    /** Audit F-13: eine Bestellung mit Durchgängen setzt in der Abarbeitung fort. */
+    onOeffnenAbarbeiten: () => void;
     onOeffnenKaffee: (kaffeeId: string) => void;
     onOeffnenProfil: (kaffeeId: string, profilId: string) => void;
     onOeffnenBeobachtungen: () => void;
@@ -116,7 +118,7 @@
     if (!standardPerson) return [];
     const aktive = bestand.getraenke.filter((g) => g.aktiv);
     if (aktive.length === 0) return [];
-    return rangiereGetraenke(bestand.positionen, aktive, standardPerson.id, Date.now()).slice(0, 2);
+    return rangiereGetraenke(bestand.gezaehltePositionen(), aktive, standardPerson.id, Date.now()).slice(0, 2);
   });
 
   /** Zuletzt verwendete Bohne fuer dieses Getraenk — reine Anzeige, keine Vorbelegung. */
@@ -146,6 +148,12 @@
   );
 
   interface MeldungsAnzeige {
+    /**
+     * each-Schlüssel, immer aus IDs (F-02): der Name ist Text, den Menschen
+     * vergeben — zwei Profile „Espresso“ an zwei Kaffees ergaben denselben
+     * Schlüssel, Svelte warf each_key_duplicate, und die Meldungen fehlten.
+     */
+    readonly id: string;
     readonly art: MeldungsArt;
     readonly name: string;
     readonly meta: string;
@@ -173,6 +181,7 @@
     if (wartetSeitAm !== undefined) {
       const tage = Math.floor((jetzt - wartetSeitAm) / (24 * 60 * 60 * 1000));
       kandidaten.push({
+        id: 'sicherungWartet',
         art: 'sicherungWartet',
         name: 'Cloud-Sicherung',
         meta: `lokal gesichert · Sicherung wartet seit ${tage} Tagen`,
@@ -197,6 +206,7 @@
         const fortschritt = wochenfortschritt(zielProWoche, eigeneDurchgaenge.map((d) => d.begonnenAm), jetzt);
         if (fortschritt.hinterher) {
           kandidaten.push({
+            id: 'uebungFaellig',
             art: 'uebungFaellig',
             name: 'Aroma-Training',
             // Dieselbe Formulierung wie die Kennzahl "Durchgänge diese
@@ -217,6 +227,7 @@
         const anzahlFaellig = anzahlUebungFaellig(uebungsZustaende, jetzt);
         if (anzahlFaellig > 0) {
           kandidaten.push({
+            id: 'uebungFaellig',
             art: 'uebungFaellig',
             name: 'Aroma-Training',
             meta: anzahlFaellig === 1 ? '1 Aroma fällig' : `${anzahlFaellig} Aromen fällig`,
@@ -233,6 +244,7 @@
       if (rest === undefined) {
         if (restmengeUnbekannt(charge)) {
           kandidaten.push({
+            id: `restUnbekannt:${k.id}`,
             art: 'restUnbekannt',
             name: k.name,
             meta: 'Restmenge unbekannt — Einwaage nachtragen',
@@ -246,6 +258,7 @@
       const status = brauchtAufmerksamkeit(bezuege, altersTage(charge.roestdatum, jetzt), charge.eingefroren, bestandSchwellen);
       if (!status) continue;
       kandidaten.push({
+        id: `${status}:${k.id}`,
         art: status === 'knapp' ? 'knapp' : 'alt',
         name: k.name,
         meta: `${rest} g${status === 'alt' ? ' · sollte bald raus' : ''}`,
@@ -261,6 +274,7 @@
       const eigeneShots = bestand.shots.filter((s) => s.profilId === profil.id).length;
       if (!dialinOffen(profil, eigeneShots)) continue;
       kandidaten.push({
+        id: `dialinOffen:${profil.id}`,
         art: 'dialinOffen',
         name: profil.name,
         meta: `Dial-in offen · seit ${eigeneShots} Shots`,
@@ -271,6 +285,7 @@
     const beobachtungen = offeneBeobachtungen(bestand.shots, bestand.beobachtungen);
     if (beobachtungen.length > 0) {
       kandidaten.push({
+        id: 'beobachtung',
         art: 'beobachtung',
         name: 'Offene Beobachtungen',
         meta: `${beobachtungen.length} Begriff${beobachtungen.length === 1 ? '' : 'e'} wartet auf eine Entscheidung`,
@@ -331,28 +346,15 @@
 
   let fehler = $state('');
 
-  async function bestellungSicherstellen(): Promise<void> {
-    if (offeneBestellung) return;
-    const neu: Bestellung = {
-      id: neueId(),
-      ts: Date.now(),
-      positionIds: [],
-      durchgangIds: [],
-      dauerGeschaetzt: 0,
-      verschnitt: 0,
-      status: 'offen',
-    };
-    await schreiben('bestellung', neu);
-  }
-
-  async function getraenkWaehlen(): Promise<void> {
+  // Audit F-24: hier entsteht keine Bestellung mehr — erst die erste
+  // Position legt sie an (BestellungAufnehmen.svelte, domain/bestellung.ts).
+  // Vorher erzeugte schon das blosse Ansehen ein „Fortsetzen ×“.
+  // Audit F-13: mit Durchgaengen geht es in die Abarbeitung, nicht in die
+  // Aufnahme und von dort in einen leeren Plan.
+  function getraenkWaehlen(): void {
     fehler = '';
-    try {
-      await bestellungSicherstellen();
-      onOeffnenBestellung();
-    } catch (e) {
-      fehler = e instanceof Error ? e.message : String(e);
-    }
+    if (offeneBestellung && fortsetzenBei(offeneBestellung) === 'abarbeiten') onOeffnenAbarbeiten();
+    else onOeffnenBestellung();
   }
 
   // ---------------------------------------------------------------------
@@ -394,7 +396,8 @@
     // Fallback: noch nie mit diesem Getraenk verwendet, keine Bohne auf der
     // Kachel bekannt — hier braucht es wirklich eine Entscheidung.
     if (!standardPerson) return; // Kacheln erscheinen nur, wenn standardPerson existiert
-    const eigenePositionenChronologisch = bestand.positionen
+    const eigenePositionenChronologisch = bestand
+      .gezaehltePositionen()
       .filter((p) => p.personId === standardPerson.id)
       .sort((a, b) => a.ts - b.ts);
     const koffeinVorbelegung = vorbelegung(eigenePositionenChronologisch.map((p) => p.koffein === 'entkoffeiniert'));
@@ -458,7 +461,8 @@
   <!-- K4 aufgehoben (Livebetrieb-Rueckmeldung 2026-09-11): die Quittungszeile
        ("Kaffeename · Urteil") ist raus, der Einstiegs-Hinweis fuer einen
        Nutzer ganz ohne Shots bleibt — das ist Einstieg, keine Quittung. -->
-  <p class="hinweis">Noch kein Shot geloggt. Loggen geht ab einem Kaffee mit Profil — unter „Kaffees".</p>
+  <!-- Audit F-11: die Charge gehört in den Satz — ohne sie scheitert der erste Shot. -->
+  <p class="hinweis">Noch kein Shot geloggt. Loggen geht ab einem Kaffee mit Profil und Charge — unter „Kaffees".</p>
 {/if}
 
 <!-- Zone "Jetzt" — Kacheln + Primäraktion als ein zusammenhängender Block,
@@ -545,7 +549,7 @@
     <h2>{meldungen.sichtbar.length > 0 ? 'Meldungen' : 'Im Einsatz'}</h2>
     <div class="bestandliste">
       {#if meldungen.sichtbar.length > 0}
-        {#each meldungen.sichtbar as eintrag (eintrag.art + eintrag.name)}
+        {#each meldungen.sichtbar as eintrag (eintrag.id)}
           <button
             type="button"
             class="bestandkarte"
@@ -595,7 +599,7 @@
      Bauform 1:1 aus Parameterkachel.svelte — Label oben, große Zahl darunter. -->
 {#if kennzahlenAuswahl.length > 0}
   <div class="kennzahl-raster" class:einzeln={kennzahlenAuswahl.length === 1}>
-    {#each kennzahlenAuswahl as fakt (fakt.label)}
+    {#each kennzahlenAuswahl as fakt, i (i)}
       <div class="kennzahl-kachel">
         <span class="kennzahl-label">{fakt.label}</span>
         <span class="zahl kennzahl-zahl">{fakt.wert}</span>

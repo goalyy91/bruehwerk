@@ -2,7 +2,7 @@
   // Einstellungen — seit dem Navigations-Umbau (UX-1) nur noch der
   // Startbildschirm des Bereichs. Geraete-Teilbaum und Musterblatt sind
   // eigene Routen, die Rahmen.svelte direkt rendert — hier bleiben nur
-  // globale App-Einstellungen, Migration und Backup.
+  // globale App-Einstellungen und Backup.
   //
   // Visueller Redesign-Reset, Paket 4 (Handoff Abschnitt 6 "Einstellungen"):
   // Kopfzeile im gross-Modus (Root-Tab, kein Rueckweg). "Geraete verwalten"
@@ -18,7 +18,6 @@
   import Segment from '../../muster/Segment.svelte';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Blattzeile from '../../muster/Blattzeile.svelte';
-  import Migration from './Migration.svelte';
   import Backup from './Backup.svelte';
   import type { AppEinstellungen } from '../../daten/schema';
   import { EINSTELLUNGEN_ID } from '../../daten/schema';
@@ -93,7 +92,9 @@
 {/if}
 
 <h2>Daten</h2>
-<Migration />
+<!-- Audit F-26 + F-27: der Block „Migration aus Notion“ ist entfernt — die
+     Migration ist erledigt, der Block zeigte Entwicklertext und zog den
+     Notion-Seed (Seiten-URLs, Collection-ID) ins öffentliche Bundle. -->
 <Backup {onOeffnenSicherungen} {onOeffnenCloud} />
 <!-- Fund 2026-09-08: ohne ausdrückliche Anforderung darf der Browser die
      Datenbank bei Speicherdruck räumen. Angefragt wird beim Start

@@ -386,3 +386,11 @@ describe('Uebungsdurchgang — der laufende oder abgeschlossene Durchgang, Aroma
     expect(Uebungsdurchgang.safeParse(reverse).success).toBe(true);
   });
 });
+
+describe('GETRAENK_ZU_ZUBEREITUNG deckt die Start-Getränke ab (Audit F-05)', () => {
+  it('jeder Startgetränk-Name führt zu seiner Zubereitung', async () => {
+    const { GETRAENK_ZU_ZUBEREITUNG } = await import('./kaffee');
+    const { GETRAENKE } = await import('../stammdaten-getraenke');
+    for (const g of GETRAENKE) expect(GETRAENK_ZU_ZUBEREITUNG[g.name.toLowerCase()]).toBe(g.zubereitung);
+  });
+});

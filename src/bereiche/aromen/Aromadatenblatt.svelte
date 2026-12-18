@@ -78,7 +78,7 @@
     {/each}
   </section>
 
-  {#each blatt.abschnitte as abschnitt (abschnitt.titel)}
+  {#each blatt.abschnitte as abschnitt, a (a)}
     <section class="abschnitt">
       {#if abschnitt.titel}<h3 class="kopfzeile-abschnitt">{abschnitt.titel}</h3>{/if}
       {#each abschnitt.text as absatz, i (i)}
@@ -91,7 +91,7 @@
     <section class="abschnitt">
       <h3 class="kopfzeile-abschnitt">Verwandte Aromen</h3>
       <ul class="verweise">
-        {#each verweise as verweis (verweis.nummer)}
+        {#each verweise as verweis, v (v)}
           <li>
             {#if verweis.begehbar}
               <button type="button" class="verweis" onclick={() => onVerweis(verweis.nummer)}>

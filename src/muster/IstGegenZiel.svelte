@@ -35,6 +35,7 @@
 
   import { untrack } from 'svelte';
   import { alsMinutenSekunden, ausMinutenSekunden } from '../domain/zeit';
+  import { pruefeSpielraum, SPIELRAUM_VORGABE, type GemesseneGroesse } from '../domain/spielraum';
 
   let {
     titel,
@@ -62,8 +63,21 @@
     beruehrt[i] = true;
   }
 
+  // Preinfusion hat keinen eigenen Spielraum und misst sich wie die Zeit
+  // (der Aufrufer reicht dafuer spielraum.zeit herein).
+  const GROESSE: Record<IstGegenZielZeile['label'], GemesseneGroesse> = {
+    Output: 'output',
+    Preinfusion: 'zeit',
+    Zeit: 'zeit',
+    Durchlaufzeit: 'durchlaufzeit',
+  };
+
+  // Eine Quelle fuer den Spielraum (Audit F-17 + F-46): vorher rechnete diese
+  // Zeile selbst, ohne das Epsilon der Domaene — Ziel 25,2 g, Ist 25,6 g galt
+  // als ausserhalb.
   function ausserhalbSpielraum(zeile: IstGegenZielZeile, wert: number): boolean {
-    return Math.abs(wert - zeile.ziel) > zeile.spielraum;
+    const groesse = GROESSE[zeile.label];
+    return !pruefeSpielraum(groesse, zeile.ziel, wert, { ...SPIELRAUM_VORGABE, [groesse]: zeile.spielraum }).innerhalb;
   }
 
   function ausserhalbMessreihe(zeile: IstGegenZielZeile, wert: number): boolean {

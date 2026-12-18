@@ -79,9 +79,14 @@ export function benoetigtProBezug(
   return profilInputFallback;
 }
 
+/**
+ * Ganze Bezuege, abgerundet (Audit F-40): 27 g bei 18 g je Bezug sind einer,
+ * nicht zwei — gerundet meldete die Bar "knapp" einen Bezug zu spaet.
+ */
 export function geschaetzteBezuege(restGrammWert: number, inputProBezug: number | undefined): number | undefined {
   if (inputProBezug === undefined || inputProBezug <= 0) return undefined;
-  return Math.max(0, Math.round(restGrammWert / inputProBezug));
+  // + 1e-9: 36,4 / 18,2 ergibt im Gleitkomma 1,999… und waere sonst einer zu wenig.
+  return Math.max(0, Math.floor(restGrammWert / inputProBezug + 1e-9));
 }
 
 export function altersTage(roestdatum: number, jetzt: number): number {
@@ -160,6 +165,15 @@ export function chargeAusgeschieden(
  * ausgeschieden ist. `benoetigtProBezugVon` wird je Charge aufgerufen, weil
  * die Referenzmenge (durchschnittlicherInput) je Charge unterschiedlich
  * ausfallen kann.
+ *
+ * **Rotiert wird nur unter Chargen mit bekannter Restmenge** (Einwaage oder
+ * Korrektur) — Audit 18.12.2026, F-03. Eine Charge ohne Einwaage scheidet
+ * rechnerisch nie aus; unter reinem FIFO war sie deshalb fuer immer "die
+ * aelteste" und zog nach dem ersten Shot jede neue Packung wieder an sich
+ * (Migrations-Platzhalter vom 20.08. gegen L-1120 vom 20.11.). Fuer sie ist
+ * "aelteste zuerst" kein Rotationsschritt, sondern ein Dauerzustand. Erst
+ * wenn keine Charge mit bekannter Restmenge offen ist, zaehlen die ohne —
+ * und dann die neueste, damit auch dort nie eine alte eine neuere verdraengt.
  */
 export function naechsteAktiveCharge<C extends ChargeKandidat>(
   chargen: readonly C[],
@@ -167,5 +181,7 @@ export function naechsteAktiveCharge<C extends ChargeKandidat>(
   benoetigtProBezugVon: (charge: C) => number | undefined,
 ): C | undefined {
   const offen = chargen.filter((c) => !chargeAusgeschieden(c, shots, benoetigtProBezugVon(c)));
-  return [...offen].sort((a, b) => a.roestdatum - b.roestdatum)[0];
+  const mitRest = offen.filter((c) => restGramm(c, c.id, shots) !== undefined);
+  if (mitRest.length > 0) return [...mitRest].sort((a, b) => a.roestdatum - b.roestdatum)[0];
+  return [...offen].sort((a, b) => b.roestdatum - a.roestdatum)[0];
 }

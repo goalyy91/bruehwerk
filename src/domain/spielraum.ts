@@ -31,9 +31,9 @@ export const EINHEIT: Record<GemesseneGroesse, string> = {
 };
 
 const BENENNUNG: Record<GemesseneGroesse, { zuViel: string; zuWenig: string }> = {
-  zeit: { zuViel: 'lief laenger als geplant', zuWenig: 'lief schneller als geplant' },
+  zeit: { zuViel: 'lief länger als geplant', zuWenig: 'lief schneller als geplant' },
   output: { zuViel: 'mehr in der Tasse als geplant', zuWenig: 'weniger in der Tasse als geplant' },
-  durchlaufzeit: { zuViel: 'lief laenger durch als geplant', zuWenig: 'lief schneller durch als geplant' },
+  durchlaufzeit: { zuViel: 'lief länger durch als geplant', zuWenig: 'lief schneller durch als geplant' },
 };
 
 export type Befund =

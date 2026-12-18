@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   // Das Kaffeeblatt — seit UX-2 die reine Leseansicht (K51, K61). Bearbeiten
   // ist eine eigene Route (KaffeeBearbeiten.svelte) hinter dem Stift-Symbol
   // in der Kopfzeile — vorher war jedes Feld hier direkt tippbar mit
@@ -58,11 +59,14 @@
 
   let {
     kaffeeId,
+    neueCharge = false,
     onZurueck,
     onBearbeiten,
     onOeffnenProfil,
   }: {
     kaffeeId: string;
+    /** Mit offenem Charge-Formular öffnen — Weg aus der Shot-Erfassung ohne Charge (Audit F-11). */
+    neueCharge?: boolean;
     onZurueck: () => void;
     onBearbeiten: () => void;
     onOeffnenProfil: (profilId: string) => void;
@@ -153,7 +157,7 @@
     return `${botanik.arabicaProzent}% Arabica · ${botanik.robustaProzent}% Robusta`;
   }
 
-  let neueChargeOffen = $state(false);
+  let neueChargeOffen = $state(untrack(() => neueCharge));
   // Default: heute, im Format, das <input type="date"> erwartet (YYYY-MM-DD).
   let neuesRoestdatum = $state(new Date().toISOString().slice(0, 10));
   // Redesign v2, Etappe 2 — Einwaage/eingefroren/Portionsgroesse fuers neue
