@@ -32,10 +32,7 @@ const GEPRUEFT: Record<string, string> = {
   'bereiche/einstellungen/UebungsAuswertung.svelte::abschnitt.schluessel': 'feste Konstante ABSCHNITTE',
   'bereiche/einstellungen/Uebungsmodus.svelte::nummer':
     'Fläschchennummern eines Durchgangs bzw. eines Kontrastpaars — verschiedene Aromen, verschiedene Nummern',
-  'bereiche/kaffees/KaffeeNeu.svelte::opt.wert': 'feste Zubereitungs-Optionen',
-  'bereiche/kaffees/KaffeeBearbeiten.svelte::opt.wert': 'feste Zubereitungs-Optionen',
-  'bereiche/kaffees/ProfilBearbeiten.svelte::option': 'feste Konstante PROFIL_ICON_OPTIONEN',
-  'bereiche/kaffees/Kaffeeblatt.svelte::option': 'feste Konstante PROFIL_ICON_OPTIONEN',
+  'bereiche/kaffees/ZielwertKacheln.svelte::k.feld': 'Kachelliste aus festen ZielWerte-Feldern, jedes Feld höchstens einmal',
   'bereiche/einstellungen/UebungsAuswertung.svelte::p.a!.id + p.b!.id':
     'zwei IDs eines Verwechslungspaars; verwechseltePaare() liefert jedes Paar einmal',
   'muster/Urteil.svelte::stufe': 'feste Konstante STUFEN',

@@ -46,8 +46,11 @@ export const GROESSEN: readonly GroesseDef[] = [
 const BIPOLARE_GROESSEN = ['saeure', 'koerper', 'bitterkeit'] as const;
 export type BipolareGroesse = (typeof BIPOLARE_GROESSEN)[number];
 
-/** Die drei bipolaren Groessen — Mitte (Index 2) ist das Ziel. */
-export type BipolareWerte = Record<BipolareGroesse, Stufe>;
+/**
+ * Die drei bipolaren Groessen — Mitte (Index 2) ist das Ziel. Seit E3
+ * (Audit F-21) darf jede fehlen: nicht erhoben, nicht „Mitte“.
+ */
+export type BipolareWerte = Partial<Record<BipolareGroesse, Stufe | undefined>>;
 
 const MITTE: Stufe = 2;
 
@@ -63,14 +66,18 @@ const BALANCE_STUFEN: readonly { bis: number; wort: string }[] = [
  * Mitte (konzept.md:776). 0 = alle drei genau auf der Mitte, 2 = alle drei
  * an einem Rand.
  */
-export function balanceAbstand(werte: BipolareWerte): number {
-  const abstaende = BIPOLARE_GROESSEN.map((g) => Math.abs(werte[g] - MITTE));
+export function balanceAbstand(werte: BipolareWerte): number | undefined {
+  const abstaende = BIPOLARE_GROESSEN.map((g) => werte[g])
+    .filter((w): w is number => w !== undefined)
+    .map((w) => Math.abs(w - MITTE));
+  if (abstaende.length === 0) return undefined;
   return abstaende.reduce((summe, a) => summe + a, 0) / abstaende.length;
 }
 
-export function berechneBalance(werte: BipolareWerte): string {
+/** undefined, wenn keine der drei Groessen erhoben ist — dann gibt es keine Balance. */
+export function berechneBalance(werte: BipolareWerte): string | undefined {
   const abstand = balanceAbstand(werte);
-  return BALANCE_STUFEN.find((s) => abstand <= s.bis)!.wort;
+  return abstand === undefined ? undefined : BALANCE_STUFEN.find((s) => abstand <= s.bis)!.wort;
 }
 
 const KOMPLEXITAET_STUFEN: readonly { bis: number; wort: string }[] = [
@@ -104,6 +111,12 @@ export function berechneGesamt(urteil: Urteil): string {
   return urteil === 'referenz' ? 'sehr gut' : urteil;
 }
 
+/** E3 — die Stufe fuer den Urteil-Schalter: 'offen' hat dort keine Wahl, 'referenz' gilt als 'sehr gut'. */
+export function urteilStufe(urteil: Urteil): 'daneben' | 'okay' | 'sehr gut' | undefined {
+  if (urteil === 'offen') return undefined;
+  return urteil === 'referenz' ? 'sehr gut' : urteil;
+}
+
 /**
  * Die kurze Zusammenfassung am Ende des Bogens (Rueckmeldung 2026-08-26,
  * ersetzt die vormaligen Balance/Komplexitaet/Gesamt-Einzelzeilen). Sprache
@@ -111,7 +124,8 @@ export function berechneGesamt(urteil: Urteil): string {
  * Zahlen.
  */
 export function zusammenfassung(werte: BipolareWerte, anzahlAromen: number, anzahlAuffaelligkeiten: number): string {
-  const satzanfang = `${berechneBalance(werte)}, ${berechneKomplexitaet(anzahlAromen)}`;
+  const balance = berechneBalance(werte);
+  const satzanfang = balance ? `${balance}, ${berechneKomplexitaet(anzahlAromen)}` : berechneKomplexitaet(anzahlAromen);
   const kern = satzanfang.charAt(0).toUpperCase() + satzanfang.slice(1);
   if (anzahlAuffaelligkeiten === 0) return `${kern}.`;
   const nebensatz = anzahlAuffaelligkeiten === 1 ? 'eine Auffälligkeit notiert' : `${anzahlAuffaelligkeiten} Auffälligkeiten notiert`;

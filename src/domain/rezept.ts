@@ -260,9 +260,9 @@ export function komponentenSumme(anteile: readonly (number | undefined)[]): { su
   const gesetzt = anteile.filter((a): a is number => a !== undefined);
   if (gesetzt.length === 0) return undefined;
   const summe = Number(gesetzt.reduce((a, b) => a + b, 0).toFixed(1));
-  if (Math.abs(summe - 100) < 1e-9) return { summe, satz: 'Summe 100 %', stimmt: true };
-  if (summe < 100) return { summe, satz: `fehlen ${zahl(100 - summe, { stellen: 1 })} %`, stimmt: false };
-  return { summe, satz: `${zahl(summe - 100, { stellen: 1 })} % zu viel`, stimmt: false };
+  if (Math.abs(summe - 100) < 1e-9) return { summe, satz: 'Summe 100\u00a0%', stimmt: true };
+  if (summe < 100) return { summe, satz: `fehlen ${zahl(100 - summe, { stellen: 1 })}\u00a0%`, stimmt: false };
+  return { summe, satz: `${zahl(summe - 100, { stellen: 1 })}\u00a0% zu viel`, stimmt: false };
 }
 
 /* ------------------------------------------------------------------ */

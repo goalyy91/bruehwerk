@@ -39,7 +39,6 @@
 
   import { bestand, schreiben, chargeStatusAktualisieren } from '../bestand.svelte';
   import { neueId } from '../../daten/id';
-  import { SPIELRAUM_VORGABE } from '../../domain/spielraum';
   import { verhaeltnisZahl, ertragMl, fertigAbZeitpunkt } from '../../domain/coldbrew';
   import { restGramm, geschaetzteBezuege, benoetigtProBezug, altersTage } from '../../domain/vorrat';
   import Blattliste from '../../muster/Blattliste.svelte';
@@ -51,13 +50,11 @@
   import Schalter from '../../muster/Schalter.svelte';
   import AktivKnopf from '../../muster/AktivKnopf.svelte';
   import BearbeitenKnopf from '../../muster/BearbeitenKnopf.svelte';
-  import ProfilIcon, {
-    type ProfilIconTyp,
-    PROFIL_ICON_OPTIONEN,
-    profilIconGroesse,
-    standardIconVon,
-  } from '../../muster/ProfilIcon.svelte';
-  import type { Charge, Profil, Ansatz, Aufbereitung } from '../../daten/schema';
+  import ProfilIcon, { profilIconGroesse, standardIconVon } from '../../muster/ProfilIcon.svelte';
+  import Sortierliste from '../../muster/Sortierliste.svelte';
+  import { rezepteVon, rezepteSortieren, varianteAnlegen, istStartwert } from '../rezepte';
+  import { rezeptMarke, zielZeile } from '../../domain/rezept';
+  import type { Charge, Ansatz, Aufbereitung } from '../../daten/schema';
 
   let {
     kaffeeId,
@@ -93,6 +90,8 @@
   // (chargeIds, kein Löschen), nur die Chargen-Liste blendet sie aus.
   const sichtbareChargen = $derived(chargen.filter((c) => !c.leer));
   const profile = $derived(bestand.profileVon(kaffeeId));
+  // E2 (3.5): die Rezepte der angehakten Zubereitungen, in ihrer Reihenfolge.
+  const rezepte = $derived(kaffee ? rezepteVon(kaffee) : []);
 
   // Bestandsrechnung (Redesign v2, Etappe 2) — domain/vorrat.ts kennt keine
   // Charge-/Shot-Typen, nur die drei Felder, die es tatsaechlich braucht.
@@ -244,25 +243,40 @@
     }
   }
 
-  let neuesProfilOffen = $state(false);
-  let neuerProfilName = $state('');
-  let neuesProfilSetupId = $state('');
-  let neuesProfilIcon = $state<ProfilIconTyp | undefined>(undefined);
-  /** Vom Nutzer aktiv gewähltes Icon — sonst folgt es weiter live dem Gerät. */
-  let neuesProfilIconManuell = $state(false);
+  // E2: „Variante hinzufügen“ — ein zweites Rezept derselben Zubereitung mit
+  // Namen. Das Hauptrezept je Zubereitung entsteht automatisch aus „Geeignet
+  // für“ (KaffeeBearbeiten.svelte), dafuer gibt es hier keinen Knopf mehr.
+  let varianteOffen = $state(false);
+  let varianteName = $state('');
+  let varianteSetupId = $state('');
+  const variantenZubereitungen = $derived(
+    kaffee && kaffee.zubereitungIds.length > 0
+      ? bestand.zubereitungen().filter((z) => kaffee.zubereitungIds.includes(z.id))
+      : bestand.zubereitungen(),
+  );
 
-  /** Setup gewechselt -> Icon-Vorbelegung folgt, solange niemand manuell gewählt hat. */
-  function neuesProfilSetupGewaehlt(setupId: string) {
-    neuesProfilSetupId = setupId;
-    if (!neuesProfilIconManuell) {
-      neuesProfilIcon = standardIconVon(bestand.bruehgeraetVon(setupId)?.typ);
+  async function varianteSpeichern() {
+    if (!kaffee || varianteName.trim() === '' || varianteSetupId === '') return;
+    speicherFehler = undefined;
+    try {
+      const neu = await varianteAnlegen($state.snapshot(kaffee), varianteSetupId, varianteName);
+      varianteOffen = false;
+      varianteName = '';
+      onOeffnenProfil(neu.id);
+    } catch (fehler) {
+      speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
     }
+  }
+
+  function rezeptSymbol(profilId: string) {
+    const p = bestand.profile.find((x) => x.id === profilId);
+    return standardIconVon(p ? bestand.bruehgeraetVonProfil(p)?.typ : undefined);
   }
 
   // Cold Brew — konzept.md:933-955. Ein Ansatz ist ein Vorrat, kein Schritt
   // in einer Bestellung: angesetzt am, fertig ab (kein Countdown, ein
   // Zeitpunkt, K "kein Timer"), Menge, Rest.
-  const coldbrewProfile = $derived(profile.filter((p) => bestand.bruehgeraetVon(p.setupId)?.typ === 'coldbrew'));
+  const coldbrewProfile = $derived(profile.filter((p) => bestand.bruehgeraetVonProfil(p)?.typ === 'coldbrew'));
   const ansaetze = $derived(
     bestand.ansaetze.filter((a) => a.kaffeeId === kaffeeId).sort((a, b) => b.angesetzt - a.angesetzt),
   );
@@ -308,44 +322,6 @@
     speicherFehler = undefined;
     try {
       await schreiben('ansatz', { ...ansatz, status });
-    } catch (fehler) {
-      speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
-    }
-  }
-
-  async function profilAnlegen() {
-    if (!kaffee || neuerProfilName.trim() === '' || neuesProfilSetupId === '') return;
-    speicherFehler = undefined;
-    const istColdbrew = bestand.bruehgeraetVon(neuesProfilSetupId)?.typ === 'coldbrew';
-    // Nur eine bewusst vom Geraet abweichende Wahl wird gespeichert — folgt
-    // sie dem Geraet-Standard, bleibt "icon" undefined und die Oberflaeche
-    // leitet spaeter live her (siehe daten/schema/kaffee.ts::Profil.icon).
-    const geraeteIcon = standardIconVon(bestand.bruehgeraetVon(neuesProfilSetupId)?.typ);
-    const neu: Profil = {
-      id: neueId(),
-      kaffeeId,
-      setupId: neuesProfilSetupId,
-      name: neuerProfilName.trim(),
-      standard: profile.length === 0,
-      // Startwerte sind bewusst 0/leer — kein Platzhalter, der wie eine
-      // Messung aussieht. Der Dial-in traegt sie ein.
-      ziel: { input: 18, mg: 0, output: 36, zeit: 30 },
-      spielraum: SPIELRAUM_VORGABE,
-      modus: 'dialin',
-      // Startwerte aus konzept.md:944-951, jeder einzelne ausdruecklich als
-      // Startwert markiert — nur beim Mahlgrad (ziel.mg oben) gibt es
-      // keinen: "der einzige Wert, den ich nicht beziffern will" (konzept.md:949).
-      ansatz: istColdbrew ? { verhaeltnis: '1:15', ziehzeit: 16, ort: 'Kühlschrank', filtern: true } : undefined,
-      icon: neuesProfilIcon && neuesProfilIcon !== geraeteIcon ? neuesProfilIcon : undefined,
-    };
-    try {
-      await schreiben('profil', neu);
-      neuesProfilOffen = false;
-      neuerProfilName = '';
-      neuesProfilSetupId = '';
-      neuesProfilIcon = undefined;
-      neuesProfilIconManuell = false;
-      onOeffnenProfil(neu.id);
     } catch (fehler) {
       speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
     }
@@ -428,209 +404,10 @@
 
   </div>
 
-  <!-- Zug B/E (2026-09-07): Die vier Icon-Kacheln und die Fusszeilen sind zu
-       Zeilen in einer Karte geworden — dieselbe Form wie ueberall sonst
-       (Muehle, Geraete). Sie waren ein fuenftes Layout-Idiom auf demselben
-       Blatt und der Hauptgrund, warum es unruhig wirkte. Blattliste statt
-       lokalem .panel, damit die Karte denselben Schatten traegt wie der Rest.
-       Art steht immer (Single Origin/Blend ist nie leer), alles andere nur
-       wenn erfasst — Leerzustaende verschwinden weiterhin (fdd3f34). -->
-  <section class="gruppe">
-    <h2>Bohne</h2>
-    <Blattliste>
-      <div class="wertzeile">
-        <!-- Art: zwei Bohnen — eine für Single Origin, zwei für Blend, als
-             Zeichen für "eine Herkunft oder mehrere". -->
-        <span class="wz-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <ellipse cx="9" cy="9" rx="5" ry="6.5" transform="rotate(-20 9 9)" />
-            <ellipse cx="15" cy="15" rx="5" ry="6.5" transform="rotate(-20 15 15)" />
-          </svg>
-        </span>
-        <span class="wz-label">Art</span>
-        <span class="wz-wert">{bohneArt}</span>
-      </div>
-      {#if hatHerkunft}
-        <div class="wertzeile">
-          <span class="wz-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M12 21s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.2" />
-            </svg>
-          </span>
-          <span class="wz-label">Herkunft</span>
-          <span class="wz-wert">{kaffee.herkunft.join(', ')}</span>
-        </div>
-      {/if}
-      {#if hatVarietaet}
-        <div class="wertzeile">
-          <span class="wz-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M6 20.5C4 12 9 5 18 4c1 8-4 15-12 16.5z" /><path d="M7.5 19c3-4 6-7 9.5-9.5" stroke-width="1.1" />
-            </svg>
-          </span>
-          <span class="wz-label">Varietät</span>
-          <span class="wz-wert">{kaffee.varietaet}</span>
-        </div>
-      {/if}
-      {#if hatAnbauhoehe}
-        <div class="wertzeile">
-          <span class="wz-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M3 18.5l6-9.5 4 5 2-3 6 7.5z" />
-            </svg>
-          </span>
-          <span class="wz-label">Anbauhöhe</span>
-          <span class="wz-wert">{kaffee.anbauhoehe} m</span>
-        </div>
-      {/if}
-      {#if hatAufbereitung && kaffee.aufbereitung}
-        <div class="wertzeile">
-          <span class="wz-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <path d="M12 3s6 7.4 6 11.7A6 6 0 0 1 6 14.7C6 10.4 12 3 12 3z" />
-            </svg>
-          </span>
-          <span class="wz-label">Aufbereitung</span>
-          <span class="wz-wert">{AUFBEREITUNG_LABEL[kaffee.aufbereitung]}</span>
-        </div>
-      {/if}
-      {#if kaffee.botanik}
-        <div class="wertzeile">
-          <!-- Botanik: ein geteilter Kreis — Arabica gegen Robusta ist ein
-               Verhältnis, und das zeichnet man als Anteil. -->
-          <span class="wz-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-              <circle cx="12" cy="12" r="8.5" />
-              <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none" />
-            </svg>
-          </span>
-          <span class="wz-label">Botanik</span>
-          <span class="wz-wert">{botanikSatz(kaffee.botanik)}</span>
-        </div>
-      {/if}
-    </Blattliste>
-  </section>
+
 
   <section class="gruppe">
-    <h2>Profile</h2>
-    <div class="profil-raster">
-      {#each profile as profilEintrag (profilEintrag.id)}
-        {@const icon = profilEintrag.icon ?? standardIconVon(bestand.bruehgeraetVon(profilEintrag.setupId)?.typ)}
-        <button type="button" class="profil-kachel" onclick={() => onOeffnenProfil(profilEintrag.id)}>
-          <span class="profil-icon-kreis" aria-hidden="true">
-            <ProfilIcon {icon} groesse={profilIconGroesse(icon)} />
-          </span>
-          <span class="profil-name">{profilEintrag.name}</span>
-        </button>
-      {/each}
-      <button type="button" class="profil-kachel profil-plus" onclick={() => (neuesProfilOffen = true)}>
-        <span class="profil-icon-kreis" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14M5 12h14" /></svg>
-        </span>
-        <span class="profil-name">Profil</span>
-      </button>
-    </div>
-
-    {#if neuesProfilOffen}
-      <Blattliste>
-        <div class="anlage">
-          <Feld label="Profilname" modus="formular" bind:wert={neuerProfilName} />
-          <AuswahlListe
-            optionen={bestand.setups.map((s) => ({ wert: s.id, label: s.name }))}
-            wert={neuesProfilSetupId}
-            onWahl={neuesProfilSetupGewaehlt}
-          />
-          <p class="icon-auswahl-label">Symbol</p>
-          <div class="icon-auswahl">
-            {#each PROFIL_ICON_OPTIONEN as option (option)}
-              <button
-                type="button"
-                class="icon-option"
-                class:gewaehlt={neuesProfilIcon === option}
-                aria-label={option}
-                onclick={() => {
-                  neuesProfilIcon = option;
-                  neuesProfilIconManuell = true;
-                }}
-              >
-                <ProfilIcon icon={option} groesse={20} />
-              </button>
-            {/each}
-          </div>
-          <Knopf stufe="primaer" onKlick={profilAnlegen} deaktiviert={neuerProfilName.trim() === '' || neuesProfilSetupId === ''}>
-            anlegen
-          </Knopf>
-        </div>
-      </Blattliste>
-    {/if}
-  </section>
-
-  {#if coldbrewProfile.length > 0}
-    <section class="gruppe">
-      <h2>Cold Brew</h2>
-      <Blattliste>
-        {#if ansaetze.length === 0}
-          <p class="hinweis-panel">kein Ansatz</p>
-        {:else}
-          {#each ansaetze as ansatz (ansatz.id)}
-            <div class="ansatz-zeile">
-              <div class="ansatz-kopf">
-                <span class="name">
-                  {ansatz.status === 'ziehend' ? 'zieht' : ansatz.status === 'fertig' ? 'fertig' : 'aufgebraucht'}
-                </span>
-                <span class="meta">
-                  {ansatz.status === 'ziehend' ? 'fertig ab' : 'fertig war'}
-                  {new Date(ansatz.fertigAb).toLocaleDateString('de-DE')}
-                  {new Date(ansatz.fertigAb).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
-                </span>
-              </div>
-              <span class="meta">Rest {Math.round(ansatz.rest)} von {Math.round(ansatz.menge)} ml</span>
-              {#if ansatz.status === 'ziehend'}
-                <button type="button" class="anlegen-zeile schmal" onclick={() => ansatzStatusSetzen(ansatz, 'fertig')}>ist fertig</button>
-              {:else if ansatz.status === 'fertig' && ansatz.rest <= 0}
-                <button type="button" class="anlegen-zeile schmal" onclick={() => ansatzStatusSetzen(ansatz, 'aufgebraucht')}>ist aufgebraucht</button>
-              {/if}
-            </div>
-          {/each}
-        {/if}
-
-        {#if neuerAnsatzOffen}
-          <div class="anlage">
-            {#if coldbrewProfile.length > 1}
-              <AuswahlListe
-                optionen={coldbrewProfile.map((p) => ({ wert: p.id, label: p.name }))}
-                wert={neuerAnsatzProfilId}
-                onWahl={(w) => (neuerAnsatzProfilId = w)}
-              />
-            {/if}
-            <Feld label="Input" typ="zahl" modus="formular" stellen={1} einheit="g" bind:wert={neuerAnsatzInput} />
-            {#if neuerAnsatzProfilId && (neuerAnsatzInput ?? 0) > 0}
-              <p class="hinweis-panel">
-                ≈ {Math.round(ansatzErtrag(neuerAnsatzProfilId, neuerAnsatzInput ?? 0) ?? 0)} ml Ertrag
-              </p>
-            {/if}
-            <Knopf stufe="primaer" onKlick={ansatzAnlegen} deaktiviert={!neuerAnsatzProfilId || (neuerAnsatzInput ?? 0) <= 0}>
-              ansetzen
-            </Knopf>
-          </div>
-        {:else}
-          <button
-            type="button"
-            class="anlegen-zeile"
-            onclick={() => {
-              neuerAnsatzOffen = true;
-              neuerAnsatzProfilId = coldbrewProfile[0]?.id ?? '';
-            }}
-          >
-            + Ansatz
-          </button>
-        {/if}
-      </Blattliste>
-    </section>
-  {/if}
-
-  <section class="gruppe">
-    <h2>Chargen</h2>
+    <h2>Packungen</h2>
     <Blattliste>
       {#if sichtbareChargen.length === 0}
         <p class="hinweis-panel">keine</p>
@@ -715,7 +492,226 @@
           </Knopf>
         </div>
       {:else}
-        <button type="button" class="anlegen-zeile" onclick={() => (neueChargeOffen = true)}>+ Charge</button>
+        <button type="button" class="anlegen-zeile" onclick={() => (neueChargeOffen = true)}>+ Packung</button>
+      {/if}
+    </Blattliste>
+  </section>
+
+  <section class="gruppe">
+    <h2>Rezepte</h2>
+    {#if rezepte.length > 0}
+      <Sortierliste
+        eintraege={rezepte}
+        schluessel={(p) => p.id}
+        name={(p) => bestand.rezeptName(p)}
+        label="Rezepte"
+        onUmsortieren={(neu) => void rezepteSortieren(neu)}
+        onOeffnen={(p) => onOeffnenProfil(p.id)}
+      >
+        {#snippet zeile(p)}
+          {@const icon = rezeptSymbol(p.id)}
+          {@const marke = rezeptMarke(p, bestand.setups.find((z) => z.id === p.setupId), { muehlen: bestand.muehlen, bruehgeraete: bestand.bruehgeraete })}
+          <span class="rezept">
+            <span class="rezept-symbol" aria-hidden="true"><ProfilIcon {icon} groesse={profilIconGroesse(icon)} /></span>
+            <span class="rezept-text">
+              <span class="rezept-kopf">
+                <span class="rezept-name">{bestand.rezeptName(p)}</span>
+                {#if marke}<span class="marke">{marke}</span>{/if}
+              </span>
+              <span class="rezept-werte">{istStartwert(p.id) ? '≈ ' : ''}{zielZeile(p.ziel, bestand.muehleVonProfil(p)?.skala)}</span>
+            </span>
+          </span>
+        {/snippet}
+      </Sortierliste>
+    {:else}
+      <p class="hinweis-frei">Noch kein Rezept — unter „bearbeiten“ bei „Geeignet für“ eine Zubereitung anhaken.</p>
+    {/if}
+
+    {#if varianteOffen}
+      <div class="variante-anlage">
+        <Blattliste>
+          <div class="anlage">
+            <Feld label="Name der Variante" modus="formular" platzhalter="z. B. Ristretto" bind:wert={varianteName} />
+            <AuswahlListe
+              optionen={variantenZubereitungen.map((z) => ({ wert: z.id, label: z.name }))}
+              wert={varianteSetupId}
+              onWahl={(w) => (varianteSetupId = w)}
+            />
+            <Knopf stufe="primaer" onKlick={varianteSpeichern} deaktiviert={varianteName.trim() === '' || varianteSetupId === ''}>
+              anlegen
+            </Knopf>
+          </div>
+        </Blattliste>
+      </div>
+    {:else}
+      <div class="variante-knopf">
+        <Knopf
+          stufe="still"
+          onKlick={() => {
+            varianteOffen = true;
+            varianteSetupId = variantenZubereitungen[0]?.id ?? '';
+          }}
+        >
+          + Variante hinzufügen
+        </Knopf>
+      </div>
+    {/if}
+  </section>
+
+  {#if coldbrewProfile.length > 0}
+    <section class="gruppe">
+      <h2>Cold Brew</h2>
+      <Blattliste>
+        {#if ansaetze.length === 0}
+          <p class="hinweis-panel">kein Ansatz</p>
+        {:else}
+          {#each ansaetze as ansatz (ansatz.id)}
+            <div class="ansatz-zeile">
+              <div class="ansatz-kopf">
+                <span class="name">
+                  {ansatz.status === 'ziehend' ? 'zieht' : ansatz.status === 'fertig' ? 'fertig' : 'aufgebraucht'}
+                </span>
+                <span class="meta">
+                  {ansatz.status === 'ziehend' ? 'fertig ab' : 'fertig war'}
+                  {new Date(ansatz.fertigAb).toLocaleDateString('de-DE')}
+                  {new Date(ansatz.fertigAb).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              </div>
+              <span class="meta">Rest {Math.round(ansatz.rest)} von {Math.round(ansatz.menge)} ml</span>
+              {#if ansatz.status === 'ziehend'}
+                <button type="button" class="anlegen-zeile schmal" onclick={() => ansatzStatusSetzen(ansatz, 'fertig')}>ist fertig</button>
+              {:else if ansatz.status === 'fertig' && ansatz.rest <= 0}
+                <button type="button" class="anlegen-zeile schmal" onclick={() => ansatzStatusSetzen(ansatz, 'aufgebraucht')}>ist aufgebraucht</button>
+              {/if}
+            </div>
+          {/each}
+        {/if}
+
+        {#if neuerAnsatzOffen}
+          <div class="anlage">
+            {#if coldbrewProfile.length > 1}
+              <AuswahlListe
+                optionen={coldbrewProfile.map((p) => ({ wert: p.id, label: bestand.rezeptName(p) }))}
+                wert={neuerAnsatzProfilId}
+                onWahl={(w) => (neuerAnsatzProfilId = w)}
+              />
+            {/if}
+            <Feld label="Input" typ="zahl" modus="formular" stellen={1} einheit="g" bind:wert={neuerAnsatzInput} />
+            {#if neuerAnsatzProfilId && (neuerAnsatzInput ?? 0) > 0}
+              <p class="hinweis-panel">
+                ≈ {Math.round(ansatzErtrag(neuerAnsatzProfilId, neuerAnsatzInput ?? 0) ?? 0)} ml Ertrag
+              </p>
+            {/if}
+            <Knopf stufe="primaer" onKlick={ansatzAnlegen} deaktiviert={!neuerAnsatzProfilId || (neuerAnsatzInput ?? 0) <= 0}>
+              ansetzen
+            </Knopf>
+          </div>
+        {:else}
+          <button
+            type="button"
+            class="anlegen-zeile"
+            onclick={() => {
+              neuerAnsatzOffen = true;
+              neuerAnsatzProfilId = coldbrewProfile[0]?.id ?? '';
+            }}
+          >
+            + Ansatz
+          </button>
+        {/if}
+      </Blattliste>
+    </section>
+  {/if}
+
+
+
+  <!-- Zug B/E (2026-09-07): Die vier Icon-Kacheln und die Fusszeilen sind zu
+       Zeilen in einer Karte geworden — dieselbe Form wie ueberall sonst
+       (Muehle, Geraete). Sie waren ein fuenftes Layout-Idiom auf demselben
+       Blatt und der Hauptgrund, warum es unruhig wirkte. Blattliste statt
+       lokalem .panel, damit die Karte denselben Schatten traegt wie der Rest.
+       Art steht immer (Single Origin/Blend ist nie leer), alles andere nur
+       wenn erfasst — Leerzustaende verschwinden weiterhin (fdd3f34). -->
+  <section class="gruppe">
+    <h2>Bohne</h2>
+    <Blattliste>
+      <div class="wertzeile">
+        <!-- Art: zwei Bohnen — eine für Single Origin, zwei für Blend, als
+             Zeichen für "eine Herkunft oder mehrere". -->
+        <span class="wz-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <ellipse cx="9" cy="9" rx="5" ry="6.5" transform="rotate(-20 9 9)" />
+            <ellipse cx="15" cy="15" rx="5" ry="6.5" transform="rotate(-20 15 15)" />
+          </svg>
+        </span>
+        <span class="wz-label">Art</span>
+        <span class="wz-wert">{bohneArt}</span>
+      </div>
+      {#if kaffee.art === 'blend'}
+        {#each kaffee.komponenten as komponente, i (i)}
+          <div class="wertzeile">
+            <span class="wz-icon" aria-hidden="true"></span>
+            <span class="wz-label">{komponente.anteil !== undefined ? `${komponente.anteil} %` : 'Anteil offen'}</span>
+            <span class="wz-wert">{[komponente.herkunft, komponente.varietaet, komponente.aufbereitung].filter(Boolean).join(' · ')}</span>
+          </div>
+        {/each}
+      {/if}
+      {#if hatHerkunft}
+        <div class="wertzeile">
+          <span class="wz-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 21s7-7.2 7-12a7 7 0 1 0-14 0c0 4.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.2" />
+            </svg>
+          </span>
+          <span class="wz-label">Herkunft</span>
+          <span class="wz-wert">{kaffee.herkunft.join(', ')}</span>
+        </div>
+      {/if}
+      {#if hatVarietaet}
+        <div class="wertzeile">
+          <span class="wz-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M6 20.5C4 12 9 5 18 4c1 8-4 15-12 16.5z" /><path d="M7.5 19c3-4 6-7 9.5-9.5" stroke-width="1.1" />
+            </svg>
+          </span>
+          <span class="wz-label">Varietät</span>
+          <span class="wz-wert">{kaffee.varietaet}</span>
+        </div>
+      {/if}
+      {#if hatAnbauhoehe}
+        <div class="wertzeile">
+          <span class="wz-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M3 18.5l6-9.5 4 5 2-3 6 7.5z" />
+            </svg>
+          </span>
+          <span class="wz-label">Anbauhöhe</span>
+          <span class="wz-wert">{kaffee.anbauhoehe} m</span>
+        </div>
+      {/if}
+      {#if hatAufbereitung && kaffee.aufbereitung}
+        <div class="wertzeile">
+          <span class="wz-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 3s6 7.4 6 11.7A6 6 0 0 1 6 14.7C6 10.4 12 3 12 3z" />
+            </svg>
+          </span>
+          <span class="wz-label">Aufbereitung</span>
+          <span class="wz-wert">{AUFBEREITUNG_LABEL[kaffee.aufbereitung]}</span>
+        </div>
+      {/if}
+      {#if kaffee.botanik}
+        <div class="wertzeile">
+          <!-- Botanik: ein geteilter Kreis — Arabica gegen Robusta ist ein
+               Verhältnis, und das zeichnet man als Anteil. -->
+          <span class="wz-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span class="wz-label">Botanik</span>
+          <span class="wz-wert">{botanikSatz(kaffee.botanik)}</span>
+        </div>
       {/if}
     </Blattliste>
   </section>
@@ -930,104 +926,6 @@
     font-size: var(--fs-meta);
     color: var(--gedaempft);
   }
-  /* Steckbrief — Redesign v2, Etappe 3 (Bildsprache-Mockup): Herkunft,
-     Anbauhöhe, Varietät, Aufbereitung als Icon-Kacheln statt Textzeilen —
-     das sind die "Geschichte" der Bohne, kein reiner Messwert. Warm
-     getönter Kachelgrund statt Vertiefung, damit es zum erzählenden Text
-  /* Art | Botanik — letzter Abschnitt der Identitaets-Karte, gleiche
-     Zeilen-Trenner-Sprache wie .blick oben, nur umgedreht (Trennlinie
-  /* Profil-Raster (Redesign v2) — ersetzt die Zeilenliste (Badge · Name ·
-     Modus · Chevron) durch Icon-Kacheln, Alltagspfad-tauglich: ein Blick
-     zeigt sofort, welche Zubereitungsart welches Profil ist, statt erst
-     den Namen lesen zu muessen. Groessen-Lehre aus der Icon-Bibliothek
-     (Artifact "profil-icons.html"): siehe profilIconGroesse() im Script. */
-  .profil-raster {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--r4);
-  }
-  .profil-kachel {
-    flex: none;
-    width: 74px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    border: none;
-    background: transparent;
-    font-family: var(--schrift-sans);
-    cursor: pointer;
-  }
-  .profil-icon-kreis {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--blatt);
-    color: var(--akzent);
-    box-shadow: 0 6px 16px -10px var(--schatten-weich);
-  }
-  .profil-plus .profil-icon-kreis {
-    background: transparent;
-    border: 1px dashed var(--linie);
-    color: var(--gedaempft);
-    box-shadow: none;
-  }
-  .profil-plus .profil-icon-kreis svg {
-    width: 18px;
-    height: 18px;
-  }
-  .profil-name {
-    font-size: var(--fs-klein);
-    color: var(--tinte);
-    text-align: center;
-    line-height: 1.25;
-  }
-  .profil-plus .profil-name {
-    color: var(--gedaempft);
-  }
-  /* Icon-Auswahlzeile im "+ Profil"-Formular — kleine Kreise wie eine
-     Farbpalette (Plan-Vorgabe), vorbelegt mit dem aus dem Setup
-     hergeleiteten Geraete-Icon, frei ueberschreibbar. */
-  .icon-auswahl-label {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-gruppenkopf);
-    color: var(--gedaempft);
-    margin: 0;
-    font-weight: var(--gw-stark);
-  }
-  .icon-auswahl {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--r2);
-  }
-  .icon-option {
-    width: 42px;
-    height: 42px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 50%;
-    background: var(--vertiefung);
-    /* Rundes Bedienzeichen auf der tieferen Vertiefung — siehe tokens.css. */
-    color: var(--gedaempft-tief);
-    cursor: pointer;
-  }
-  .icon-option.gewaehlt {
-    background: var(--fuellung);
-    color: var(--auf-fuellung);
-  }
-  .chargenzeile {
-    display: flex;
-    flex-direction: column;
-    gap: var(--r2);
-    padding: var(--r3) 0;
-    font-size: var(--fs-bedienwort);
-    color: var(--tinte);
-  }
   .chargenzeile-kopf {
     display: flex;
     align-items: flex-start;
@@ -1107,5 +1005,58 @@
     color: var(--kritisch);
     font-size: var(--fs-satz);
     margin-top: var(--r3);
+  }
+  .rezept {
+    display: flex;
+    align-items: center;
+    gap: var(--r3);
+    min-width: 0;
+  }
+  .rezept-symbol {
+    flex: none;
+    display: inline-flex;
+    color: var(--gedaempft);
+  }
+  .rezept-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 2px;
+  }
+  .rezept-kopf {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--r2);
+  }
+  /* E1b: ein Rezeptname ist Inhalt — Serif. */
+  .rezept-name {
+    font-family: var(--schrift-serif);
+    font-size: var(--fs-name);
+    color: var(--tinte);
+  }
+  .marke {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-meta);
+    color: var(--gedaempft-tief);
+    border: 1px solid var(--spur);
+    border-radius: 999px;
+    padding: 0 var(--r2);
+  }
+  .rezept-werte {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-meta);
+    color: var(--gedaempft);
+    font-variant-numeric: var(--zahl-features);
+  }
+  .hinweis-frei {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-erklaerung);
+    color: var(--gedaempft);
+    margin: 0;
+  }
+  .variante-knopf,
+  .variante-anlage {
+    margin-top: var(--r2);
   }
 </style>

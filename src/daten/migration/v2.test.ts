@@ -24,7 +24,7 @@ const T0 = new Date('2026-11-01T08:00:00+01:00').getTime();
 
 /** Die Stammdaten, wie sie vor E2 auf dem Telefon lagen: ohne Kurznamen, ohne Reihenfolge, Sculptor 3,60–4,00. */
 function stammV1(): RohSammlungen {
-  const ohne = <T extends object>(o: T, ...felder: string[]) => {
+  const ohne = (o: object, ...felder: string[]): Record<string, unknown> => {
     const kopie: Record<string, unknown> = { ...o };
     for (const f of felder) delete kopie[f];
     return kopie;

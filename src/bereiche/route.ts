@@ -36,6 +36,8 @@ export type Route =
   | { name: 'shot'; kaffeeId: string; profilId: string }
   | { name: 'einstellungen' }
   | { name: 'geraete' }
+  /** E2 — Zubereitungen zentral (intern: Setups). */
+  | { name: 'zubereitungen' }
   | { name: 'verhalten' }
   | { name: 'musterblatt' }
   | { name: 'beobachtungen' }
@@ -100,6 +102,8 @@ export function zuPfad(route: Route): string {
       return '/einstellungen';
     case 'geraete':
       return '/einstellungen/geraete';
+    case 'zubereitungen':
+      return '/einstellungen/zubereitungen';
     case 'verhalten':
       return '/einstellungen/verhalten';
     case 'musterblatt':
@@ -193,6 +197,7 @@ export function ausPfad(pfad: string): Route {
     if (t.length === 2 && t[1] === 'sicherungen') return { name: 'sicherungen' };
     if (t.length === 2 && t[1] === 'cloud') return { name: 'cloudSicherung' };
     if (t.length === 2 && t[1] === 'geraete') return { name: 'geraete' };
+    if (t.length === 2 && t[1] === 'zubereitungen') return { name: 'zubereitungen' };
     if (t.length === 2 && t[1] === 'verhalten') return { name: 'verhalten' };
     if (t.length === 4 && t[1] === 'geraete' && t[2] === 'bruehgeraet' && t[3] === 'temperatur') {
       return { name: 'tempReferenz' };
@@ -261,6 +266,7 @@ export function elternVon(route: Route): Route | undefined {
     case 'shot':
       return { name: 'profil', kaffeeId: route.kaffeeId, profilId: route.profilId };
     case 'geraete':
+    case 'zubereitungen':
     case 'verhalten':
     case 'musterblatt':
     case 'beobachtungen':
@@ -275,9 +281,10 @@ export function elternVon(route: Route): Route | undefined {
     case 'muehleNeu':
     case 'bruehgeraet':
     case 'bruehgeraetNeu':
+      return { name: 'geraete' };
     case 'setup':
     case 'setupNeu':
-      return { name: 'geraete' };
+      return { name: 'zubereitungen' };
     case 'muehleBearbeiten':
       return { name: 'muehle', id: route.id };
     case 'bruehgeraetBearbeiten':
@@ -320,6 +327,7 @@ export function tabVon(route: Route): Bereich {
       return 'kaffees';
     case 'einstellungen':
     case 'geraete':
+    case 'zubereitungen':
     case 'verhalten':
     case 'musterblatt':
     case 'beobachtungen':

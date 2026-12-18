@@ -277,7 +277,7 @@
       kandidaten.push({
         id: `dialinOffen:${profil.id}`,
         art: 'dialinOffen',
-        name: profil.name,
+        name: bestand.rezeptName(profil),
         meta: `Dial-in offen · seit ${eigeneShots} Shots`,
         onKlick: () => onOeffnenProfil(profil.kaffeeId, profil.id),
       });

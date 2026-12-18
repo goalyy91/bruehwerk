@@ -36,13 +36,16 @@
   // zweiter Aufruf laedt also ohnehin eine neue Instanz dieses Bausteins.
   const bestehend = untrack(() => bestand.tastingVon(shotId));
 
+  // E3 (Audit F-21): keine Vorbelegung mehr. Vorher stand der Bogen auf den
+  // Idealwerten (Mitte bzw. 0), und jede nicht angefasste Groesse wurde als
+  // Angabe gespeichert. Jetzt gilt sie als „nicht erhoben“.
   let groessenWerte = $state<GroessenTyp>({
-    saeure: bestehend?.groessen.saeure ?? 2,
-    koerper: bestehend?.groessen.koerper ?? 2,
-    bitterkeit: bestehend?.groessen.bitterkeit ?? 2,
-    aroma: bestehend?.groessen.aroma ?? 0,
-    suesse: bestehend?.groessen.suesse ?? 0,
-    nachklang: bestehend?.groessen.nachklang ?? 0,
+    saeure: bestehend?.groessen.saeure,
+    koerper: bestehend?.groessen.koerper,
+    bitterkeit: bestehend?.groessen.bitterkeit,
+    aroma: bestehend?.groessen.aroma,
+    suesse: bestehend?.groessen.suesse,
+    nachklang: bestehend?.groessen.nachklang,
   });
 
   const auffaelligkeitenKatalog = $derived(bestand.symptome.filter((s) => s.gruppe === 'auffaelligkeit'));
@@ -147,11 +150,11 @@
   <p class="hinweis">Shot nicht gefunden.</p>
 {:else}
   <h1>{kaffee?.name ?? 'Unbekannter Kaffee'}</h1>
-  <p class="meta">{profil?.name} · {new Date(shot.ts).toLocaleDateString('de-DE')}</p>
+  <p class="meta">{profil ? bestand.rezeptName(profil) : ''} · {new Date(shot.ts).toLocaleDateString('de-DE')}</p>
 
   <p class="treppen-legende">
     <b>Säure · Körper · Bitterkeit</b> sind bipolar — die Mitte ist das Ziel, der Ausschlag zeigt die
-    Richtung. <b>Aroma · Süße · Nachklang</b> sind einseitig — mehr ist mehr.
+    Richtung. <b>Aroma · Süße · Nachklang</b> sind einseitig — mehr ist mehr. Was du nicht antippst, gilt als nicht erhoben.
   </p>
   <div class="treppen">
     {#each GROESSEN as g (g.id)}

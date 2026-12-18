@@ -4,7 +4,7 @@
   // Komponente verdrahtet nur Eingabe -> Aufruf -> Anzeige.
   //
   // "+ Kaffee" ist seit dem Navigations-Umbau (UX-1) eine eigene Route
-  // (KaffeeNeu.svelte) statt eines eingebetteten Formulars — ein halb
+  // (KaffeeBearbeiten.svelte ohne kaffeeId) statt eines eingebetteten Formulars — ein halb
   // ausgefuelltes Formular soll auf Zurueck schliessen, nicht die App
   // verlassen.
   //
