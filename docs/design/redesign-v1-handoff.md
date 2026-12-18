@@ -1,3 +1,7 @@
+> **Überholt seit E1 des Umbaus (Dezember 2026).** Gültig sind `docs/ux-regeln.md`,
+> `docs/umbau/lastenheft-e1.md` und das Musterblatt in der App. Dieses Dokument bleibt
+> nur als Geschichte liegen.
+
 # BRÜHWERK · IMPLEMENTATION HANDOFF (VISUELLER REDESIGN-RESET)
 
 Stand: Sitzung 8, Designphase abgeschlossen. Bildquelle: `Sitzung 8 - Final.dc.html`

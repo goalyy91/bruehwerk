@@ -120,7 +120,7 @@ Wertebereich erschlossen: `3,x` → Sculptor, `60–70` → K6.
 src/
   domain/     reines TypeScript. Planer, Spielraum, Diagnose, Ranking.
   daten/      IndexedDB, zod-Schemata, Sync, Export.
-  muster/     die 15 Muster aus der Design-Übergabe als Komponenten.
+  muster/     der Baukasten (E1, Dezember 2026) samt Fachmustern und tokens.css.
   bereiche/   Alltag · Bestellung · Kaffees · Historie · Einstellungen.
 ```
 
@@ -140,7 +140,16 @@ mit einem eingeschmuggelten `import { mount } from 'svelte'` schlägt fehl.
 `tests/bildsprache.test.ts` schlägt an, sobald ein Bildschirm lokal nachbaut,
 was es zentral gibt — eigenes `.panel` statt `muster/Blattliste.svelte`,
 eigener Gruppenkopf statt des globalen `h2`, eigene Feldkopie statt
-`.eingabefeld-text`, Formularzeilen ohne Karte, Serif auf einem Bedienelement.
+`muster/Feld.svelte`, Formularzeilen ohne Karte, Serif auf einem Bedienelement.
+
+Seit E1 des Umbaus (Dezember 2026) liegen die Regeln einzeln in
+`tests/bildsprache/` und gelten auch für `src/muster`: kein `<select>` und kein
+rohes `<input>` in `src/bereiche` (alles über `Feld`, `Auswahl`, `Stepper`),
+Eingaben in `src/muster` nur in den Eingabebausteinen und immer beschriftet,
+keine Schriftgröße in px, jedes antippbare Element mit einer Mindesthöhe aus
+einem Maß-Token (≥ 44 px), Chips nie sortiert (F-35), deaktiviert nie über
+halbe Deckkraft. Kontraste aller Token-Paare prüft `tests/tokens-kontrast.test.ts`
+in beiden Themes.
 
 Der Test führt die noch nicht aufgeräumten Dateien namentlich als
 `ALTLASTEN` und wirkt als **Sperrklinke**: eine Verletzung außerhalb der Liste
@@ -522,8 +531,18 @@ Drei Dinge daraus, auch ohne Nachschlagen wichtig:
   Abschnitte im Plan, nicht als Subagenten.
 - Der **Zwei-Tap-Alltagspfad** (App auf → Getränk antippen → „Wie war er?"
   antippen) darf durch nichts Neues länger werden.
-- Kein neues Muster, solange eines der 22 vorhandenen (`src/muster/`) die
-  Aufgabe mit kleiner Anpassung lösen kann.
+- Kein neuer Baustein, solange ein vorhandener (`src/muster/`, alle im
+  Musterblatt unter Einstellungen) die Aufgabe mit kleiner Anpassung lösen kann.
+- **Feld hat zwei Modi, je Bildschirm nur einer** (Julian, 18.12.2026): wo ein
+  Bildschirm einen Speichern- oder Anlegen-Knopf hat, liefert `Feld` nur den
+  Formularwert (`modus="formular"`); sonst speichert es beim Verlassen
+  (`modus="sofort"`). Ein Bildschirm, der beides mischt, lässt offen, was schon
+  gespeichert ist. Der Wechsel auf „sofort“ je Bildschirm ist E5.
+- **Zahlen im Bild nur über `domain/zahl.ts`** — deutsches Komma, geschütztes
+  Leerzeichen vor der Einheit, kein `toFixed`.
+- `docs/design/` ist seit E1 überholt und bleibt nur als Geschichte liegen;
+  gültig sind `docs/ux-regeln.md`, `docs/umbau/lastenheft-e1.md` und das
+  Musterblatt.
 
 ---
 

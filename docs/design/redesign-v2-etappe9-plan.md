@@ -1,3 +1,7 @@
+> **Überholt seit E1 des Umbaus (Dezember 2026).** Gültig sind `docs/ux-regeln.md`,
+> `docs/umbau/lastenheft-e1.md` und das Musterblatt in der App. Dieses Dokument bleibt
+> nur als Geschichte liegen.
+
 # Brühwerk — Etappe 9: Politur, Fastway, Klartext
 
 ## Kontext
