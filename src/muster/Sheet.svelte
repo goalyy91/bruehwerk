@@ -17,11 +17,8 @@
   // der nach einer Wahl selbst navigiert (löschen → zurück), käme sonst mit
   // dem eigenen back() des Sheets ins Gehege und landete eine Ebene zu weit.
   //
-  // Zwei Nebenwirkungen des popstate gleicht das Sheet selbst aus, ohne
-  // navigation.svelte.ts umzubauen: der Horcher dort setzt die Scrollhöhe
-  // auf den gemerkten Wert des Pfads (meist 0 — die Seite spränge nach oben)
-  // und die Richtung auf „zurück“ (die Seite spielte ihren Ebenen-Übergang
-  // erneut). Beides wird auf den Stand beim Öffnen zurückgesetzt.
+  // Ein Zurück auf denselben Pfad lässt navigation.svelte.ts unberührt:
+  // Scrollhöhe und Seitenübergang bleiben, wie sie beim Öffnen waren.
   //
   // Fokus: beim Öffnen auf das Sheet selbst (nicht auf ein Feld — sonst
   // ginge auf dem Telefon die Tastatur auf und deckte die Liste zu), Tab
@@ -62,8 +59,6 @@
 
   // Zustand je Öffnung — kein $state, nur Buchhaltung.
   let ausloeser: HTMLElement | null = null;
-  let scrollVorher = 0;
-  let richtungVorher: 'vor' | 'zurueck' = 'vor';
   let eintragOffen = false; // unser Verlaufseintrag liegt noch auf dem Stapel
   let ausfallTimer: ReturnType<typeof setTimeout> | undefined;
   let inertGesetzt: Element[] = [];
@@ -96,24 +91,11 @@
     inertGesetzt = [];
   }
 
-  /** Stellt Scrollhöhe und Richtung nach einem Zurück auf denselben Pfad wieder her. */
-  function navigationAusgleichen() {
-    navigation.richtung = richtungVorher;
-    const ziel = scrollVorher;
-    // navigation.svelte.ts setzt die Scrollhöhe im nächsten Frame — danach.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (navigation.scrollContainer) navigation.scrollContainer.scrollTop = ziel;
-      }),
-    );
-  }
-
   function beiZurueck() {
     if (!eintragOffen) return;
     eintragOffen = false;
     window.removeEventListener('popstate', beiZurueck);
     clearTimeout(ausfallTimer);
-    navigationAusgleichen();
     zumachen();
   }
 
@@ -153,8 +135,6 @@
     // Effekt bei jedem Richtungswechsel ab und schlösse das Sheet.
     untrack(() => {
       ausloeser = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      scrollVorher = navigation.scrollContainer?.scrollTop ?? 0;
-      richtungVorher = navigation.richtung;
       schliesst = false;
       ausfahrend = false;
       zug = 0;
@@ -170,11 +150,6 @@
       // Bildschirm verschwindet: den eigenen Eintrag selbst abräumen.
       if (eintragOffen) {
         eintragOffen = false;
-        const ausgleich = () => {
-          window.removeEventListener('popstate', ausgleich);
-          navigationAusgleichen();
-        };
-        window.addEventListener('popstate', ausgleich);
         navigation.ueberlagerungSchliessen();
       }
       hintergrundFreigeben();
