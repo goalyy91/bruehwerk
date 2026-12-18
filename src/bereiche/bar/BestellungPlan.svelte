@@ -116,7 +116,7 @@
   const reihenfolgeEingabe = $derived(
     bezugsplan.durchgaenge.map((d, i) => {
       const profil = bestand.profile.find((p) => p.id === d.profilId);
-      const bruehgeraet = profil ? bestand.bruehgeraetVon(profil.setupId) : undefined;
+      const bruehgeraet = profil ? bestand.bruehgeraetVonProfil(profil) : undefined;
       const maxEmpfindlichkeit = Math.max(
         0,
         ...d.positionIds.map((id) => bestand.getraenke.find((g) => g.id === planbar.planbare.find((p) => p.position.id === id)?.position.getraenkId)?.empfindlichkeit ?? 0),

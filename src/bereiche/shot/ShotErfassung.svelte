@@ -47,8 +47,8 @@
 
   const profil = $derived(bestand.profile.find((p) => p.id === profilId));
   const kaffee = $derived(profil ? bestand.kaffees.find((k) => k.id === profil.kaffeeId) : undefined);
-  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVon(profil.setupId) : undefined);
-  const muehle = $derived(profil ? bestand.muehleVon(profil.setupId) : undefined);
+  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVonProfil(profil) : undefined);
+  const muehle = $derived(profil ? bestand.muehleVonProfil(profil) : undefined);
   // Nur ansehbar hier (K7 "Was je Gerät gilt") — bearbeitet wird der Plan
   // ausschliesslich im Profilblatt (GussplanEditor.svelte).
   const gussplan = $derived(bestand.gusslpaene.find((g) => g.id === profil?.gussplanId));

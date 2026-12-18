@@ -334,7 +334,7 @@
     untrack(() => {
       const zubereitungVonShot = (profilId: string): string | undefined => {
         const profil = bestand.profile.find((p) => p.id === profilId);
-        return profil ? bestand.bruehgeraetVon(profil.setupId)?.typ : undefined;
+        return profil ? bestand.bruehgeraetVonProfil(profil)?.typ : undefined;
       };
       const pool = kennzahlenPool(
         bestand.shots.map((s) => ({ ts: s.ts, kaffeeId: s.kaffeeId, zubereitung: zubereitungVonShot(s.profilId) })),

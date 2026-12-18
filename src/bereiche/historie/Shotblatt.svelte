@@ -26,8 +26,8 @@
   const shot = $derived(bestand.shots.find((s) => s.id === shotId));
   const kaffee = $derived(shot ? bestand.kaffees.find((k) => k.id === shot.kaffeeId) : undefined);
   const profil = $derived(shot ? bestand.profile.find((p) => p.id === shot.profilId) : undefined);
-  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVon(profil.setupId) : undefined);
-  const muehle = $derived(profil ? bestand.muehleVon(profil.setupId) : undefined);
+  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVonProfil(profil) : undefined);
+  const muehle = $derived(profil ? bestand.muehleVonProfil(profil) : undefined);
   const tasting = $derived(bestand.tastingVon(shotId));
   const tastingZusammenfassung = $derived(
     tasting

@@ -73,8 +73,8 @@
   }
 
   const profil = $derived(bestand.profile.find((p) => p.id === profilId));
-  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVon(profil.setupId) : undefined);
-  const muehle = $derived(profil ? bestand.muehleVon(profil.setupId) : undefined);
+  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVonProfil(profil) : undefined);
+  const muehle = $derived(profil ? bestand.muehleVonProfil(profil) : undefined);
   const setup = $derived(profil ? bestand.setups.find((s) => s.id === profil.setupId) : undefined);
 
   // Verlauf — K40 (Totzonen als schraffierter Streifen in der Kurve, keine

@@ -45,8 +45,8 @@
   }
 
   const profil = $derived(aktiv ? bestand.profile.find((p) => p.id === aktiv.profilId) : undefined);
-  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVon(profil.setupId) : undefined);
-  const muehle = $derived(profil ? bestand.muehleVon(profil.setupId) : undefined);
+  const bruehgeraet = $derived(profil ? bestand.bruehgeraetVonProfil(profil) : undefined);
+  const muehle = $derived(profil ? bestand.muehleVonProfil(profil) : undefined);
   // Backlog 2026-09-14: fehlte beim Abarbeiten komplett — K34 "Gussplan im
   // Zubereitungsweg ansehbar". Dieselbe Ableitung wie ShotErfassung.svelte.
   const gussplan = $derived(bestand.gusslpaene.find((g) => g.id === profil?.gussplanId));
