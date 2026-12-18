@@ -168,3 +168,22 @@ export function rangiereGetraenke<G extends { readonly id: string }>(
     .sort((a, b) => b.score - a.score)
     .map((e) => e.getraenk);
 }
+
+/**
+ * Welche Positionen Ranking und Vorbelegung lernen duerfen — Audit
+ * 18.12.2026, F-45. Positionen einer **abgebrochenen** Bestellung wurden nie
+ * getrunken, die der **offenen** noch nicht: beide zaehlen nicht. Sonst
+ * verschoebe eine verworfene Bestellung die Reihenfolge und die
+ * 20er-Fenster der Vorbelegung, und die laufende Aufnahme saehe die Chips
+ * unter dem Daumen umspringen.
+ *
+ * Positionen, die zu keiner Bestellung gehoeren (Altbestand), bleiben drin
+ * — sie zu verwerfen hiesse, vorhandene Historie still zu loeschen.
+ */
+export function gezaehltePositionen<P extends { readonly id: string }>(
+  positionen: readonly P[],
+  bestellungen: readonly { readonly positionIds: readonly string[]; readonly status: 'offen' | 'abgeschlossen' | 'abgebrochen' }[],
+): P[] {
+  const ausgeschlossen = new Set(bestellungen.filter((b) => b.status !== 'abgeschlossen').flatMap((b) => b.positionIds));
+  return positionen.filter((p) => !ausgeschlossen.has(p.id));
+}

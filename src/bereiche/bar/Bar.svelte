@@ -116,7 +116,7 @@
     if (!standardPerson) return [];
     const aktive = bestand.getraenke.filter((g) => g.aktiv);
     if (aktive.length === 0) return [];
-    return rangiereGetraenke(bestand.positionen, aktive, standardPerson.id, Date.now()).slice(0, 2);
+    return rangiereGetraenke(bestand.gezaehltePositionen(), aktive, standardPerson.id, Date.now()).slice(0, 2);
   });
 
   /** Zuletzt verwendete Bohne fuer dieses Getraenk — reine Anzeige, keine Vorbelegung. */
@@ -407,7 +407,8 @@
     // Fallback: noch nie mit diesem Getraenk verwendet, keine Bohne auf der
     // Kachel bekannt — hier braucht es wirklich eine Entscheidung.
     if (!standardPerson) return; // Kacheln erscheinen nur, wenn standardPerson existiert
-    const eigenePositionenChronologisch = bestand.positionen
+    const eigenePositionenChronologisch = bestand
+      .gezaehltePositionen()
       .filter((p) => p.personId === standardPerson.id)
       .sort((a, b) => a.ts - b.ts);
     const koffeinVorbelegung = vorbelegung(eigenePositionenChronologisch.map((p) => p.koffein === 'entkoffeiniert'));

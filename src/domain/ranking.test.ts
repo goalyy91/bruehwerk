@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   score,
+  gezaehltePositionen,
   scoreFortschreiben,
   vorbelegung,
   begruendung,
@@ -192,5 +193,42 @@ describe('Getraenke-Ranking', () => {
     const ergebnis = rangiereGetraenke(positionen, [flatWhite, cappuccino, espresso], undefined, JETZT);
     // espresso zaehlt zwei Positionen (egal von wem), cappuccino eine, flat-white keine.
     expect(ergebnis.map((g) => g.id)).toEqual(['espresso', 'cappuccino', 'flat-white']);
+  });
+});
+
+describe('gezaehltePositionen — nur, was wirklich getrunken wurde (Audit F-45)', () => {
+  const pos = (id: string) => ({ id, getraenkId: 'cappuccino', ts: 1 });
+  const bestellungen = [
+    { positionIds: ['a1', 'a2'], status: 'abgeschlossen' as const },
+    { positionIds: ['b1'], status: 'abgebrochen' as const },
+    { positionIds: ['o1'], status: 'offen' as const },
+  ];
+
+  it('Positionen abgebrochener Bestellungen zählen nicht', () => {
+    const ids = gezaehltePositionen([pos('a1'), pos('a2'), pos('b1')], bestellungen).map((p) => p.id);
+    expect(ids).toEqual(['a1', 'a2']);
+  });
+
+  it('die laufende Bestellung zählt erst, wenn sie abgeschlossen ist', () => {
+    expect(gezaehltePositionen([pos('o1')], bestellungen)).toEqual([]);
+  });
+
+  it('Positionen ohne Bestellung (Altbestand) bleiben, damit vorhandene Historie nicht verschwindet', () => {
+    expect(gezaehltePositionen([pos('frei')], bestellungen).map((p) => p.id)).toEqual(['frei']);
+  });
+
+  it('wirkt aufs Ranking: drei abgebrochene Espresso überholen einen getrunkenen Cappuccino nicht', () => {
+    const positionen = [
+      { id: 'c', getraenkId: 'cappuccino', ts: JETZT },
+      { id: 'e1', getraenkId: 'espresso', ts: JETZT },
+      { id: 'e2', getraenkId: 'espresso', ts: JETZT },
+      { id: 'e3', getraenkId: 'espresso', ts: JETZT },
+    ];
+    const b = [
+      { positionIds: ['c'], status: 'abgeschlossen' as const },
+      { positionIds: ['e1', 'e2', 'e3'], status: 'abgebrochen' as const },
+    ];
+    const ergebnis = rangiereGetraenke(gezaehltePositionen(positionen, b), [{ id: 'espresso' }, { id: 'cappuccino' }], undefined, JETZT);
+    expect(ergebnis[0]!.id).toBe('cappuccino');
   });
 });

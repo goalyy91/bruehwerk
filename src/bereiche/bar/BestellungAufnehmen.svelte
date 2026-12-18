@@ -104,13 +104,13 @@
   // Bar-Screen nutzen, statt einer zweiten Kopie (ux-regeln.md Regel 6/12).
   //
   let getraenkId = $state('');
-  const getraenkeSortiert = $derived(rangiereGetraenke(bestand.positionen, bestand.getraenke.filter((g) => g.aktiv), personId, Date.now()));
+  const getraenkeSortiert = $derived(rangiereGetraenke(bestand.gezaehltePositionen(), bestand.getraenke.filter((g) => g.aktiv), personId, Date.now()));
   const getraenkGewaehlt = $derived(bestand.getraenke.find((g) => g.id === getraenkId));
 
   // Koffein vor der Bohne (K45 K56) — 20-Positionen-Fenster dieser Person.
   let koffein = $state<'normal' | 'entkoffeiniert' | undefined>(undefined);
   const eigenePositionenChronologisch = $derived(
-    bestand.positionen.filter((p) => p.personId === personId).sort((a, b) => a.ts - b.ts),
+    bestand.gezaehltePositionen().filter((p) => p.personId === personId).sort((a, b) => a.ts - b.ts),
   );
   const koffeinVorbelegung = $derived(vorbelegung(eigenePositionenChronologisch.map((p) => p.koffein === 'entkoffeiniert')));
 
@@ -200,7 +200,7 @@
   let mengenKoffein = $state<'normal' | 'entkoffeiniert'>('normal');
   let mengenKaffeeId = $state('');
 
-  const mengenGetraenkeSortiert = $derived(rangiereGetraenke(bestand.positionen, bestand.getraenke.filter((g) => g.aktiv), undefined, Date.now()));
+  const mengenGetraenkeSortiert = $derived(rangiereGetraenke(bestand.gezaehltePositionen(), bestand.getraenke.filter((g) => g.aktiv), undefined, Date.now()));
   const mengenGetraenkGewaehlt = $derived(bestand.getraenke.find((g) => g.id === mengenGetraenkId));
   const mengenBohnenOptionen = $derived(
     mengenGetraenkGewaehlt ? bohnenSchnittmenge(bestand.kaffees, mengenGetraenkGewaehlt.zubereitung, mengenKoffein) : [],

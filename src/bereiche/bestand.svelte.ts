@@ -13,6 +13,7 @@ import { seedFallsLeer } from '../daten/seed';
 import { speicherSichern, type SpeicherZustand } from '../daten/speicher';
 import type { Sammlung } from '../daten/db';
 import { chargeAusgeschieden, naechsteAktiveCharge, benoetigtProBezug } from '../domain/vorrat';
+import { gezaehltePositionen as zaehlbarePositionen } from '../domain/ranking';
 
 class Bestand {
   kaffees = $state<SammlungWert['kaffee'][]>([]);
@@ -172,6 +173,11 @@ class Bestand {
   }
 
   /** Es gibt hoechstens eine offene Bestellung gleichzeitig (Paket 06, Etappe E). */
+  /** Positionen, aus denen Ranking und Vorbelegung lernen — ohne abgebrochene und offene Bestellungen (Audit F-45). */
+  gezaehltePositionen(): SammlungWert['position'][] {
+    return zaehlbarePositionen(this.positionen, this.bestellungen);
+  }
+
   offeneBestellung(): SammlungWert['bestellung'] | undefined {
     return this.bestellungen.find((b) => b.status === 'offen');
   }
