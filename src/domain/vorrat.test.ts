@@ -198,3 +198,36 @@ describe('naechsteAktiveCharge — FIFO nach Röstdatum', () => {
     expect(naechsteAktiveCharge([alt, eingefroren], shots, () => 18)?.id).toBe('alt');
   });
 });
+
+describe('naechsteAktiveCharge — Chargen ohne Einwaage (Audit F-03)', () => {
+  // Der Fall aus dem Audit: Migrations-Platzhalter vom 20.08. ohne Einwaage,
+  // neue Packung L-1120 vom 20.11. mit 250 g. Nach dem ersten Shot sprang die
+  // Rotation auf den Platzhalter, weil er nie ausscheidet und älter ist.
+  const platzhalter = { id: 'platzhalter', leer: false, roestdatum: 1 };
+  const neuePackung = { id: 'L-1120', leer: false, roestdatum: 100, einwaage: 250 };
+
+  it('eine Charge ohne Einwaage verdrängt nie eine neuere mit Einwaage', () => {
+    const shots = [{ chargeId: 'L-1120', ts: 101, inputGramm: 18 }];
+    expect(naechsteAktiveCharge([platzhalter, neuePackung], shots, () => 18)?.id).toBe('L-1120');
+  });
+
+  it('auch nicht eine neuere ohne Einwaage — dort gilt die neueste', () => {
+    const neuOhne = { id: 'neu-ohne', leer: false, roestdatum: 50 };
+    expect(naechsteAktiveCharge([platzhalter, neuOhne], [], () => 18)?.id).toBe('neu-ohne');
+  });
+
+  it('eine Korrektur zählt als bekannte Restmenge', () => {
+    const nachgewogen = { id: 'nachgewogen', leer: false, roestdatum: 1, korrektur: { gramm: 120, ts: 5 } };
+    expect(naechsteAktiveCharge([neuePackung, nachgewogen], [], () => 18)?.id).toBe('nachgewogen');
+  });
+
+  it('FIFO unter den Chargen mit Einwaage bleibt, auch wenn ein Platzhalter existiert', () => {
+    const alt = { id: 'alt', leer: false, roestdatum: 10, einwaage: 250 };
+    expect(naechsteAktiveCharge([platzhalter, neuePackung, alt], [], () => 18)?.id).toBe('alt');
+  });
+
+  it('ist die Packung mit Einwaage leer, fällt die Wahl auf den Platzhalter zurück', () => {
+    const leer = { ...neuePackung, leer: true };
+    expect(naechsteAktiveCharge([platzhalter, leer], [], () => 18)?.id).toBe('platzhalter');
+  });
+});
