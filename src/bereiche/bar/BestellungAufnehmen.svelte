@@ -56,7 +56,11 @@
     fehler = '';
     try {
       await loeschen('position', pos.id);
-      await schreiben('bestellung', { ...bestellung, positionIds: bestellung.positionIds.filter((id) => id !== pos.id) });
+      const uebrig = bestellung.positionIds.filter((id) => id !== pos.id);
+      // Audit F-24, die Gegenrichtung: ohne Position und ohne Durchgang ist
+      // keine Bestellung mehr da — sonst bliebe ein „Fortsetzen ×“ für nichts.
+      if (uebrig.length === 0 && bestellung.durchgangIds.length === 0) await loeschen('bestellung', bestellung.id);
+      else await schreiben('bestellung', { ...bestellung, positionIds: uebrig });
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
     }
