@@ -368,6 +368,9 @@ body {
   /* E1: Text und Bedienung tragen Sans, Serif nur Überschriften und große
      Zahlen (Lastenheft E1, Abschnitt 3). */
   font-family: var(--schrift-sans);
+  /* Lange Namen (Kaffee, Röster, Notiz) brechen um, statt die Seite
+     quer scrollbar zu machen (web-design-guidelines, Content Handling). */
+  overflow-wrap: break-word;
   font-size: var(--fs-text);
   font-weight: var(--gw-text);
   line-height: 1.5;
