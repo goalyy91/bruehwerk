@@ -19,6 +19,7 @@
   import Parameterkachel from '../../muster/Parameterkachel.svelte';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Knopf from '../../muster/Knopf.svelte';
+  import Sheet from '../../muster/Sheet.svelte';
   import { mitEinheit } from '../../domain/zahl';
 
   // Feld · sofort: zeigt, was beim Verlassen gespeichert wurde.
@@ -47,8 +48,23 @@
   let zeitKuerzer = $state<number | null>(24);
   let ungemessen = $state<number | null>(null);
 
-  // Wertkachel
-  let geoeffnet = $state('—');
+  // Wertkachel → Stepper im Sheet (Lastenheft E1: „Antippen öffnet Stepper
+  // im Sheet“). Die Kachel zeigt, das Sheet stellt ein.
+  type Kachelwert = { label: string; wert: number | null; einheit?: string; schritt: number; stellen?: number; startwert?: number };
+  type Kachelname = 'input' | 'mahlgrad' | 'output' | 'zeit' | 'drehzahl';
+  let kacheln = $state<Record<Kachelname, Kachelwert>>({
+    input: { label: 'Input', wert: 18, einheit: 'g', schritt: 0.1, stellen: 1 },
+    mahlgrad: { label: 'Mahlgrad', wert: 3.65, schritt: 0.05, stellen: 2 },
+    output: { label: 'Output', wert: 36.2, einheit: 'g', schritt: 0.1, stellen: 1 },
+    zeit: { label: 'Zeit', wert: 35, einheit: 's', schritt: 1 },
+    drehzahl: { label: 'Drehzahl', wert: null, einheit: 'rpm', schritt: 50, startwert: 1100 },
+  });
+  let offeneKachel = $state<Kachelname | null>(null);
+  let kachelSheetOffen = $state(false);
+  function oeffne(schluessel: Kachelname) {
+    offeneKachel = schluessel;
+    kachelSheetOffen = true;
+  }
 
   let suchtext = $state('');
   let suchtextGefuellt = $state('Kenia');
@@ -206,13 +222,13 @@
 
 <section class="muster">
   <h2>Wertkachel</h2>
-  <p class="hinweis">Antippen öffnet den Wert (in Schritt 3: Stepper im Sheet). Zuletzt geöffnet: {geoeffnet}</p>
+  <p class="hinweis">Antippen öffnet den Stepper im Sheet; die Kachel zeigt den Wert, das Sheet stellt ihn ein.</p>
   <div class="thema stapel">
     <div class="parameter-raster">
-      <Wertkachel symbol="input" label="Input" wert={18} einheit="g" unterzeile="Ziel 18 g" onOeffnen={() => (geoeffnet = 'Input')} />
-      <Wertkachel symbol="mahlgrad" label="Mahlgrad" wert={3.65} unterzeile="feiner als zuletzt" onOeffnen={() => (geoeffnet = 'Mahlgrad')} />
-      <Wertkachel symbol="output" label="Output" wert={36.2} einheit="g" unterzeile="im Rahmen" ton="gut" onOeffnen={() => (geoeffnet = 'Output')} />
-      <Wertkachel symbol="zeit" label="Zeit" wert={35} einheit="s" unterzeile="5 s länger als Ziel" ton="achtung" onOeffnen={() => (geoeffnet = 'Zeit')} />
+      <Wertkachel symbol="input" label="Input" wert={kacheln.input.wert} einheit="g" unterzeile="Ziel 18 g" onOeffnen={() => oeffne('input')} />
+      <Wertkachel symbol="mahlgrad" label="Mahlgrad" wert={kacheln.mahlgrad.wert} unterzeile="feiner als zuletzt" onOeffnen={() => oeffne('mahlgrad')} />
+      <Wertkachel symbol="output" label="Output" wert={kacheln.output.wert} einheit="g" unterzeile="im Rahmen" ton="gut" onOeffnen={() => oeffne('output')} />
+      <Wertkachel symbol="zeit" label="Zeit" wert={kacheln.zeit.wert} einheit="s" unterzeile="5 s länger als Ziel" ton="achtung" onOeffnen={() => oeffne('zeit')} />
     </div>
     <div class="parameter-raster">
       <div class="zustand" data-vorschau="gedrueckt">
@@ -221,7 +237,7 @@
       </div>
       <div class="zustand">
         <span class="zustand-name">leer</span>
-        <Wertkachel symbol="drehzahl" label="Drehzahl" wert={null} einheit="rpm" onOeffnen={() => (geoeffnet = 'Drehzahl')} />
+        <Wertkachel symbol="drehzahl" label="Drehzahl" wert={kacheln.drehzahl.wert} einheit="rpm" onOeffnen={() => oeffne('drehzahl')} />
       </div>
       <div class="zustand">
         <span class="zustand-name">deaktiviert</span>
@@ -234,6 +250,24 @@
     </div>
   </div>
 </section>
+
+{#if offeneKachel}
+  {@const k = kacheln[offeneKachel]}
+  <Sheet bind:offen={kachelSheetOffen} titel={k.label}>
+    <div class="kachel-sheet">
+      <Stepper
+        label={k.label}
+        bind:wert={k.wert}
+        schritt={k.schritt}
+        stellen={k.stellen}
+        einheit={k.einheit}
+        startwert={k.startwert}
+        min={0}
+        groesse="gross"
+      />
+    </div>
+  </Sheet>
+{/if}
 
 <section class="muster">
   <h2>Parameterkachel · bisheriges Raster</h2>
@@ -323,5 +357,10 @@
     flex-direction: column;
     gap: var(--r3);
     padding: var(--r3) 0;
+  }
+  .kachel-sheet {
+    display: flex;
+    justify-content: center;
+    padding: var(--r3) 0 var(--r4);
   }
 </style>

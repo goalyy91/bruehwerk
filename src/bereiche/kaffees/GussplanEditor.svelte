@@ -1,5 +1,6 @@
 <script lang="ts">
   import Feld from '../../muster/Feld.svelte';
+  import { zahl } from '../../domain/zahl';
   // Gussplan-Editor — "Pour Over: der Gussplan" in docs/konzept.md.
   // Die Summenzeile und die Lesart-Umrechnung sind reines TypeScript in
   // domain/gussplan.ts (getestet dort). Diese Komponente verdrahtet nur.
@@ -166,7 +167,7 @@
 {:else}
   <h2>Gussplan</h2>
   <div class="abschnittskopf">
-    <span class="summe zahl">{profil.ziel.input} g · {summe} g · {verhaeltnisText}</span>
+    <span class="summe zahl">{zahl(profil.ziel.input, { stellen: 1 })} g · {zahl(summe, { stellen: 1 })} g · {verhaeltnisText}</span>
     <div class="lesart-wrapper">
       <LesartUmschalter
         optionA="auf X g"

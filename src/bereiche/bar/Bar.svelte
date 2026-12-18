@@ -15,6 +15,7 @@
   // Standardperson schon heute automatisch vor.
 
   import { untrack } from 'svelte';
+  import { zahl } from '../../domain/zahl';
   import { bestand, schreiben } from '../bestand.svelte';
   import { rangiereGetraenke, vorbelegung } from '../../domain/ranking';
   import { begruessung } from '../../domain/begruessung';
@@ -261,7 +262,7 @@
         id: `${status}:${k.id}`,
         art: status === 'knapp' ? 'knapp' : 'alt',
         name: k.name,
-        meta: `${rest} g${status === 'alt' ? ' · sollte bald raus' : ''}`,
+        meta: `${zahl(rest, { stellen: 0 })} g${status === 'alt' ? ' · sollte bald raus' : ''}`,
         wert: bezuege,
         einheit: 'Bezüge',
         onKlick: () => onOeffnenKaffee(k.id),
@@ -312,7 +313,7 @@
     const bezuege = rest !== undefined ? geschaetzteBezuege(rest, benoetigtProBezug(charge, charge.id, alleShotsAlsVerbrauch, standardInput)) : undefined;
     return {
       name: kaffee.name,
-      meta: `${rest !== undefined ? `${rest} g · ` : ''}${altersTage(charge.roestdatum, jetzt)} Tage`,
+      meta: `${rest !== undefined ? `${zahl(rest, { stellen: 0 })} g · ` : ''}${altersTage(charge.roestdatum, jetzt)} Tage`,
       bezuege,
       kaffeeId: kaffee.id,
     };

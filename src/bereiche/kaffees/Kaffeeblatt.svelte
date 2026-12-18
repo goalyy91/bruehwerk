@@ -1,5 +1,6 @@
 <script lang="ts">
   import Feld from '../../muster/Feld.svelte';
+  import { zahl } from '../../domain/zahl';
   import { untrack } from 'svelte';
   // Das Kaffeeblatt — seit UX-2 die reine Leseansicht (K51, K61). Bearbeiten
   // ist eine eigene Route (KaffeeBearbeiten.svelte) hinter dem Stift-Symbol
@@ -653,7 +654,7 @@
                 </span>
                 {#if charge.einwaage !== undefined || charge.eingefroren}
                   <span class="chargen-meta">
-                    {#if charge.einwaage !== undefined}{charge.einwaage} g{/if}
+                    {#if charge.einwaage !== undefined}{zahl(charge.einwaage, { stellen: 1 })} g{/if}
                     {#if charge.eingefroren}<span class="flagge">· eingefroren</span>{/if}
                   </span>
                 {/if}

@@ -75,6 +75,7 @@
   // Durchgänge einer Sitzung. Eine sitzungsweite Zählung bräuchte einen
   // eigenen Zustand über Durchgänge hinweg, den es bewusst noch nicht gibt.
   import { untrack } from 'svelte';
+  import { zahl } from '../../domain/zahl';
   import { bestand, schreiben } from '../bestand.svelte';
   import { navigation } from '../navigation.svelte';
   import { neueId } from '../../daten/id';
@@ -308,7 +309,7 @@
       const abgleich = zielProWoche ? zielfrequenzAbgleich(zielProWoche, durchgaengeBegonnenAm, jetzt) : undefined;
       zielfrequenzHinweis =
         abgleich?.weichtAb && zielProWoche
-          ? `Faktisch ${abgleich.faktischProWoche.toFixed(1)}× pro Woche statt ${zielProWoche}× — Ziel anpassen?`
+          ? `Faktisch ${zahl(abgleich.faktischProWoche, { stellen: 1, fest: true })}× pro Woche statt ${zielProWoche}× — Ziel anpassen?`
           : undefined;
     });
   });

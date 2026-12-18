@@ -1,5 +1,6 @@
 <script lang="ts">
   import Feld from '../../muster/Feld.svelte';
+  import { zahl } from '../../domain/zahl';
   // Temperatur-Referenz-Editor — "Dein Gerätepark" in docs/konzept.md.
   // Die Startbelegung (Kessel − 27 K, Herkunft geschätzt) steht schon in
   // stammdaten.ts. Diese Tabelle wird Zeile für Zeile ersetzt, sobald die
@@ -75,7 +76,7 @@
       <div class="zeile">
         <span class="zeichen" class:voll={punkt.herkunft === 'gemessen'} class:ring={punkt.herkunft === 'uebernommen'} class:gestrichelt={punkt.herkunft === 'geschaetzt'}></span>
         <span class="werte">
-          <span class="zahl">{punkt.kt} °C Kessel</span>
+          <span class="zahl">{zahl(punkt.kt, { stellen: 1 })} °C Kessel</span>
           <span class="abgeleitet zahl" class:gedaempft={punkt.herkunft === 'geschaetzt'}>
             {punkt.herkunft === 'geschaetzt' ? `≈ ${Math.round(punkt.gruppe)}` : punkt.gruppe} °C Gruppe
           </span>

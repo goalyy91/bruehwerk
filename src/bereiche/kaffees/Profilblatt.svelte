@@ -24,6 +24,7 @@
   // kein Kachel-Raster laut Handoff).
 
   import { bestand, schreiben, loeschen } from '../bestand.svelte';
+  import { zahl } from '../../domain/zahl';
   import { kesselZuGruppe } from '../../domain/temperatur';
   import { EINHEIT, type GemesseneGroesse } from '../../domain/spielraum';
   import { findeTotzonen } from '../../domain/totzone';
@@ -118,7 +119,7 @@
     // Nachkommastellen aus der Schrittgroesse ableiten (0,05 -> 2 Stellen) —
     // damit steht dieselbe Genauigkeit da, mit der auch eingestellt wird.
     const nachkommastellen = Math.max(0, Math.round(-Math.log10(schritt)));
-    return gerundet.toFixed(nachkommastellen);
+    return zahl(gerundet, { stellen: nachkommastellen, fest: true });
   }
 
   // Temperaturwechsel als zweites Ereignis (Rueckmeldung 2026-09-17): ein
@@ -192,8 +193,8 @@
   const bruehgruppeWert = $derived.by(() => {
     if (!gruppenTemperatur?.bekannt) return undefined;
     const wert = gruppenTemperatur.herkunft === 'geschaetzt'
-      ? Math.round(gruppenTemperatur.wert).toString()
-      : gruppenTemperatur.wert.toFixed(1);
+      ? zahl(gruppenTemperatur.wert, { stellen: 0 })
+      : zahl(gruppenTemperatur.wert, { stellen: 1, fest: true });
     return `≈${wert}`;
   });
   const bruehgruppeAusserhalbMessreihe = $derived(
