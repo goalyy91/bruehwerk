@@ -1,4 +1,5 @@
 <script lang="ts">
+  // @bedienbaustein — Regeln in tests/bildsprache/bedienung.ts
   // Kaffeekarte — neu im visuellen Redesign-Reset (Handoff Abschnitt 5:
   // "Kaffeekarte — Trägerform der Kaffeeliste", Abschnitt 6 "Kaffeeliste").
   // Gleiche Felder, gleiche Reihenfolge wie vorher (Name, Röster, Röstgrad,
@@ -63,50 +64,61 @@
 </div>
 
 <style>
+  /* Baukasten E1: Blatt, Radius 18, weicher Kartenschatten; gedrückt färbt
+     sich die Karte in --gedrueckt. Der Name ist Inhalt, nicht Bedienung,
+     und darf deshalb Serif tragen — die Karte selbst (der Knopf) ist Sans. */
   .karte-huelle {
     position: relative;
   }
   .karte {
     display: flex;
     flex-direction: column;
-    gap: var(--r-kartenabstand);
+    gap: var(--r3);
     width: 100%;
+    min-height: var(--zeile);
     padding: var(--r4) var(--kartenpolster-quer);
     background: var(--blatt);
     border: none;
     border-radius: var(--r-karte);
+    box-shadow: var(--schatten-karte);
+    color: var(--tinte);
     text-align: left;
-    font-family: var(--schrift);
+    font-family: var(--schrift-sans);
     cursor: pointer;
+    transition: background var(--t-auswahl) var(--e-rein);
+  }
+  .karte:active,
+  :global([data-vorschau='gedrueckt']) .karte {
+    background: var(--gedrueckt);
   }
   .auge {
     position: absolute;
-    top: 6px;
-    right: 6px;
+    top: var(--r2);
+    right: var(--r2);
   }
   .kopf {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    /* Platz fuer das Auge-Symbol in der Ecke, damit der Name nicht darunter
-       verschwindet. */
-    padding-right: calc(var(--r-knopf-rund) + var(--r1));
+    gap: 2px;
+    /* Platz für das Auge in der Ecke, damit der Name nicht darunter liegt. */
+    padding-right: calc(var(--tap) + var(--r1));
   }
   .name {
-    font-size: var(--fs-bedienwort);
-    line-height: 1.3;
+    font-family: var(--schrift-serif);
+    font-size: var(--fs-abschnitt);
+    font-weight: var(--gw-titel);
+    line-height: 1.25;
     color: var(--tinte);
   }
   .roester {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
+    font-size: var(--fs-neben);
     color: var(--gedaempft);
   }
   .meta {
     display: flex;
     align-items: center;
     gap: var(--r3);
-    padding-top: 13px;
+    padding-top: var(--r3);
     border-top: 1px solid var(--linie);
   }
   .fuell {
