@@ -99,8 +99,8 @@
   .primaer {
     min-height: var(--primaer-hoehe);
     padding: 0 var(--r5);
-    background: var(--akzent);
-    color: var(--auf-akzent);
+    background: var(--primaer);
+    color: var(--auf-primaer);
   }
   .sekundaer {
     background: var(--blatt);

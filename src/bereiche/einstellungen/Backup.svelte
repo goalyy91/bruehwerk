@@ -116,10 +116,12 @@
      importieren" nicht schon selbst sagen — ersatzlos entfernt. -->
 <div class="aktionen">
   <Blattliste>
+    <!-- E5 (Artboard „Main“): Cloud zuerst, sie läuft ohne Zutun; dann
+         die zwei Handgriffe, zuletzt die Sicherungen auf dem Gerät. -->
+    <Blattzeile label="Cloud-Sicherung" meta={statusSatz(cloud, Date.now())} onKlick={onOeffnenCloud} />
     <Blattzeile label="Datei exportieren" akzent chevron={false} onKlick={datenExportieren} />
     <Blattzeile label="Datei importieren" akzent chevron={false} onKlick={() => dateiEingabe?.click()} />
-    <Blattzeile label="Sicherungen" akzent onKlick={onOeffnenSicherungen} />
-    <Blattzeile label="Cloud-Sicherung" meta={statusSatz(cloud, Date.now())} akzent onKlick={onOeffnenCloud} />
+    <Blattzeile label="Sicherungen auf dem Gerät" onKlick={onOeffnenSicherungen} />
   </Blattliste>
 </div>
 <input bind:this={dateiEingabe} type="file" accept="application/json" onchange={dateiAusgewaehlt} hidden />
@@ -133,13 +135,13 @@
     Vorher legt die App eine Sicherung an (unter „Sicherungen“).
   </p>
   <p class="hinweis">
-    <strong>ersetzen</strong>: danach steht hier genau, was in der Datei steht. <strong>ergänzen</strong>: was hier
+    <strong>Ersetzen</strong>: danach steht hier genau, was in der Datei steht. <strong>Ergänzen</strong>: was hier
     fehlt, kommt dazu; steht etwas auf beiden Seiten, gilt das neuere, bei Gleichstand das auf diesem Gerät.
   </p>
   <div class="knopfreihe">
-    <Knopf onKlick={() => void importAusfuehren('ersetzen')} deaktiviert={importLaeuft}>ersetzen</Knopf>
-    <Knopf onKlick={() => void importAusfuehren('ergaenzen')} deaktiviert={importLaeuft}>ergänzen</Knopf>
-    <Knopf stufe="still" onKlick={() => (importVorschau = undefined)} deaktiviert={importLaeuft}>abbrechen</Knopf>
+    <Knopf onKlick={() => void importAusfuehren('ersetzen')} deaktiviert={importLaeuft}>Ersetzen</Knopf>
+    <Knopf onKlick={() => void importAusfuehren('ergaenzen')} deaktiviert={importLaeuft}>Ergänzen</Knopf>
+    <Knopf stufe="still" onKlick={() => (importVorschau = undefined)} deaktiviert={importLaeuft}>Abbrechen</Knopf>
   </div>
 {/if}
 {#if importErfolg}

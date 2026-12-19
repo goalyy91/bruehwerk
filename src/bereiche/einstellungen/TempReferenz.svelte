@@ -81,7 +81,7 @@
             {punkt.herkunft === 'geschaetzt' ? `≈ ${Math.round(punkt.gruppe)}` : punkt.gruppe} °C Gruppe
           </span>
         </span>
-        <button type="button" class="entfernen" onclick={() => zeileEntfernen(i)}>entfernen</button>
+        <button type="button" class="entfernen" onclick={() => zeileEntfernen(i)}>Entfernen</button>
       </div>
     {/each}
   </Blattliste>

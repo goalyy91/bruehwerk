@@ -19,7 +19,6 @@
   import Feld from '../../muster/Feld.svelte';
   import type { AppEinstellungen } from '../../daten/schema';
   import { EINSTELLUNGEN_ID } from '../../daten/schema';
-  import { haptik, haptikSetzen, tippen } from '../../muster/haptik.svelte';
 
   let { onZurueck }: { onZurueck: () => void } = $props();
 
@@ -59,28 +58,8 @@
 
 <Kopfzeile titel="Verhalten" {onZurueck} />
 
-<!-- E1: Geräte-Einstellung, liegt im localStorage und nicht im Export
-     (muster/haptik.svelte.ts). Steht deshalb außerhalb des
-     {#if bestand.einstellungen}: sie braucht keinen Datensatz. -->
-<h2>Bedienung</h2>
-<Blattliste>
-  <div class="einstellung-zeile">
-    <Schalter
-      label="Vibration beim Tippen"
-      an={haptik.an}
-      onWahl={(a) => {
-        haptikSetzen(a);
-        tippen();
-      }}
-    />
-    <p class="erklaerung">
-      {haptik.an
-        ? 'Ein kurzer Impuls bei Auswahl, Urteil, Umsortieren und Stepper. Gilt nur für dieses Gerät.'
-        : 'Keine Vibration. Gilt nur für dieses Gerät.'}
-    </p>
-  </div>
-</Blattliste>
-
+<!-- E5: „Vibration beim Tippen“ steht jetzt in den Einstellungen unter
+     Darstellung (Artboard „Main“). -->
 {#if bestand.einstellungen}
   <h2>Beim Bestellen</h2>
   <Blattliste>

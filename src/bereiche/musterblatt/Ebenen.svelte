@@ -99,7 +99,7 @@
       Griff, Titel, Inhalt, „Fertig“. Schließt per Wischen nach unten, Tippen daneben, „Fertig“ oder Zurück — Wischen
       löscht nie (K44).
     </p>
-    <Knopf stufe="sekundaer" onKlick={() => (sheetOffen = true)}>ein Sheet öffnen</Knopf>
+    <Knopf stufe="sekundaer" onKlick={() => (sheetOffen = true)}>Ein Sheet öffnen</Knopf>
   </div>
   <Sheet bind:offen={sheetOffen} titel="Mahlgrad anpassen">
     <div class="sheet-beispiel">
@@ -232,12 +232,12 @@
       <Snackbar vorschau={{ text: 'Profil gelöscht', aktionText: 'Rückgängig' }} />
     </div>
     <div class="knopfreihe">
-      <Knopf stufe="sekundaer" onKlick={() => melden({ text: 'Shot gespeichert' })}>speichern melden</Knopf>
+      <Knopf stufe="sekundaer" onKlick={() => melden({ text: 'Shot gespeichert' })}>Speichern melden</Knopf>
       <Knopf
         stufe="sekundaer"
         onKlick={() => melden({ text: 'Profil gelöscht', rueckgaengig: () => melden({ text: 'Profil wiederhergestellt' }) })}
       >
-        löschen melden
+        Löschen melden
       </Knopf>
     </div>
     <p class="hinweis">Live: erscheint unten über der Tab-Leiste, 4 s, hält an, solange Finger oder Fokus darauf liegen.</p>
@@ -278,8 +278,8 @@
       {#snippet aktion()}
         <Kontextmenue
           eintraege={[
-            { text: 'neu als Kopie', onWahl: () => melden({ text: 'Kopie angelegt' }) },
-            { text: 'löschen', kritisch: true, onWahl: () => melden({ text: 'Mühle gelöscht', rueckgaengig: () => {} }) },
+            { text: 'Neu als Kopie', onWahl: () => melden({ text: 'Kopie angelegt' }) },
+            { text: 'Löschen', kritisch: true, onWahl: () => melden({ text: 'Mühle gelöscht', rueckgaengig: () => {} }) },
           ]}
         />
       {/snippet}

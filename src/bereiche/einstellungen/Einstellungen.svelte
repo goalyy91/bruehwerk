@@ -1,26 +1,30 @@
 <script lang="ts">
-  // Einstellungen — seit dem Navigations-Umbau (UX-1) nur noch der
-  // Startbildschirm des Bereichs. Geraete-Teilbaum und Musterblatt sind
-  // eigene Routen, die Rahmen.svelte direkt rendert — hier bleiben nur
-  // globale App-Einstellungen und Backup.
+  // Einstellungen — E5 (Lastenheft E5+E6, 4.2, Artboard „Main“).
   //
-  // Visueller Redesign-Reset, Paket 4 (Handoff Abschnitt 6 "Einstellungen"):
-  // Kopfzeile im gross-Modus (Root-Tab, kein Rueckweg). "Geraete verwalten"
-  // als Blattzeile im Akzent statt reinem Textlink. Gruppe "Verhalten" als
-  // Blatt mit Haarlinien statt eckig umrandeter Karte.
+  // Kompakte Gruppen: Bar & Bestand · Ausrüstung · Darstellung · KI · Daten
+  // · Aromaschule. Jede Zeile schreibt ihr Label in Tinte, rechts steht der
+  // Wert, ein Pfeil führt weiter. Kupfer bleibt den echten Handgriffen
+  // (Datei exportieren/importieren) — Lastenheft Abschnitt 2.
   //
-  // Rueckmeldung 2026-09-08: die Gruppen "Verhalten" und "Bestand" liegen
-  // jetzt hinter einer Navigationszeile (Verhalten.svelte). Hier bleiben die
-  // Wege hinein, die Darstellung und die Daten.
+  // Erscheinungsbild, Startbildschirm und Wochenziel öffnen ein Blatt statt
+  // eines eigenen Bildschirms. Alles hier gilt sofort (Feld-Modus
+  // „sofort“, 4.6) — der Bildschirm hat keinen Speichern-Knopf.
+  //
+  // „Vibration beim Tippen“ wohnt seit E5 hier unter Darstellung (Artboard),
+  // nicht mehr unter Verhalten: es ist eine Frage des Geräts, nicht dessen,
+  // wann die App von sich aus redet.
 
-  import { bestand, schreiben } from '../bestand.svelte';
+  import { bestand } from '../bestand.svelte';
+  import { einstellungAendern } from '../einstellungAendern';
+  import { offeneBeobachtungen } from '../../domain/beobachtungen';
+  import { startbildschirmVon, STARTBILDSCHIRM_NAMEN, type Startbildschirm } from '../../domain/start';
+  import { haptik, haptikSetzen, tippen } from '../../muster/haptik.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
-  import Segment from '../../muster/Segment.svelte';
   import Blattliste from '../../muster/Blattliste.svelte';
-  import Blattzeile from '../../muster/Blattzeile.svelte';
+  import Zeile from '../../muster/Zeile.svelte';
+  import Auswahl from '../../muster/Auswahl.svelte';
   import Backup from './Backup.svelte';
-  import type { AppEinstellungen } from '../../daten/schema';
-  import { EINSTELLUNGEN_ID } from '../../daten/schema';
+  import WochenzielBlatt from './WochenzielBlatt.svelte';
 
   let { onOeffnenZubereitungen, onOeffnenGeraete, onOeffnenVerhalten, onOeffnenBeobachtungen, onOeffnenGetraenke, onOeffnenPersonen, onOeffnenSicherungen, onOeffnenCloud, onOeffnenKi }: {
     onOeffnenZubereitungen: () => void;
@@ -34,107 +38,105 @@
     onOeffnenKi: () => void;
   } = $props();
 
-  async function einstellungAendern<K extends keyof AppEinstellungen>(feld: K, wert: AppEinstellungen[K]) {
-    const basis = bestand.einstellungen ?? {
-      id: EINSTELLUNGEN_ID,
-      begruendungKoffein: true,
-      begruendungBohne: true,
-      sammelSchaeumen: 'einzeln' as const,
-      bestandKnappBezuege: 2,
-      bestandFrischWochen: 8,
-      bestandEingefrorenMonate: 8,
-      thema: 'system' as const,
-    };
-    await schreiben('einstellungen', { ...basis, [feld]: wert });
-  }
+  const THEMEN = [
+    { wert: 'system', label: 'System' },
+    { wert: 'hell', label: 'Hell' },
+    { wert: 'dunkel', label: 'Dunkel' },
+  ] as const;
 
+  const anzahlGetraenke = $derived(bestand.getraenke.filter((g) => g.aktiv).length);
+  const anzahlPersonen = $derived(bestand.personen.filter((p) => p.aktiv).length);
+  const anzahlGeraete = $derived(bestand.muehlen.length + bestand.bruehgeraete.length);
+  const anzahlZubereitungen = $derived(bestand.setups.length);
+  const anzahlBeobachtungen = $derived(offeneBeobachtungen(bestand.shots, bestand.beobachtungen).length);
+  const ziel = $derived(bestand.einstellungen?.uebungZielProWoche);
+
+  let zielOffen = $state(false);
 </script>
 
-<Kopfzeile titel="Einstellungen" gross />
+<Kopfzeile titel="Einstellungen" />
 
-<!-- Etappe 8, Block E (Rückmeldung 2026-09-06): sieben Überschriften für im
-     Kern sechs Navigationszeilen liest sich wie ein Stapel Zettel — Gruppen
-     statt Einzelzettel.
-
-     Rückmeldung 2026-09-08: „Verhalten" und „Bestand" standen als aufgeklappte
-     Gruppen mitten auf dem Startbildschirm — sechs Schalter und Zahlenfelder,
-     die man im Alltag nie anfasst, vor allem anderen. Sie liegen jetzt hinter
-     einer Zeile (Verhalten.svelte), wie „Geräte verwalten". Übrig bleiben hier
-     die Wege hinein, die Darstellung und die Daten. -->
-<h2>Verwalten</h2>
-<Blattliste>
-  <Blattzeile label="Zubereitungen" akzent onKlick={onOeffnenZubereitungen} />
-  <Blattzeile label="Getränke verwalten" akzent onKlick={onOeffnenGetraenke} />
-  <Blattzeile label="Geräte verwalten" akzent onKlick={onOeffnenGeraete} />
-  <Blattzeile label="Personen verwalten" akzent onKlick={onOeffnenPersonen} />
-  <Blattzeile label="Verhalten und Bestand" akzent onKlick={onOeffnenVerhalten} />
-  <Blattzeile label="Offene Beobachtungen" akzent onKlick={onOeffnenBeobachtungen} />
-  <!-- E4: Einstellungen → KI (Lastenheft E4, Abschnitt 7). -->
-  <Blattzeile label="KI" akzent onKlick={onOeffnenKi} />
-</Blattliste>
-
-<h2>Darstellung</h2>
-{#if bestand.einstellungen}
-  <!-- Rückmeldung 2026-09-08: das Feldlabel "Erscheinungsbild" wiederholte
-       nur die Gruppenüberschrift direkt darüber — weg damit, und mit ihm
-       der .formularzeile-Rahmen (Label+Feld-Zeile mit Trennlinie), der ohne
-       ein zweites Feld nur noch eine Linie ins Leere gezogen hätte. Das
-       Segment steht jetzt direkt im Blatt-Polster. -->
-  <Blattliste>
-    <div class="darstellung-feld">
-      <Segment
-        optionen={[
-          { wert: 'system', label: 'System' },
-          { wert: 'hell', label: 'Hell' },
-          { wert: 'dunkel', label: 'Dunkel' },
-        ]}
-        wert={bestand.einstellungen.thema}
-        onWahl={(w) => einstellungAendern('thema', w as 'system' | 'hell' | 'dunkel')}
-      />
-    </div>
+<div class="gruppen">
+  <Blattliste titel="Bar & Bestand">
+    <Zeile titel="Getränke" wert={String(anzahlGetraenke)} onKlick={onOeffnenGetraenke} />
+    <Zeile titel="Personen" wert={String(anzahlPersonen)} onKlick={onOeffnenPersonen} />
+    <Zeile titel="Verhalten & Bestand" onKlick={onOeffnenVerhalten} />
+    <Zeile titel="Offene Beobachtungen" zaehler={anzahlBeobachtungen > 0 ? anzahlBeobachtungen : undefined} onKlick={onOeffnenBeobachtungen} />
   </Blattliste>
-  <p class="erklaerung ausserhalb">„System" folgt der Einstellung des Telefons und wechselt mit ihr.</p>
-{/if}
 
-<h2>Daten</h2>
-<!-- Audit F-26 + F-27: der Block „Migration aus Notion“ ist entfernt — die
-     Migration ist erledigt, der Block zeigte Entwicklertext und zog den
-     Notion-Seed (Seiten-URLs, Collection-ID) ins öffentliche Bundle. -->
-<Backup {onOeffnenSicherungen} {onOeffnenCloud} />
-<!-- Fund 2026-09-08: ohne ausdrückliche Anforderung darf der Browser die
-     Datenbank bei Speicherdruck räumen. Angefragt wird beim Start
-     (daten/speicher.ts); zugesagt wird sie nicht immer. Der Satz steht
-     hier, weil „nicht dauerhaft" eine Nachricht ist, die man gesehen
-     haben muss — solange es kein Cloud-Backup gibt, hängt dann alles am
-     Datei-Export darüber. Rückmeldung 2026-09-17: Formulierung direkter,
-     weniger nach Browser-API-Status, Inhalt unverändert. -->
-<p class="erklaerung ausserhalb">
-  {#if bestand.speicher === 'dauerhaft'}
-    Deine Daten bleiben auf diesem Gerät erhalten.
-  {:else if bestand.speicher === 'nicht-dauerhaft'}
-    Bei wenig Speicherplatz könnte das Gerät deine Daten löschen —
-    exportiere hin und wieder eine Sicherungsdatei.
-  {:else}
-    Unklar, ob deine Daten dauerhaft bleiben — exportiere hin und wieder
-    eine Sicherungsdatei, um sicherzugehen.
-  {/if}
-</p>
+  <Blattliste titel="Ausrüstung">
+    <Zeile titel="Zubereitungen" wert={String(anzahlZubereitungen)} onKlick={onOeffnenZubereitungen} />
+    <Zeile titel="Geräte" wert={String(anzahlGeraete)} onKlick={onOeffnenGeraete} />
+  </Blattliste>
+
+  <Blattliste titel="Darstellung">
+    <Auswahl
+      form="zeile"
+      label="Erscheinungsbild"
+      optionen={THEMEN}
+      wert={bestand.einstellungen?.thema ?? 'system'}
+      onWahl={(w) => void einstellungAendern('thema', w as 'system' | 'hell' | 'dunkel')}
+    />
+    <Auswahl
+      form="zeile"
+      label="Startbildschirm"
+      optionen={(['naechster', 'bar'] as const).map((w) => ({ wert: w, label: STARTBILDSCHIRM_NAMEN[w] }))}
+      wert={startbildschirmVon(bestand.einstellungen)}
+      onWahl={(w) => void einstellungAendern('startbildschirm', w as Startbildschirm)}
+    />
+    <!-- Geräte-Einstellung, liegt im localStorage und nicht im Export
+         (muster/haptik.svelte.ts). -->
+    <Zeile
+      titel="Vibration beim Tippen"
+      an={haptik.an}
+      onSchalter={(a) => {
+        haptikSetzen(a);
+        tippen();
+      }}
+    />
+  </Blattliste>
+
+  <Blattliste titel="KI">
+    <Zeile titel="Dial-in mit KI" onKlick={onOeffnenKi} />
+  </Blattliste>
+
+  <section>
+    <h2 class="gruppenname">Daten</h2>
+    <Backup {onOeffnenSicherungen} {onOeffnenCloud} />
+    <!-- Fund 2026-09-08: ohne ausdrückliche Anforderung darf der Browser die
+         Datenbank bei Speicherdruck räumen (daten/speicher.ts). -->
+    <p class="erklaerung">
+      {#if bestand.speicher === 'dauerhaft'}
+        Deine Daten bleiben auf diesem Gerät erhalten.
+      {:else if bestand.speicher === 'nicht-dauerhaft'}
+        Bei wenig Speicherplatz könnte das Gerät deine Daten löschen — exportiere hin und wieder eine Sicherungsdatei.
+      {:else}
+        Unklar, ob deine Daten dauerhaft bleiben — exportiere hin und wieder eine Sicherungsdatei, um sicherzugehen.
+      {/if}
+    </p>
+  </section>
+
+  <Blattliste titel="Aromaschule">
+    <Zeile titel="Wochenziel" wert={ziel ? `${ziel} Durchgänge` : 'kein Ziel'} onKlick={() => (zielOffen = true)} />
+  </Blattliste>
+</div>
+
+<WochenzielBlatt bind:offen={zielOffen} />
 
 <style>
-  /* Blattliste polstert nur horizontal (padding: 0 var(--r4)) — das direkte
-     Kind bringt seine eigene vertikale Luft mit, wie es .formularzeile
-     vorher tat. */
-  .darstellung-feld {
-    padding: var(--r3) 0;
+  .gruppen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--r5);
+  }
+  /* Gleich wie der Kopf einer Blattliste mit titel (Blattliste.svelte). */
+  .gruppenname {
+    margin: 0 0 var(--r2) var(--r4);
   }
   .erklaerung {
     font-family: var(--schrift-sans);
     font-size: var(--fs-erklaerung);
     color: var(--gedaempft);
-    margin: var(--r1) 0 0;
-  }
-  /* Erklaersatz unter einem ganzen Panel statt unter einer einzelnen Zeile. */
-  .erklaerung.ausserhalb {
-    margin: var(--r1) 0 var(--r5);
+    margin: var(--r1) var(--r4) 0;
   }
 </style>

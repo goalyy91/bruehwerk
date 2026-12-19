@@ -11,7 +11,7 @@
   // einzige Stelle, die $state fuer "wo bin ich" haelt (in navigation), das
   // hier ist nur noch Verdrahtung.
   //
-  // Fuenf Bereiche (Navigation, docs/konzept.md), Trefferflaeche 48 px,
+  // Fuenf Bereiche (Navigation, docs/konzept.md), Trefferflaeche 56 px (E5),
   // Safe-Area unten. Alle fuenf sind inzwischen echte Bildschirme — Paket
   // 06 traegt noch die eigentliche Bestellung an der Bar nach (Etappen E/F).
 
@@ -57,7 +57,6 @@
   import { kiStarten, nachholen, musterPruefen } from './ki.svelte';
   import BestellungAufnehmen from './bar/BestellungAufnehmen.svelte';
   import BestellungPlan from './bar/BestellungPlan.svelte';
-  import BestellungAbarbeiten from './bar/BestellungAbarbeiten.svelte';
 
   const BEREICHE: { id: Bereich; label: string; gebaut: boolean }[] = [
     { id: 'bar', label: 'Bar', gebaut: true },
@@ -146,7 +145,8 @@
         {:else if route.name === 'bar'}
       <Bar
         onOeffnenBestellung={() => navigation.gehe({ name: 'bestellungAufnehmen' })}
-        onOeffnenAbarbeiten={() => navigation.gehe({ name: 'bestellungAbarbeiten' })}
+        onOeffnenPlan={() => navigation.gehe({ name: 'bestellungPlan' })}
+        onOeffnenHistorieShot={(shotId) => navigation.gehe({ name: 'historieShot', shotId })}
         onOeffnenKaffee={(kaffeeId) => navigation.gehe({ name: 'kaffee', kaffeeId })}
         onOeffnenProfil={(kaffeeId, profilId) => navigation.gehe({ name: 'profil', kaffeeId, profilId })}
         onOeffnenBeobachtungen={() => navigation.gehe({ name: 'beobachtungen' })}
@@ -162,11 +162,8 @@
     {:else if route.name === 'bestellungPlan'}
       <BestellungPlan
         onZurueck={() => navigation.zurueck()}
-        onWeiterZumAbarbeiten={() => navigation.gehe({ name: 'bestellungAbarbeiten' })}
-        onZurueckZumAufnehmen={() => navigation.gehe({ name: 'bestellungAufnehmen' })}
+        onFertig={() => navigation.zurueckZumStart()}
       />
-    {:else if route.name === 'bestellungAbarbeiten'}
-      <BestellungAbarbeiten onZurueck={() => navigation.zurueck()} onAbgeschlossen={() => navigation.ersetze({ name: 'bar' })} />
     {:else if route.name === 'kaffees'}
       <KaffeeListe
         onOeffnen={(id) => navigation.gehe({ name: 'kaffee', kaffeeId: id })}
@@ -367,6 +364,7 @@
         type="button"
         class="eintrag"
         class:aktiv={tabVon(navigation.aktuell) === bereich.id}
+        aria-current={tabVon(navigation.aktuell) === bereich.id ? 'page' : undefined}
         onclick={() => navigation.tabWechsel(bereich.id)}
       >
         <span class="symbol" aria-hidden="true">
@@ -375,21 +373,21 @@
                  (Symbol "output") statt der bisherigen Milchkaenchen-Silhouette —
                  auf 24er-Raster skaliert (Quelle war 20er), gleiche Linienstaerke
                  wie die uebrigen Tab-Icons. -->
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 9.6h9.6v6a3 3 0 0 1-3 3h-3.6A3 3 0 0 1 6 15.6z" /><path d="M15.6 11.16h1.92a1.92 1.92 0 0 1 0 3.84H15.6" /><path d="M5.4 20.4h10.8" /></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9.6h9.6v6a3 3 0 0 1-3 3h-3.6A3 3 0 0 1 6 15.6z" /><path d="M15.6 11.16h1.92a1.92 1.92 0 0 1 0 3.84H15.6" /><path d="M5.4 20.4h10.8" /></svg>
           {:else if bereich.id === 'kaffees'}
             <!-- Rueckmeldung 2026-08-24: dieselbe Bohnenform wie Bohnen.svelte
                  (Kontur + S-Rille), als Outline statt Fuellflaeche, damit sie zu
                  den uebrigen Strich-Icons der Leiste passt. -->
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4.5C8.7 5.9 6.5 8.9 6.5 12S8.7 18.1 12 19.5c3.3-1.4 5.5-4.4 5.5-7.5S15.3 5.9 12 4.5Z" /><path d="M12 6.1c-1.6 1.9-1 3.8.1 5.9s1.7 4 .1 5.9" /></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4.5C8.7 5.9 6.5 8.9 6.5 12S8.7 18.1 12 19.5c3.3-1.4 5.5-4.4 5.5-7.5S15.3 5.9 12 4.5Z" /><path d="M12 6.1c-1.6 1.9-1 3.8.1 5.9s1.7 4 .1 5.9" /></svg>
           {:else if bereich.id === 'historie'}
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12a8 8 0 1 1 2.6 5.9" /><path d="M4 6v6h6" /><path d="M12 8v4l3 2" /></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12a8 8 0 1 1 2.6 5.9" /><path d="M4 6v6h6" /><path d="M12 8v4l3 2" /></svg>
           {:else if bereich.id === 'aromaschule'}
             <!-- Fläschchen — knüpft an das Le-Nez-Vokabular der Aromaschule
                  selbst an (Fläschchennummer, verdecktes Ziehen), statt ein
                  fremdes Symbol (Kappe/Mütze o. ä.) für "Schule" zu erfinden. -->
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h6" /><path d="M10 3v6l-3.2 8.5A2 2 0 0 0 8.7 20h6.6a2 2 0 0 0 1.9-2.5L14 9V3" /><path d="M8.3 14h7.4" /></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3h6" /><path d="M10 3v6l-3.2 8.5A2 2 0 0 0 8.7 20h6.6a2 2 0 0 0 1.9-2.5L14 9V3" /><path d="M8.3 14h7.4" /></svg>
           {:else}
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.4-2-3.4-2.3.9a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.6a7.7 7.7 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.4a7.6 7.6 0 0 0 0 3l-2 1.4 2 3.4 2.3-.9c.8.65 1.65 1.15 2.6 1.5l.5 2.6h4l.5-2.6a7.7 7.7 0 0 0 2.6-1.5l2.3.9 2-3.4-2-1.4Z" /></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.4-2-3.4-2.3.9a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.6a7.7 7.7 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.4a7.6 7.6 0 0 0 0 3l-2 1.4 2 3.4 2.3-.9c.8.65 1.65 1.15 2.6 1.5l.5 2.6h4l.5-2.6a7.7 7.7 0 0 0 2.6-1.5l2.3.9 2-3.4-2-1.4Z" /></svg>
           {/if}
         </span>
         <span class="beschriftung">{bereich.label}</span>
@@ -473,57 +471,52 @@
     background: var(--blatt);
     padding-bottom: var(--safe-unten);
   }
+  /* E5 · Navigationsleiste, Variante a (Lastenheft E5+E6, Abschnitt 2):
+     Beschriftung Sans 12 px, 500, aktiv 700 in Tinte. Das aktive Symbol
+     sitzt in einer Kapsel (Akzent-Fläche, 56 × 32, Radius 16) und ist
+     kupfern, die übrigen sind gedämpft. Kupfer trägt nur das Symbol, nicht
+     das Wort — weniger Orange im Bild, und der Zustand ist trotzdem
+     doppelt markiert (Kapsel und Gewicht). Trefferfläche je Tab ≥ 56 px. */
   .eintrag {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: var(--spalt-mikro);
-    min-height: var(--fusszeile);
+    justify-content: flex-start;
+    gap: var(--r1);
+    min-height: var(--navigation-tab);
+    padding: var(--r2) 0 var(--r2);
     border: none;
     background: transparent;
-    /* Sans, nicht Serif. Eine Tab-Leiste ist reiner Apparat — kein
-       Betriebssystem setzt sie in einer Buchschrift, und genau daran erkennt
-       man sonst am unteren Bildrand, dass hier keine App laeuft. Dieselbe
-       Korrektur wie im Kontextmenue (Etappe 9, Block D); die Projektregel
-       "Serif traegt den Inhalt, Sans nur den Apparat" galt hier schon immer. */
     font-family: var(--schrift-sans);
-    font-size: var(--fs-label);
+    font-size: var(--fs-navigation);
+    font-weight: var(--gw-navigation);
     color: var(--gedaempft);
     cursor: pointer;
   }
   .symbol {
-    width: var(--symbol-tab);
-    height: var(--symbol-tab);
-    display: block;
+    width: var(--navigation-kapsel-breite);
+    height: var(--navigation-kapsel-hoehe);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: var(--r-pille);
-    transition:
-      background var(--t-auswahl) var(--e-rein),
-      width var(--t-auswahl) var(--e-rein),
-      height var(--t-auswahl) var(--e-rein);
+    color: var(--gedaempft);
+    transition: background var(--t-auswahl) var(--e-rein);
   }
   .symbol svg {
-    width: 100%;
-    height: 100%;
+    width: var(--symbol-tab);
+    height: var(--symbol-tab);
   }
   .beschriftung {
-    line-height: 1;
+    line-height: 1.1;
   }
   .eintrag.aktiv {
-    color: var(--akzent);
-    font-weight: var(--gw-titel);
+    color: var(--tinte);
+    font-weight: var(--gw-navigation-aktiv);
   }
-  /* Rueckmeldung 2026-08-24: "sieht klein und verloren aus" — Handoff 3.8
-     nennt 64/24/11 woertlich, das bleibt die Basis (siehe Kommentar oben).
-     Als erster Schritt bekommt nur das aktive Icon mehr Praesenz: eigene
-     Flaeche (--badge, dieselbe Rolle wie die runden Icon-Badges in
-     Kaffeeblatt.svelte) und ein paar Pixel mehr Groesse, per negativem
-     Rand ohne Verschiebung der Beschriftung darunter. */
   .eintrag.aktiv .symbol {
-    width: calc(var(--symbol-tab) + 8px);
-    height: calc(var(--symbol-tab) + 8px);
-    margin: -4px;
-    background: var(--badge);
+    background: var(--akzent-flaeche);
+    color: var(--akzent);
   }
 </style>

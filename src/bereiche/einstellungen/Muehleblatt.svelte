@@ -167,7 +167,7 @@
 
 <div class="knopfreihe">
   <Knopf stufe="primaer" onKlick={speichern} deaktiviert={entwurf.name.trim() === ''}>
-    {bestehend ? 'speichern' : 'anlegen'}
+    {bestehend ? 'Speichern' : 'Anlegen'}
   </Knopf>
 </div>
 

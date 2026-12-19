@@ -90,26 +90,26 @@
     <div class="zustand">
       <span class="zustand-name">normal · primär, sekundär, text, kritisch</span>
       <div class="reihe">
-        <Knopf stufe="primaer" onKlick={nichts}>speichern</Knopf>
-        <Knopf stufe="sekundaer" onKlick={nichts}>abbrechen</Knopf>
-        <Knopf stufe="still" onKlick={nichts}>verwerfen</Knopf>
-        <Knopf stufe="kritisch" onKlick={nichts}>löschen</Knopf>
+        <Knopf stufe="primaer" onKlick={nichts}>Speichern</Knopf>
+        <Knopf stufe="sekundaer" onKlick={nichts}>Abbrechen</Knopf>
+        <Knopf stufe="still" onKlick={nichts}>Verwerfen</Knopf>
+        <Knopf stufe="kritisch" onKlick={nichts}>Löschen</Knopf>
       </div>
     </div>
     <div class="zustand" data-vorschau="gedrueckt">
       <span class="zustand-name">gedrückt</span>
       <div class="reihe">
-        <Knopf stufe="primaer" onKlick={nichts}>speichern</Knopf>
-        <Knopf stufe="sekundaer" onKlick={nichts}>abbrechen</Knopf>
-        <Knopf stufe="still" onKlick={nichts}>verwerfen</Knopf>
-        <Knopf stufe="kritisch" onKlick={nichts}>löschen</Knopf>
+        <Knopf stufe="primaer" onKlick={nichts}>Speichern</Knopf>
+        <Knopf stufe="sekundaer" onKlick={nichts}>Abbrechen</Knopf>
+        <Knopf stufe="still" onKlick={nichts}>Verwerfen</Knopf>
+        <Knopf stufe="kritisch" onKlick={nichts}>Löschen</Knopf>
       </div>
     </div>
     <div class="zustand">
       <span class="zustand-name">deaktiviert — bleibt lesbar</span>
       <div class="reihe">
-        <Knopf stufe="primaer" deaktiviert>speichern</Knopf>
-        <Knopf stufe="sekundaer" deaktiviert>abbrechen</Knopf>
+        <Knopf stufe="primaer" deaktiviert>Speichern</Knopf>
+        <Knopf stufe="sekundaer" deaktiviert>Abbrechen</Knopf>
       </div>
     </div>
     <div class="zustand">
@@ -204,7 +204,7 @@
       <Blattliste>
         <Blattzeile label="Timemore Sculptor" betont onKlick={nichts} />
         <Blattzeile label="Kaffeeklatsch, entkoffeiniert" meta="Espresso · ausgeblendet" gedaempft onKlick={nichts} />
-        <Blattzeile label="Geräte verwalten" akzent onKlick={nichts} />
+        <Blattzeile label="Geräte verwalten" onKlick={nichts} />
         <Blattzeile label="+ Setup" akzent chevron={false} onKlick={nichts} />
       </Blattliste>
     </div>

@@ -86,8 +86,8 @@
   </section>
 
   <div class="knopfreihe">
-    <Knopf stufe="primaer" onKlick={speichern} deaktiviert={entwurf.setupId === ''}>speichern</Knopf>
-    <Knopf stufe="still" onKlick={onZurueck}>abbrechen</Knopf>
+    <Knopf stufe="primaer" onKlick={speichern} deaktiviert={entwurf.setupId === ''}>Speichern</Knopf>
+    <Knopf stufe="still" onKlick={onZurueck}>Abbrechen</Knopf>
   </div>
 
   {#if fehler}

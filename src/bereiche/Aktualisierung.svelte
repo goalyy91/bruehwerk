@@ -64,7 +64,7 @@
         <Knopf stufe="primaer" onKlick={() => void jetzt()} deaktiviert={laeuft}>
           {laeuft ? 'Sichere …' : 'Jetzt aktualisieren'}
         </Knopf>
-        <Knopf stufe="still" onKlick={() => (neueFassung = false)} deaktiviert={laeuft}>später</Knopf>
+        <Knopf stufe="still" onKlick={() => (neueFassung = false)} deaktiviert={laeuft}>Später</Knopf>
       </div>
     </Blattliste>
   </div>

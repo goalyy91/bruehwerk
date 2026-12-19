@@ -189,7 +189,7 @@
 </Blattliste>
 {#if kiLage.zugang}
   <div class="knopfreihe">
-    <Knopf stufe="still" onKlick={() => void pruefen(schluessel)} deaktiviert={prueft}>nochmal prüfen</Knopf>
+    <Knopf stufe="still" onKlick={() => void pruefen(schluessel)} deaktiviert={prueft}>Nochmal prüfen</Knopf>
     <Knopf stufe="still" onKlick={entfernen}>Schlüssel entfernen</Knopf>
   </div>
 {/if}

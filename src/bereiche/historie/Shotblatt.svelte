@@ -11,8 +11,8 @@
   import { untrack } from 'svelte';
   import { bestand, schreiben } from '../bestand.svelte';
   import { hatStern, urteilStufe, zusammenfassung } from '../../domain/tasting';
-  import { sternSetzen } from '../shotAktionen';
-  import Schalter from '../../muster/Schalter.svelte';
+  import { sternUmschalten, sternGesperrt } from '../shotAktionen';
+  import SternKnopf from '../../muster/SternKnopf.svelte';
   import { fuerMuehle, mahlLabel } from '../../domain/rezept';
   import { bildeMessreihe, messreiheSatz } from '../../domain/messreihe';
   import { ermittleDiagnose, berechneNeuenWert, type Befund, type RegelParameter } from '../../domain/diagnose';
@@ -24,6 +24,8 @@
   import Chips from '../../muster/Chips.svelte';
   import Vorschlag from '../../muster/Vorschlag.svelte';
   import KiVorschlagKarte from './KiVorschlagKarte.svelte';
+  import DialinBlatt from '../shot/DialinBlatt.svelte';
+  import Knopf from '../../muster/Knopf.svelte';
   import { kiVorschlagAnzeige } from '../../domain/ki/dialin';
   import { ausShotVorschlag, vorschlagAblehnen, vorschlagUebernehmen } from '../ki.svelte';
 
@@ -56,7 +58,9 @@
     if (!shot) return;
     try {
       // Ein alter Shot mit 'sehr gut' behaelt seinen Stern, wenn er „Passt“ bleibt (E4).
-      await schreiben('shot', { ...shot, urteil, ...(urteil === 'okay' && hatStern(shot) ? { stern: true } : {}) });
+      // Nach „Daneben“ gibt es keinen Stern (E4, A4) — er fällt mit weg.
+      const { stern: _stern, ...ohneStern } = shot;
+      await schreiben('shot', { ...ohneStern, urteil, ...(urteil === 'okay' && hatStern(shot) ? { stern: true } : {}) });
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
     }
@@ -142,6 +146,17 @@
     await schreiben('shot', { ...shot, befunde: diagnoseBefunde, freitext });
   }
 
+  let blattOffen = $state(false);
+  async function vorschlagHolen() {
+    try {
+      await befundeSichern();
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : String(e);
+      return;
+    }
+    blattOffen = true;
+  }
+
   async function kiVorschlagEntscheiden(uebernehmen: boolean) {
     if (!shot?.vorschlag) return;
     const v = shot.vorschlag;
@@ -209,24 +224,30 @@
 
 <!-- Der Kopf traegt den Kaffeenamen, nicht die Gattung (Rueckmeldung
      2026-09-08) — wie im Kaffeeblatt. -->
-<Kopfzeile titel={kaffee?.name ?? 'Shot'} {onZurueck} gross />
+<Kopfzeile titel={kaffee?.name ?? 'Shot'} {onZurueck}>
+  {#snippet aktion()}
+    <!-- E5 (Lastenheft 3, Variante a): der Stern oben rechts, wie ein Favorit. -->
+    {#if shot}
+      <SternKnopf
+        an={hatStern(shot) && urteilStufe(shot.urteil) === 'okay'}
+        gesperrt={urteilStufe(shot.urteil) !== 'okay'}
+        onWahl={(an) => void sternUmschalten(shot.id, an)}
+        onGesperrt={sternGesperrt}
+      />
+    {/if}
+  {/snippet}
+</Kopfzeile>
 
 {#if !shot}
   <p class="hinweis">Shot nicht gefunden.</p>
 {:else}
   <p class="meta">{profil ? bestand.rezeptName(profil) : ''} · {new Date(shot.ts).toLocaleDateString('de-DE')} {new Date(shot.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</p>
+  {#if hatStern(shot) && urteilStufe(shot.urteil) === 'okay'}<p class="marke">★ Bester bisher</p>{/if}
 
   <div class="urteil-block">
     <p class="frage-objekt">Wie war er?</p>
     <!-- E3: ein offener Shot (aus einer Bestellung, F-10) zeigt keine Wahl vor. -->
     <Urteil start={urteilStufe(shot.urteil)} onWahl={(s) => void urteilGeaendert(s)} />
-    {#if shot.urteil !== 'daneben' && shot.urteil !== 'offen'}
-      <div class="stern-zeile">
-        <Blattliste>
-          <Schalter label="☆ Bester bisher" an={hatStern(shot)} onWahl={(an) => void sternSetzen(shot.id, an)} />
-        </Blattliste>
-      </div>
-    {/if}
     {#if fehler}<p class="fehler">{fehler}</p>{/if}
   </div>
 
@@ -273,6 +294,14 @@
           onUebernehmen={() => void kiVorschlagEntscheiden(true)}
           onAblehnen={() => void kiVorschlagEntscheiden(false)}
         />
+      {:else if !shot.vorschlag}
+        <!-- E6 (Lastenheft 5.4): „Daneben“ aus der Bewertungskarte nach einer
+             Bestellung führt hierher — in denselben Dial-in-Ablauf wie die
+             Erfassung (E4): erst „Was war los?“, dann der Vorschlag im Blatt,
+             von der KI oder als Rückfall vom Regelwerk. -->
+        <div class="knopfreihe">
+          <Knopf stufe="sekundaer" onKlick={() => void vorschlagHolen()}>Vorschlag holen</Knopf>
+        </div>
       {:else if zeigeVorschlag && diagnoseAuswertung.ergebnis}
         <div class="diagnose-vorschlag">
           <Vorschlag
@@ -335,6 +364,8 @@
   {#if shot.freitext}
     <p class="freitext">„{shot.freitext}“</p>
   {/if}
+
+  <DialinBlatt bind:offen={blattOffen} {shot} />
 {/if}
 
 <style>
@@ -344,8 +375,13 @@
     color: var(--gedaempft);
     margin: 0 0 var(--r5);
   }
-  .stern-zeile {
-    margin-top: var(--r3);
+  /* E5: Marke unter dem Titel, solange der Stern gesetzt ist. */
+  .marke {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-neben);
+    font-weight: var(--gw-stark);
+    color: var(--akzent);
+    margin: calc(var(--r5) * -1 + var(--r2)) 0 var(--r5);
   }
   .urteil-block {
     margin-bottom: var(--r5);
@@ -375,6 +411,10 @@
     font-size: var(--fs-satz);
     color: var(--gedaempft);
     margin: 0 0 var(--r2);
+  }
+  .knopfreihe {
+    display: flex;
+    margin-top: var(--r4);
   }
   .diagnose-vorschlag {
     margin-top: var(--r5);

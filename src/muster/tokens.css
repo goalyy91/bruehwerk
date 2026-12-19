@@ -34,6 +34,10 @@
   --h-akzent: #8b4a26; /* 6,7:1 auf Blatt */
   --h-akzent-flaeche: #f2e4d8;
   --h-auf-akzent: #fff8f1;
+  /* E5: Primärfläche ist eine eigene Rolle. Im Hellen deckt sie sich mit dem
+     Akzent, im Dunkeln nicht (Lastenheft E5+E6, Abschnitt 2). */
+  --h-primaer: #8b4a26;
+  --h-auf-primaer: #fff8f1;
   --h-gedrueckt: #efe6da;
   --h-schalter-aus: #d8ccbd;
   --h-gut: #3e6a38;
@@ -58,9 +62,14 @@
   --d-gedaempft: #a89f93; /* 7,0:1 auf Grund */
   --d-linie: #322b24;
   --d-feldrand: #7f7364; /* 3,6:1 auf Blatt */
-  --d-akzent: #e0a574; /* 7,7:1 auf Blatt */
-  --d-akzent-flaeche: #3a2b20;
+  /* E5 (Lastenheft E5+E6, Abschnitt 2): im Dunkeln weniger Orange. Der
+     Akzent für Text, Links und Auswahl ist gedämpfter, die Primärfläche ein
+     tiefes Kupfer mit heller Schrift statt einer hellen Fläche mit dunkler. */
+  --d-akzent: #cf9b77; /* 6,8:1 auf Blatt */
+  --d-akzent-flaeche: #2e241c;
   --d-auf-akzent: #1e1712;
+  --d-primaer: #9c5a33;
+  --d-auf-primaer: #fff3e8; /* 4,9:1 auf Primär */
   --d-gedrueckt: #2c2620;
   --d-schalter-aus: #4a4238;
   --d-gut: #97c48c;
@@ -121,6 +130,10 @@
      Serif 500. Zwischen Text und Abschnitt: ein Name ist Inhalt, aber
      keine Überschrift. */
   --fs-name: 1.125rem; /* 18 px */
+  /* E5 (Lastenheft E5+E6, Abschnitt 2, Variante a): Beschriftung der
+     Navigationsleiste, 12 px. Einzige Stelle unter --fs-klein — fünf
+     Wörter unter fünf Symbolen, die allein schon tragen. */
+  --fs-navigation: 0.75rem;
 
   /* Alte Größen-Namen, auf die fünf Stufen gelegt (bis E5). */
   --fs-blattitel: var(--fs-titel-gross);
@@ -144,6 +157,8 @@
   --gw-stark: 600;
   --gw-titel: 600;
   --gw-name: 500;
+  --gw-navigation: 500; /* E5: Navigationsleiste, aktiv fett */
+  --gw-navigation-aktiv: 700;
 
   --zahl-features: tabular-nums lining-nums;
   /* Sperrung nur noch für Versal-Kürzel (Tageszeit, Einheit); Gruppenköpfe
@@ -190,6 +205,9 @@
   --rangname: 136px;
   --tastatur: 368px;
   --symbol-tab: 24px;
+  --navigation-kapsel-breite: 56px; /* E5: aktives Symbol in einer Kapsel */
+  --navigation-kapsel-hoehe: 32px;
+  --navigation-tab: 56px; /* Trefferfläche je Tab mindestens 56 hoch */
   --spalt-mikro: 5px;
   --max-liste: 320px;
   --suchfeld-hoehe: 52px;
@@ -242,6 +260,8 @@
   --akzent: var(--h-akzent);
   --akzent-flaeche: var(--h-akzent-flaeche);
   --auf-akzent: var(--h-auf-akzent);
+  --primaer: var(--h-primaer);
+  --auf-primaer: var(--h-auf-primaer);
   --gedrueckt: var(--h-gedrueckt);
   --schalter-aus: var(--h-schalter-aus);
   --gut: var(--h-gut);
@@ -280,6 +300,8 @@
     --akzent: var(--d-akzent);
     --akzent-flaeche: var(--d-akzent-flaeche);
     --auf-akzent: var(--d-auf-akzent);
+    --primaer: var(--d-primaer);
+    --auf-primaer: var(--d-auf-primaer);
     --gedrueckt: var(--d-gedrueckt);
     --schalter-aus: var(--d-schalter-aus);
     --gut: var(--d-gut);
@@ -318,6 +340,8 @@
   --akzent: var(--d-akzent);
   --akzent-flaeche: var(--d-akzent-flaeche);
   --auf-akzent: var(--d-auf-akzent);
+  --primaer: var(--d-primaer);
+  --auf-primaer: var(--d-auf-primaer);
   --gedrueckt: var(--d-gedrueckt);
   --schalter-aus: var(--d-schalter-aus);
   --gut: var(--d-gut);
@@ -351,8 +375,9 @@
 [data-theme] {
   --vertiefung: var(--gedrueckt); /* Schalterbahn, Segmentbahn, alte Felder */
   --gedaempft-tief: var(--gedaempft);
-  --fuellung: var(--akzent); /* Primärfläche und Auswahl */
-  --auf-fuellung: var(--auf-akzent);
+  --fuellung: var(--primaer); /* Primärfläche (E5: eigene Rolle) */
+  --auf-fuellung: var(--auf-primaer);
+  --schalter-an: var(--primaer); /* E5: Schalter an = Primärfläche */
   --fuellung-leicht: var(--akzent-flaeche);
   --badge: var(--akzent-flaeche);
 }

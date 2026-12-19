@@ -52,8 +52,9 @@ export const Durchgang = z.object({
 export type Durchgang = z.infer<typeof Durchgang>;
 
 /**
- * K57, K58 — kein Urteil, kein Abschluss-Bildschirm. Bewertet wird
- * ausschliesslich ueber die Historie, nie hier.
+ * K57, K58 (angepasst E6, 19.12.2026) — kein Urteil *während* der
+ * Bestellung, kein Abschluss-Bildschirm. Das eigene Getränk wird danach
+ * über die Karte im Startbildschirm bewertet, sonst in der Historie.
  */
 export const Bestellung = z.object({
   id: Id,
@@ -71,5 +72,13 @@ export const Bestellung = z.object({
    * unberuehrt: sie sind passiert, egal was mit der Bestellung geschieht.
    */
   status: z.enum(['offen', 'abgeschlossen', 'abgebrochen']),
+  /**
+   * E6 (Lastenheft E5+E6, 5.4): wann „Fertig“ getippt wurde. Die Karte
+   * „Dein Cappuccino von eben · Wie war er?“ im Startbildschirm gilt
+   * 12 Stunden ab hier (domain/bestellung.ts::bewertungsKarte).
+   */
+  abgeschlossenAm: z.number().int().nonnegative().optional(),
+  /** E6: die Bewertungskarte mit „×“ weggelegt — der Shot bleibt „offen“ in der Historie. */
+  bewertungVerworfen: z.boolean().optional(),
 });
 export type Bestellung = z.infer<typeof Bestellung>;

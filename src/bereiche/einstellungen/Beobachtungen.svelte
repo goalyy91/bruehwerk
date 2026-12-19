@@ -179,7 +179,7 @@
             <Kontextmenue
               eintraege={[
                 { text: 'Zusammenfassen mit …', onWahl: () => (zusammenfassenOffen = b.begriff) },
-                { text: 'ignorieren', onWahl: () => void entscheidungSpeichern(b.begriff, 'ignoriert') },
+                { text: 'Ignorieren', onWahl: () => void entscheidungSpeichern(b.begriff, 'ignoriert') },
               ]}
             />
           </div>
@@ -195,10 +195,10 @@
                 onEnter={() => zusammenfassenBestaetigen(b.begriff)}
                 bind:wert={zusammenfassenWert}
               />
-              <Knopf stufe="sekundaer" onKlick={() => zusammenfassenBestaetigen(b.begriff)}>übernehmen</Knopf>
+              <Knopf stufe="sekundaer" onKlick={() => zusammenfassenBestaetigen(b.begriff)}>Übernehmen</Knopf>
             </div>
           {:else}
-            <Knopf stufe="primaer" onKlick={() => void alsChipAnlegen(b.begriff, b.shotIds)}>als Chip anlegen</Knopf>
+            <Knopf stufe="primaer" onKlick={() => void alsChipAnlegen(b.begriff, b.shotIds)}>Als Chip anlegen</Knopf>
           {/if}
         </div>
       {/each}

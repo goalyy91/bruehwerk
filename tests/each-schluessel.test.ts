@@ -36,6 +36,8 @@ const GEPRUEFT: Record<string, string> = {
   'bereiche/einstellungen/UebungsAuswertung.svelte::p.a!.id + p.b!.id':
     'zwei IDs eines Verwechslungspaars; verwechseltePaare() liefert jedes Paar einmal',
   'muster/Urteil.svelte::stufe': 'feste Konstante STUFEN',
+  'bereiche/bar/BestellungPlan.svelte::k.schluessel': 'Karten werden je kaffeeId|profilId gebildet, jeder Schlüssel einmal',
+  'bereiche/bar/StartNaechster.svelte::w.label': 'feste Werte-Felder (Input, Mahlgrad, Output), jedes höchstens einmal',
   'bereiche/einstellungen/Ki.svelte::f': 'feste Konstante KI_FUNKTIONEN',
   'bereiche/einstellungen/Ki.svelte::m': 'feste Konstante MODELL_IDS',
   'bereiche/shot/DialinBlatt.svelte::a.parameter':

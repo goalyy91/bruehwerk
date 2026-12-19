@@ -1474,7 +1474,7 @@
      soll das Warten zur Atempause machen, nicht zum Countdown. -->
 {#snippet direktKnopf()}
   <div class="knopfreihe">
-    <Knopf stufe="still" onKlick={() => direktBenennenUmschalten(true)}>ich weiß es — direkt benennen</Knopf>
+    <Knopf stufe="still" onKlick={() => direktBenennenUmschalten(true)}>Ich weiß es — direkt benennen</Knopf>
   </div>
 {/snippet}
 
@@ -1514,7 +1514,7 @@
     <Kopfzeile titel="Aromaschule" {onZurueck}>
       {#snippet aktion()}
         {#if durchgang && durchgang.status !== 'abgeschlossen'}
-          <Kontextmenue eintraege={[{ text: 'abbrechen', kritisch: true, onWahl: durchgangAbbrechen }]} />
+          <Kontextmenue eintraege={[{ text: 'Abbrechen', kritisch: true, onWahl: durchgangAbbrechen }]} />
         {/if}
       {/snippet}
     </Kopfzeile>
@@ -1537,7 +1537,7 @@
       {#if zielfrequenzHinweis}
         <Knopf stufe="still" onKlick={onOeffnenStatistik}>{zielfrequenzHinweis}</Knopf>
       {/if}
-      <Knopf stufe="primaer" onKlick={durchgangStarten}>durchgang starten</Knopf>
+      <Knopf stufe="primaer" onKlick={durchgangStarten}>Durchgang starten</Knopf>
     </div>
 
     {#if zuletztKennengelerntOption}
@@ -1597,7 +1597,7 @@
     <!-- Statistik als eigenständiger Eintrag, abgesetzt von den Übungen. -->
     <div class="statistik-eintrag">
       <Blattliste>
-        <Blattzeile label="Statistik" meta="Woran du arbeitest, was du verwechselst, wie weit du bist" akzent onKlick={onOeffnenStatistik} />
+        <Blattzeile label="Statistik" meta="Woran du arbeitest, was du verwechselst, wie weit du bist" onKlick={onOeffnenStatistik} />
       </Blattliste>
     </div>
     {#if fehler}<p class="fehler">{fehler}</p>{/if}
@@ -1628,7 +1628,7 @@
         </div>
       {/if}
       <div class="knopfreihe">
-        <Knopf stufe="primaer" onKlick={bereitgelegt}>liegt bereit</Knopf>
+        <Knopf stufe="primaer" onKlick={bereitgelegt}>Liegt bereit</Knopf>
       </div>
     </div>
     {#if fehler}<p class="fehler">{fehler}</p>{/if}
@@ -1645,7 +1645,7 @@
           <p class="frage-titel">Was riechst du?</p>
           <AuswahlListe optionen={namenOptionen} wert={tipAroma} onWahl={(w) => (tipAroma = w)} platzhalter="dein Tipp …" suchbar />
           <div class="knopfreihe">
-            <Knopf stufe="still" onKlick={() => direktBenennenUmschalten(false)}>doch über die Familie</Knopf>
+            <Knopf stufe="still" onKlick={() => direktBenennenUmschalten(false)}>Doch über die Familie</Knopf>
           </div>
         {:else if item.formStufe === 'a'}
           <p class="frage-titel">Welche Familie riechst du?</p>
@@ -1655,7 +1655,7 @@
           {#if !tipFamilie}{@render direktKnopf()}{/if}
           {#if tipFamilie && !mitbenennen}
             <div class="knopfreihe">
-              <Knopf stufe="still" onKlick={() => (mitbenennen = true)}>auch das Aroma benennen</Knopf>
+              <Knopf stufe="still" onKlick={() => (mitbenennen = true)}>Auch das Aroma benennen</Knopf>
             </div>
           {:else if tipFamilie}
             <p class="frage-titel zweite-frage">Welches Aroma aus „{familieVon(tipFamilie)}“?</p>
@@ -1669,7 +1669,7 @@
               />
             {/key}
             <div class="knopfreihe">
-              <Knopf stufe="still" onKlick={() => ((mitbenennen = false), (tipAroma = ''))}>nur die Familie</Knopf>
+              <Knopf stufe="still" onKlick={() => ((mitbenennen = false), (tipAroma = ''))}>Nur die Familie</Knopf>
             </div>
           {/if}
         {:else if item.formStufe === 'b'}
@@ -1698,7 +1698,7 @@
         {/if}
         <Schalter label="eher geraten" an={tipGeraten} onWahl={(w) => (tipGeraten = w)} />
         <div class="knopfreihe">
-          <Knopf stufe="primaer" onKlick={zurNummer} deaktiviert={!tippVollstaendig}>weiter</Knopf>
+          <Knopf stufe="primaer" onKlick={zurNummer} deaktiviert={!tippVollstaendig}>Weiter</Knopf>
         </div>
       {:else if itemPhase !== 'aufgeloest'}
         <p class="protokoll">
@@ -1728,8 +1728,8 @@
             <p class="hinweis">Es wäre ein neues Aroma — mit einer falschen Nummer lernst du den Geruch unter falschem Namen.</p>
           {/if}
           <div class="knopfreihe">
-            <Knopf stufe="primaer" onKlick={() => nummerGewaehlt('')}>andere Nummer</Knopf>
-            <Knopf onKlick={() => nachNummer(true)}>stimmt so</Knopf>
+            <Knopf stufe="primaer" onKlick={() => nummerGewaehlt('')}>Andere Nummer</Knopf>
+            <Knopf onKlick={() => nachNummer(true)}>Stimmt so</Knopf>
           </div>
         {:else}
           <div class="knopfreihe">
@@ -1746,7 +1746,7 @@
         <p class="frage-satz">Tipp an, was passt. Mehrere gehen, keins ist falsch.</p>
         <Einzelauswahl optionen={beschreibungsOptionen} gewaehlt={beschreibung} onWahl={beschreibungUmschalten} />
         <div class="knopfreihe">
-          <Knopf stufe="primaer" onKlick={aufloesen}>auflösen</Knopf>
+          <Knopf stufe="primaer" onKlick={aufloesen}>Auflösen</Knopf>
         </div>
       {/if}
 
@@ -1800,10 +1800,10 @@
           {/if}
           <div class="knopfreihe">
             {#if letzteAuswertung.nachriechen && !nachgerochenErledigt}
-              <Knopf stufe="primaer" onKlick={nachgerochen}>nachgerochen</Knopf>
+              <Knopf stufe="primaer" onKlick={nachgerochen}>Nachgerochen</Knopf>
             {:else}
               <Knopf stufe="primaer" onKlick={weiterNachAufloesung} deaktiviert={pauseRest > 0}>
-                weiter
+                Weiter
               </Knopf>
             {/if}
             {#if aroma.nummer !== undefined && datenblattZu(aroma.nummer)}
@@ -1822,13 +1822,13 @@
       {#if kontrastSchritt === 'erstesRiechen'}
         <p class="frage-satz">Probe 1: zieh eins der beiden, ohne hinzusehen, und riech in Ruhe.</p>
         <div class="knopfreihe">
-          <Knopf stufe="primaer" onKlick={kontrastErstesGerochen}>gerochen</Knopf>
+          <Knopf stufe="primaer" onKlick={kontrastErstesGerochen}>Gerochen</Knopf>
         </div>
       {:else if kontrastSchritt === 'zweitesRiechen'}
         <p class="frage-satz">Probe 2: das andere, wieder ohne hinzusehen.</p>
         <div class="knopfreihe">
           <Knopf stufe="primaer" onKlick={() => (kontrastSchritt = 'frage')} deaktiviert={pauseRest > 0}>
-            weiter
+            Weiter
           </Knopf>
         </div>
         {#if pauseRest > 0}{@render atempause()}{/if}
@@ -1836,7 +1836,7 @@
         <p class="frage-titel">Welche Probe war welche?</p>
         <Segment optionen={kontrastFrageOptionen} wert={kontrastReihenfolge} onWahl={(w) => (kontrastReihenfolge = w)} />
         <div class="knopfreihe">
-          <Knopf stufe="primaer" onKlick={() => (kontrastSchritt = 'nummer')} deaktiviert={!kontrastReihenfolge}>weiter</Knopf>
+          <Knopf stufe="primaer" onKlick={() => (kontrastSchritt = 'nummer')} deaktiviert={!kontrastReihenfolge}>Weiter</Knopf>
         </div>
       {:else if kontrastSchritt === 'nummer'}
         <p class="frage-satz">Augen auf. Welche Nummer trägt Probe 1?</p>
@@ -1847,8 +1847,8 @@
             Nr. {alleAromen.find((a) => a.id === kontrastErsteNummer)?.nummer} ist keins der beiden angekündigten Fläschchen. Stimmt die Nummer?
           </p>
           <div class="knopfreihe">
-            <Knopf stufe="primaer" onKlick={() => kontrastNummerGewaehlt('')}>andere Nummer</Knopf>
-            <Knopf onKlick={() => kontrastAufloesen(true)}>stimmt so</Knopf>
+            <Knopf stufe="primaer" onKlick={() => kontrastNummerGewaehlt('')}>Andere Nummer</Knopf>
+            <Knopf onKlick={() => kontrastAufloesen(true)}>Stimmt so</Knopf>
           </div>
         {:else}
           <div class="knopfreihe">
@@ -1888,13 +1888,13 @@
         {/if}
         <div class="knopfreihe">
           {#if kontrastAuswertung?.nachriechen && !kontrastNachgerochenErledigt}
-            <Knopf stufe="primaer" onKlick={kontrastNachgerochen}>nachgerochen</Knopf>
+            <Knopf stufe="primaer" onKlick={kontrastNachgerochen}>Nachgerochen</Knopf>
           {:else if kontrastLetztesPaar}
-            <Knopf stufe="primaer" onKlick={zurueckZurUebersicht}>zur Übersicht</Knopf>
-            <Knopf stufe="sekundaer" onKlick={zurStatistik}>zur Statistik</Knopf>
+            <Knopf stufe="primaer" onKlick={zurueckZurUebersicht}>Zur Übersicht</Knopf>
+            <Knopf stufe="sekundaer" onKlick={zurStatistik}>Zur Statistik</Knopf>
           {:else}
             <Knopf stufe="primaer" onKlick={kontrastWeiter} deaktiviert={pauseRest > 0}>
-              nächstes Paar
+              Nächstes Paar
             </Knopf>
           {/if}
         </div>
@@ -1914,7 +1914,7 @@
           suchbar
         />
         <div class="knopfreihe">
-          <Knopf stufe="primaer" onKlick={reverseDurchgangStarten} deaktiviert={!reverseAromaId}>weiter</Knopf>
+          <Knopf stufe="primaer" onKlick={reverseDurchgangStarten} deaktiviert={!reverseAromaId}>Weiter</Knopf>
         </div>
       {:else if reverseSchritt === 'riechen' && reverseOption}
         <p class="frage-titel">{reverseOption.label}</p>
@@ -1922,7 +1922,7 @@
           Stell dir vor, wie es riecht. Dann öffne Nr. {reverseOption.nummer} und riech.
         </p>
         <div class="knopfreihe">
-          <Knopf stufe="primaer" onKlick={() => (reverseSchritt = 'einschaetzung')}>gerochen</Knopf>
+          <Knopf stufe="primaer" onKlick={() => (reverseSchritt = 'einschaetzung')}>Gerochen</Knopf>
         </div>
       {:else if reverseSchritt === 'einschaetzung'}
         <p class="frage-titel">Getroffen?</p>
@@ -1935,13 +1935,13 @@
           onWahl={(w) => (reverseEinschaetzung = w)}
         />
         <div class="knopfreihe">
-          <Knopf stufe="primaer" onKlick={reverseAufloesen} deaktiviert={!reverseEinschaetzung}>fertig</Knopf>
+          <Knopf stufe="primaer" onKlick={reverseAufloesen} deaktiviert={!reverseEinschaetzung}>Fertig</Knopf>
         </div>
       {:else if reverseSchritt === 'fertig'}
         <p class="frage-satz">Notiert — reine Übung, an deinem Lernplan ändert das nichts.</p>
         <div class="knopfreihe">
-          <Knopf stufe="primaer" onKlick={zurueckZurUebersicht}>zur Übersicht</Knopf>
-          <Knopf stufe="sekundaer" onKlick={zurStatistik}>zur Statistik</Knopf>
+          <Knopf stufe="primaer" onKlick={zurueckZurUebersicht}>Zur Übersicht</Knopf>
+          <Knopf stufe="sekundaer" onKlick={zurStatistik}>Zur Statistik</Knopf>
         </div>
       {/if}
     </div>
@@ -1988,8 +1988,8 @@
       <p class="hinweis">Die Zusatzfläschchen bleiben unaufgelöst.</p>
     </div>
     <div class="knopfreihe">
-      <Knopf stufe="primaer" onKlick={zurueckZurUebersicht}>zur Übersicht</Knopf>
-      <Knopf stufe="sekundaer" onKlick={zurStatistik}>zur Statistik</Knopf>
+      <Knopf stufe="primaer" onKlick={zurueckZurUebersicht}>Zur Übersicht</Knopf>
+      <Knopf stufe="sekundaer" onKlick={zurStatistik}>Zur Statistik</Knopf>
     </div>
   {/if}
 {/if}

@@ -163,7 +163,7 @@
 {#if !profil}
   <!-- Kaffeeblatt/Profilblatt haben schon geprueft, dass es ein Profil gibt -->
 {:else if !gussplan}
-  <p class="hinweis">Kein Gussplan. <button type="button" class="link" onclick={gussplanAnlegen}>anlegen</button></p>
+  <p class="hinweis">Kein Gussplan. <button type="button" class="link" onclick={gussplanAnlegen}>Anlegen</button></p>
 {:else}
   <h2>Gussplan</h2>
   <div class="abschnittskopf">

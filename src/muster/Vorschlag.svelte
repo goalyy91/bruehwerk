@@ -69,7 +69,7 @@
     {#if zustand === 'offen'}
       <button type="button" class="uebernehmen-schmal" onclick={uebernehmen}>Übernehmen</button>
     {:else if zustand === 'abgelehnt'}
-      <button type="button" class="doch" onclick={dochUebernehmen}>doch übernehmen</button>
+      <button type="button" class="doch" onclick={dochUebernehmen}>Doch übernehmen</button>
     {/if}
   </div>
 {:else}
@@ -94,7 +94,7 @@
         <div class="meta">übernommen</div>
       {:else if zustand === 'abgelehnt'}
         <div class="meta">
-          {#if datum}{datum} · {/if}<button type="button" class="doch" onclick={dochUebernehmen}>doch übernehmen</button>
+          {#if datum}{datum} · {/if}<button type="button" class="doch" onclick={dochUebernehmen}>Doch übernehmen</button>
         </div>
       {/if}
     {/if}
