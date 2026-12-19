@@ -9,7 +9,7 @@
  * vorheriger Start bereits geschrieben — dann wird nichts ueberschrieben.
  */
 import { alle, lesen, schreiben, zaehlen } from './ablage';
-import { DATENSTAND_AKTUELL } from './migration/v2';
+import { DATENSTAND_AKTUELL } from './migration/v3';
 import { MUEHLEN, BRUEHGERAETE, ZUBEHOER, SETUPS, ABLAUF_LEER, SYMPTOME_STAMM, AUFFAELLIGKEITEN_STAMM, PERSON_JULIAN } from './stammdaten';
 import { AROMASETS } from './aromen';
 import { GETRAENKE } from './stammdaten-getraenke';

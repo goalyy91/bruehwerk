@@ -14,6 +14,7 @@
   import { neueId } from '../../daten/id';
   import { offeneBeobachtungen, type Entscheidung } from '../../domain/beobachtungen';
   import { werkstattbericht, type BerichtShot } from '../../domain/bericht';
+  import { berechneGesamt, hatStern } from '../../domain/tasting';
   import type { RegelParameter, Richtung } from '../../domain/diagnose';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import Knopf from '../../muster/Knopf.svelte';
@@ -139,7 +140,7 @@
       return {
         id: shot.id,
         kaffeeName: kaffeeName(shot.kaffeeId),
-        urteil: shot.urteil,
+        urteil: berechneGesamt(shot.urteil) + (hatStern(shot) ? ' ★' : ''),
         input: shot.ist.input,
         mg: shot.ist.mg,
         output: shot.ist.output,

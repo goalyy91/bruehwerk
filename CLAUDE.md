@@ -118,10 +118,12 @@ Wertebereich erschlossen: `3,x` → Sculptor, `60–70` → K6.
 
 ```
 src/
-  domain/     reines TypeScript. Planer, Spielraum, Diagnose, Ranking.
-  daten/      IndexedDB, zod-Schemata, Sync, Export.
+  domain/     reines TypeScript. Planer, Spielraum, Diagnose, Ranking, ki/.
+  daten/      IndexedDB, zod-Schemata, Sync, Export, ki.ts (Netz zur KI).
   muster/     der Baukasten (E1, Dezember 2026) samt Fachmustern und tokens.css.
   bereiche/   Alltag · Bestellung · Kaffees · Historie · Einstellungen.
+api/
+  ki.ts       Vercel-Funktion, einzige Stelle mit dem API-Schlüssel (E4).
 ```
 
 **`domain/` und `daten/` importieren nichts von Svelte.** `domain/` kennt
@@ -478,13 +480,38 @@ irgendwann etwas, das mit Absicht fehlt.
   mitten im Aufguss wegzuwischen bemerkt man zu spät.
 - **Keine Personenzuordnung je Tasse außerhalb der Bestellung** (K34).
 - **Keine Umgebungsdaten.** Ein Wetterdienst misst außen, die Mühle steht innen.
-- **Kein LLM-Aufruf.** Vorbereitet ist nur die Naht:
-  `vorschlag(kontext) → { text, begruendung, quelle: 'regel' | 'llm' }`.
-  Dahinter liegt zunächst nur das Regelwerk. Ein API-Aufbau ist laufender
-  Aufwand und wird erst gebaut, wenn Modellwahl, Auslösefrequenz und gerechnete
-  Monatskosten vorgelegen haben.
 - **Keine Tageszeit-Abhängigkeit** bei der Koffein-Vorbelegung — sie würde die
   Historie halbieren.
+
+---
+
+## KI
+
+Seit E4 (19.12.2026) gibt es einen KI-Aufruf — die frühere Regel „Kein
+LLM-Aufruf“ ist aufgehoben, weil Modellwahl, Auslöser und Monatskosten
+vorlagen. Alles Weitere steht in `docs/umbau/lastenheft-e4.md`, die beim Bauen
+getroffenen Annahmen in `docs/umbau/annahmen-e4.md`. Was man nicht
+„vereinfachen“ darf:
+
+- **Nur über `api/ki.ts`.** Der Schlüssel (`ANTHROPIC_API_KEY`) liegt nur in
+  den Vercel-Umgebungsvariablen — nie im Repo, nie im Client, nie im Export,
+  nie in Logs. Die Funktion verlangt den Zugangsschlüssel
+  (`BRUEHWERK_KI_SCHLUESSEL`), der in der App nur im localStorage liegt.
+- **Das Regelwerk bleibt der Rückfall** (`domain/diagnose.ts`) — ohne Netz,
+  ohne Schlüssel, bei Limit oder ungültiger Antwort. Die App muss ohne KI
+  vollständig funktionieren. Es rechnet vom Ist des Shots und in der Richtung
+  der Mühle (`Muehle.richtung`), nie fest „höher = gröber“.
+- **Die Antwort wird geprüft, bevor sie etwas darf** (`domain/ki/dialin.ts`):
+  höchstens zwei Änderungen, Werte auf der Skala und Schrittweite der Mühle,
+  `alt` immer aus dem Rezept. Durchgefallen → Regelwerk.
+- **Kein Vorschlag ist vorbelegt** (K12): „Nicht jetzt“ und „Übernehmen“ sind
+  gleichwertig. Nach „Passt“ kommt nie ein Blatt — außer der Frage „Sitzt.
+  Als Ausgangswert behalten?“ im Dial-in.
+- **An die API geht nur, was die Funktion braucht** — keine Personen, keine
+  Bestellungen, keine Aromaschule. `npm test` ruft nie die echte API.
+- **Nutzung wird gemessen** (Sammlung `kinutzung`, Teil des Exports), Kosten
+  werden aus der Preistabelle in `domain/ki/modelle.ts` gerechnet, nie
+  gespeichert. App-Limit Standard 8 € im Monat.
 
 ---
 
@@ -509,6 +536,13 @@ Commits.
 | **Rezept**, **Variante** (Oberfläche; im Code `Profil`) | Profil |
 | **Packung** (Oberfläche; im Code `Charge`) | Charge |
 | **Klicks** (an einer Klickmühle) | Mahlgrad |
+| **Passt** (im Code `okay`), **Daneben** | Okay, Sehr gut |
+| **Bester bisher**, Stern (im Code `stern`) | Referenz |
+
+Die zwei Zeilen zu den Urteilen kamen mit E4: zwei Urteile statt drei, „sehr
+gut“ und „referenz“ wurden bei der Umstellung auf Datenstand 3 zu „Passt“ mit
+Stern (`daten/migration/v3.ts`). Über den Chips fragt die App „Was war los?“ —
+im Code heißen sie weiter Befunde.
 
 Die vier Zeilen zu Zubereitung, Rezept, Packung und Klicks kamen mit E2
 (`docs/umbau/lastenheft-e2-e3.md`): die Oberfläche spricht so, die Bezeichner

@@ -9,6 +9,7 @@
   import { zaehlform } from '../../domain/bestand';
   import { BRUEHTYP_LABEL, mahlText, zeitText } from '../../domain/rezept';
   import { mitEinheit } from '../../domain/zahl';
+  import { berechneGesamt, hatStern } from '../../domain/tasting';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import Suchfeld from '../../muster/Suchfeld.svelte';
@@ -68,13 +69,9 @@
     return new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   }
 
-  /** Alte Shots mit 'referenz' erscheinen als 'sehr gut' — siehe domain/tasting.ts. */
-  function urteilKlasse(urteil: string): string {
-    if (urteil === 'referenz' || urteil === 'sehr gut') return 'sehr-gut';
-    return urteil;
-  }
-  function urteilLabel(urteil: string): string {
-    return urteil === 'referenz' ? 'sehr gut' : urteil;
+  /** E4: zwei Urteile, „Daneben“ und „Passt“; alte 'sehr gut'/'referenz' sind „Passt“ mit Stern. */
+  function urteilKlasse(urteil: Shot['urteil']): string {
+    return urteil === 'daneben' || urteil === 'offen' ? urteil : 'okay';
   }
 
   const anzahlOffen = $derived(bestand.shots.filter((s) => s.urteil === 'offen').length);
@@ -152,7 +149,7 @@
             <span class="meta">{werte(shot)}</span>
           </span>
           <span class="urteil {urteilKlasse(shot.urteil)}">
-            <span class="punkt" aria-hidden="true"></span>{urteilLabel(shot.urteil)}
+            <span class="punkt" aria-hidden="true"></span>{berechneGesamt(shot.urteil)}{#if hatStern(shot)}<span class="stern" aria-label=", bester bisher">★</span>{/if}
           </span>
         </button>
       {/each}
@@ -253,10 +250,10 @@
     background: var(--kritisch);
   }
   .urteil.okay .punkt {
-    background: var(--akzent);
-  }
-  .urteil.sehr-gut .punkt {
     background: var(--gut);
+  }
+  .stern {
+    color: var(--akzent);
   }
   .urteil.offen {
     color: var(--gedaempft);

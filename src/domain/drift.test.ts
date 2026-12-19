@@ -47,6 +47,11 @@ describe('driftHinweis — siebte Regelzeile, ab Audit F-08 erst bei zwei Shots 
     expect(driftHinweis([{ zeit: 25, urteil: 'sehr gut' }, ok(24)], 28, 'zeit', spielraum)).toBeUndefined();
   });
 
+  it('E4: nie nach einem Shot mit Stern („Bester bisher“, früher „sehr gut“)', () => {
+    expect(driftHinweis([ok(25), { zeit: 24, urteil: 'okay', stern: true }], 28, 'zeit', spielraum)).toBeUndefined();
+    expect(driftHinweis([{ zeit: 25, urteil: 'okay', stern: true }, ok(24)], 28, 'zeit', spielraum)).toBeUndefined();
+  });
+
   it('nicht bei „daneben“ — dafür ist die Diagnose da', () => {
     expect(driftHinweis([ok(25), { zeit: 24, urteil: 'daneben' }], 28, 'zeit', spielraum)).toBeUndefined();
   });

@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { stelleAufV2, umstellungsRezeptId, DATENSTAND_AKTUELL, STAMM_V1, type RohSammlungen } from './v2';
+import { stelleAufV2, umstellungsRezeptId, DATENSTAND_V2, STAMM_V1, type RohSammlungen } from './v2';
+import { DATENSTAND_AKTUELL } from './v3';
 import { exportiere, importiere, pruefeImport, EXPORT_SCHEMA_VERSION, type ExportDatei } from '../export';
 import { alle, lesen, schreiben } from '../ablage';
 import { _datenbankZuruecksetzen } from '../db';
@@ -98,7 +99,7 @@ describe('Umstellung auf Stand 2 — leerer Bestand', () => {
     const { sammlungen, bericht } = stelleAufV2({ einstellungen: [{ id: EINSTELLUNGEN_ID }] });
     expect(sammlungen['kaffee']).toEqual([]);
     expect(sammlungen['profil']).toEqual([]);
-    expect(sammlungen['einstellungen']).toEqual([{ id: EINSTELLUNGEN_ID, datenstand: DATENSTAND_AKTUELL }]);
+    expect(sammlungen['einstellungen']).toEqual([{ id: EINSTELLUNGEN_ID, datenstand: DATENSTAND_V2 }]);
     expect(bericht.neueRezepte).toEqual([]);
     expect(bericht.offenGesetzt).toBe(0);
   });
@@ -310,7 +311,7 @@ describe('Datenbank: Umstellung beim Start, Export v2 und Import v1', () => {
     await v1EinspielenOhneUmstellung(notionBestandV1());
     await seedFallsLeer();
     const bericht = await bestandUmstellen();
-    expect(bericht?.offenGesetzt).toBe(1);
+    expect(bericht?.v2?.offenGesetzt).toBe(1);
     const sicherungen = await schnappschuesse();
     expect(sicherungen.map((s) => s.anlass)).toEqual([UMSTELLUNG_ANLASS]);
     // Die Sicherung haelt den alten Stand fest.
@@ -328,12 +329,12 @@ describe('Datenbank: Umstellung beim Start, Export v2 und Import v1', () => {
     expect(await bestandUmstellen()).toBeUndefined();
   });
 
-  it('Rundlauf: Export v2 -> Import ergibt denselben Bestand', async () => {
+  it('Rundlauf: Export des umgestellten Bestands -> Import ergibt denselben Bestand', async () => {
     await v1EinspielenOhneUmstellung(notionBestandV1());
     await seedFallsLeer();
     await bestandUmstellen();
     const datei = await exportiere();
-    expect(datei.schemaVersion).toBe(2);
+    expect(datei.schemaVersion).toBe(EXPORT_SCHEMA_VERSION);
     await _datenbankZuruecksetzen();
     await importiere(datei);
     const wieder = await exportiere();

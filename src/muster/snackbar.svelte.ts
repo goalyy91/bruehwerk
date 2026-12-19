@@ -24,6 +24,12 @@ export interface Meldung {
   /** Beschriftung der Aktion, Standard „Rückgängig“. */
   aktionText?: string;
   rueckgaengig?: () => void;
+  /**
+   * E4 — eine zweite, freiwillige Aktion vor „Rückgängig“: „☆ Bester
+   * bisher“ nach einem Shot mit „Passt“ (Lastenheft 5). Läuft genau einmal
+   * und nimmt die Meldung weg.
+   */
+  zweite?: { text: string; aktion: () => void };
 }
 
 export const snackbar = $state<{ aktuell: Meldung | null }>({ aktuell: null });
@@ -41,7 +47,13 @@ function zeitStarten(ms: number): void {
 }
 
 /** Zeigt eine Meldung. Gibt ihre Nummer zurück. */
-export function melden(meldung: { text: string; rueckgaengig?: () => void; aktionText?: string; dauerMs?: number }): number {
+export function melden(meldung: {
+  text: string;
+  rueckgaengig?: () => void;
+  aktionText?: string;
+  zweite?: { text: string; aktion: () => void };
+  dauerMs?: number;
+}): number {
   zaehler += 1;
   const { dauerMs, ...rest } = meldung;
   snackbar.aktuell = { nummer: zaehler, ...rest };
@@ -59,6 +71,13 @@ export function verwerfen(): void {
 /** Löst „Rückgängig“ aus und nimmt die Meldung weg — genau einmal. */
 export function rueckgaengigAusloesen(): void {
   const aktion = snackbar.aktuell?.rueckgaengig;
+  verwerfen();
+  aktion?.();
+}
+
+/** Löst die zweite Aktion aus und nimmt die Meldung weg — genau einmal. */
+export function zweiteAusloesen(): void {
+  const aktion = snackbar.aktuell?.zweite?.aktion;
   verwerfen();
   aktion?.();
 }

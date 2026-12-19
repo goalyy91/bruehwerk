@@ -8,14 +8,17 @@
   // `vorschau` (nur Musterblatt): zeigt eine feste Meldung an Ort und Stelle,
   // ohne Zeitablauf und ohne die zentrale Meldung zu berühren — damit der
   // Zustand abnehmbar ist, ohne auf die 4 s zu warten.
-  import { anhalten, fortsetzen, rueckgaengigAusloesen, snackbar } from './snackbar.svelte';
+  import { anhalten, fortsetzen, rueckgaengigAusloesen, zweiteAusloesen, snackbar } from './snackbar.svelte';
 
-  let { vorschau }: { vorschau?: { text: string; aktionText?: string } } = $props();
+  let { vorschau }: { vorschau?: { text: string; aktionText?: string; zweiteText?: string } } = $props();
 </script>
 
 {#if vorschau}
   <div class="snackbar still">
     <span class="text">{vorschau.text}</span>
+    {#if vorschau.zweiteText}
+      <button type="button" class="aktion">{vorschau.zweiteText}</button>
+    {/if}
     {#if vorschau.aktionText}
       <button type="button" class="aktion">{vorschau.aktionText}</button>
     {/if}
@@ -34,6 +37,9 @@
         onfocusout={fortsetzen}
       >
         <span class="text">{snackbar.aktuell.text}</span>
+        {#if snackbar.aktuell.zweite}
+          <button type="button" class="aktion" onclick={zweiteAusloesen}>{snackbar.aktuell.zweite.text}</button>
+        {/if}
         {#if snackbar.aktuell.rueckgaengig}
           <button type="button" class="aktion" onclick={rueckgaengigAusloesen}>
             {snackbar.aktuell.aktionText ?? 'Rückgängig'}

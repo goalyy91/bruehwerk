@@ -108,13 +108,22 @@ export function berechneKomplexitaet(anzahlAromen: number): string {
  * braucht.
  */
 export function berechneGesamt(urteil: Urteil): string {
-  return urteil === 'referenz' ? 'sehr gut' : urteil;
+  if (urteil === 'daneben') return 'Daneben';
+  if (urteil === 'offen') return 'offen';
+  // E4: 'okay' heisst in der Oberflaeche „Passt“; alte 'sehr gut'/'referenz'
+  // sind „Passt“ mit Stern (daten/migration/v3.ts) — den Stern zeigt der Aufrufer.
+  return 'Passt';
 }
 
-/** E3 — die Stufe fuer den Urteil-Schalter: 'offen' hat dort keine Wahl, 'referenz' gilt als 'sehr gut'. */
-export function urteilStufe(urteil: Urteil): 'daneben' | 'okay' | 'sehr gut' | undefined {
+/** Alte Stufen, die heute „Passt“ mit Stern bedeuten (vor der Umstellung auf Stand 3). */
+export function hatStern(shot: { readonly urteil: Urteil; readonly stern?: boolean }): boolean {
+  return shot.stern === true || shot.urteil === 'sehr gut' || shot.urteil === 'referenz';
+}
+
+/** E3/E4 — die Stufe fuer den Urteil-Schalter: 'offen' hat dort keine Wahl, alles Gute ist „Passt“. */
+export function urteilStufe(urteil: Urteil): 'daneben' | 'okay' | undefined {
   if (urteil === 'offen') return undefined;
-  return urteil === 'referenz' ? 'sehr gut' : urteil;
+  return urteil === 'daneben' ? 'daneben' : 'okay';
 }
 
 /**

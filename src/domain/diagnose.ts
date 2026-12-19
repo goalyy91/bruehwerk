@@ -132,6 +132,17 @@ const REGELN: readonly RegelDefinition[] = [
     aenderung: () => ({ parameter: 'output', richtung: 'weniger', schritte: 2 }),
   },
   {
+    // Audit F-06: „zu stark“ ist ein Konzentrationsbefund (Ratio zu kurz),
+    // das Gegenstueck zu „flach → weniger Output“. Vorher fiel es auf die
+    // KT-Achse und schlug KT −1 vor.
+    id: 'konzentration-hoch',
+    benoetigt: ['stark'],
+    exakt: true,
+    diagnose: 'Extraktion ok, zu konzentriert',
+    empfehlungstext: 'Ratio länger, Output +2 g',
+    aenderung: () => ({ parameter: 'output', richtung: 'mehr', schritte: 2 }),
+  },
+  {
     id: 'verteilung',
     benoetigt: ['ungleichmaessig'],
     diagnose: 'Verteilung / Channeling',
@@ -210,7 +221,7 @@ function diagnostiziereExakt(befunde: readonly Befund[], hatKesseltemperatur: bo
  * Achse — sie bleibt exklusiv der exakten sauer+salzig-Kombination
  * vorbehalten, sonst wuerde ein einzelnes "salzig" zu stark gedeutet.
  */
-type Achse = 'unterextraktion' | 'ueberextraktion' | 'konzentration-niedrig' | 'kt-hoch' | 'verteilung';
+type Achse = 'unterextraktion' | 'ueberextraktion' | 'konzentration-niedrig' | 'konzentration-hoch' | 'kt-hoch' | 'verteilung';
 
 const SYMPTOM_ACHSE: Readonly<Record<string, Achse>> = {
   sauer: 'unterextraktion',
@@ -221,7 +232,9 @@ const SYMPTOM_ACHSE: Readonly<Record<string, Achse>> = {
   adstringent: 'ueberextraktion',
   langsam: 'ueberextraktion',
   brandig: 'kt-hoch',
-  stark: 'kt-hoch',
+  // Audit F-06: allein ist „zu stark“ eine Frage der Ratio, nicht der
+  // Temperatur. Nur zusammen mit „brandig“ bleibt es die KT-Regel (exakt).
+  stark: 'konzentration-hoch',
   flach: 'konzentration-niedrig',
   ungleichmaessig: 'verteilung',
 };
@@ -231,15 +244,17 @@ const ACHSEN_PRIORITAET: readonly Achse[] = [
   'unterextraktion',
   'ueberextraktion',
   'konzentration-niedrig',
+  'konzentration-hoch',
   'kt-hoch',
   'verteilung',
 ];
 
-/** Welche der sechs REGELN eine Achse vertritt, wenn kein exakter Treffer vorliegt. */
+/** Welche der REGELN eine Achse vertritt, wenn kein exakter Treffer vorliegt. */
 const ACHSEN_REGEL_ID: Readonly<Record<Achse, string>> = {
   unterextraktion: 'unterextraktion',
   ueberextraktion: 'ueberextraktion',
   'konzentration-niedrig': 'konzentration-niedrig',
+  'konzentration-hoch': 'konzentration-hoch',
   'kt-hoch': 'kt-zu-hoch',
   verteilung: 'verteilung',
 };
@@ -273,8 +288,17 @@ function diagnostiziereAchse(befunde: readonly Befund[], hatKesseltemperatur: bo
   }
   if (!beste) return undefined;
 
+  // Audit F-06: Gleichstand zwischen Unter- und Ueberextraktion („sauer +
+  // bitter“, „bitter + zu schnell“) ist am Siebtraeger das Bild
+  // ungleichmaessiger Extraktion — ein Teil ueber-, ein Teil unterextrahiert.
+  // Feiner zu mahlen verschaerft das meist. Vorher entschied die
+  // Prioritaetsreihenfolge fuer „feiner“; jetzt gilt die Verteilung.
+  const unter = proAchse.get('unterextraktion')?.length ?? 0;
+  const ueber = proAchse.get('ueberextraktion')?.length ?? 0;
+  if (unter > 0 && unter === ueber && unter === besteAnzahl) beste = 'verteilung';
+
   const regel = regelnFuer(hatKesseltemperatur).find((r) => r.id === ACHSEN_REGEL_ID[beste!])!;
-  const staerke = maxStaerke(befunde, proAchse.get(beste)!.map((b) => b.symptomId));
+  const staerke = maxStaerke(befunde, (proAchse.get(beste) ?? befunde).map((b) => b.symptomId));
   return {
     regelId: `achse-${regel.id}`,
     diagnose: regel.diagnose,
@@ -385,9 +409,18 @@ export function diagnostiziereEigen(befunde: readonly Befund[], chips: readonly 
  * (mgSchrittgroesse, z. B. 0,05 am Sculptor); bei kt/output/input ist
  * "Schritte" bereits die Einheit selbst (KT -1, Output -2 g).
  */
-export function berechneNeuenWert(aenderung: Aenderung, aktuellerWert: number, mgSchrittgroesse = 1): number {
+export function berechneNeuenWert(
+  aenderung: Aenderung,
+  aktuellerWert: number,
+  mgSchrittgroesse = 1,
+  hoeherIstGroeber = true,
+): number {
   const delta = aenderung.parameter === 'mg' ? aenderung.schritte * mgSchrittgroesse : aenderung.schritte;
-  const positiv = aenderung.richtung === 'groeber' || aenderung.richtung === 'mehr';
+  // E4 (Lastenheft 8): ob „groeber“ eine hoehere Zahl ist, sagt die Muehle
+  // (Muehle.richtung), nicht der Code. Alle Muehlen im Bestand zaehlen
+  // aufwaerts gröber; eine, die andersherum zaehlt, dreht hier um.
+  const mehr = aenderung.richtung === 'groeber' || aenderung.richtung === 'mehr';
+  const positiv = aenderung.parameter === 'mg' && !hoeherIstGroeber ? !mehr : mehr;
   const roh = positiv ? aktuellerWert + delta : aktuellerWert - delta;
   // Fliesskomma-Reste vermeiden (3.75 - 0.1 = 3.6499999999999995).
   return Math.round(roh * 1000) / 1000;

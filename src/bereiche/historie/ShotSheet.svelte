@@ -9,7 +9,9 @@
   // es ist eine einzelne Wahl, kein Wert, den man in Schritten einstellt.
   import { untrack } from 'svelte';
   import { bestand, schreiben } from '../bestand.svelte';
-  import { shotKorrigieren, shotLoeschen } from '../shotAktionen';
+  import { shotKorrigieren, shotLoeschen, sternSetzen } from '../shotAktionen';
+  import { hatStern } from '../../domain/tasting';
+  import Schalter from '../../muster/Schalter.svelte';
   import { mahlLabel, mahlStellen, mahlText } from '../../domain/rezept';
   import { mitEinheit } from '../../domain/zahl';
   import Sheet from '../../muster/Sheet.svelte';
@@ -33,18 +35,30 @@
   let entwurf = $state<ZielWerte | undefined>(untrack(() => (shot ? { ...shot.ist } : undefined)));
   let fehler = $state('');
 
+  // E4 (Lastenheft 5): zwei Urteile plus „offen“; der Stern ist ein eigener Schalter.
   const URTEILE: { wert: Urteil; label: string }[] = [
     { wert: 'offen', label: 'offen' },
-    { wert: 'daneben', label: 'daneben' },
-    { wert: 'okay', label: 'okay' },
-    { wert: 'sehr gut', label: 'sehr gut' },
+    { wert: 'daneben', label: 'Daneben' },
+    { wert: 'okay', label: 'Passt' },
   ];
-  const urteilWert = $derived(shot?.urteil === 'referenz' ? 'sehr gut' : (shot?.urteil ?? 'offen'));
+  const urteilWert = $derived(!shot || shot.urteil === 'offen' || shot.urteil === 'daneben' ? (shot?.urteil ?? 'offen') : 'okay');
 
   async function urteilSetzen(urteil: string) {
     if (!shot) return;
     try {
-      await schreiben('shot', { ...shot, urteil: urteil as Urteil });
+      // Ein alter Shot mit 'sehr gut' behaelt seinen Stern, wenn er „Passt“ bleibt.
+      const stern = urteil === 'okay' && hatStern(shot) ? true : shot.stern;
+      await schreiben('shot', { ...shot, urteil: urteil as Urteil, ...(stern ? { stern } : {}) });
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async function sternAendern(an: boolean) {
+    if (!shot) return;
+    try {
+      if (an && shot.urteil !== 'okay') await schreiben('shot', { ...shot, urteil: 'okay', stern: true });
+      else await sternSetzen(shot.id, an);
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
     }
@@ -101,6 +115,9 @@
       <div class="block">
         <h2>Urteil</h2>
         <Segment optionen={URTEILE} wert={urteilWert} onWahl={(w) => void urteilSetzen(w)} />
+        <Blattliste>
+          <Schalter label="☆ Bester bisher" an={hatStern(shot)} onWahl={(an) => void sternAendern(an)} />
+        </Blattliste>
       </div>
 
       <div class="block">

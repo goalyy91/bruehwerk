@@ -32,6 +32,12 @@ export type Herkunft = z.infer<typeof Herkunft>;
  * vergeben wird es nicht mehr, angezeigt wird es als 'sehr gut'
  * (domain/tasting.ts::berechneGesamt).
  *
+ * E4 (Lastenheft 5): die Bedienung kennt nur noch zwei — 'daneben' und
+ * 'okay' (in der Oberflaeche „Passt“) — und einen Stern am Shot
+ * (`Shot.stern`). 'sehr gut' und 'referenz' bleiben im Schema, damit alte
+ * Dateien lesbar bleiben; die Umstellung auf Datenstand 3 schreibt sie als
+ * 'okay' mit Stern um, neu vergeben werden sie nie.
+ *
  * 'offen' (E3, Audit F-10): noch nicht bewertet. Shots aus der Bestellung
  * bekommen es statt des frueheren Platzhalters 'okay' — ein Platzhalter, der
  * wie ein Urteil aussieht, ist eine Behauptung, die nie jemand getroffen hat.

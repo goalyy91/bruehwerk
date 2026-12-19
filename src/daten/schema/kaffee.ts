@@ -3,7 +3,7 @@
  */
 import { z } from 'zod';
 import type { Spielraum } from '../../domain/spielraum';
-import { Id, Herkunft } from './common';
+import { Id, Herkunft, Zeitpunkt } from './common';
 
 /**
  * Getraenkename (klein geschrieben) -> Zubereitung, fuer die Namen der
@@ -337,6 +337,42 @@ export const Profil = z.object({
   gussplanId: Id.optional(),
   ansatz: AnsatzCold.optional(),
   modus: z.enum(['dialin', 'eingefahren']),
+  /**
+   * E4 — nach „Weiter einstellen“ auf die Frage „Sitzt. Als Ausgangswert
+   * behalten?“ zaehlen erst Shots nach diesem Zeitpunkt (domain/ki/dialin.ts
+   * ::dialinSitzt). Sonst kaeme die Frage beim naechsten Shot sofort wieder.
+   */
+  dialinEndeAb: Zeitpunkt.optional(),
+  /**
+   * E4, Lastenheft 4.2 — Startwerte der KI fuer ein neues Rezept, bis
+   * „Übernehmen“ oder „Nicht jetzt“. Uebernommen gelten sie als geschaetzt.
+   */
+  kiStartwerte: z
+    .object({
+      ziel: ZielWerte,
+      begruendung: z.string().optional(),
+      zustand: z.enum(['offen', 'uebernommen', 'abgelehnt']),
+      ts: Zeitpunkt,
+      modell: z.string().optional(),
+    })
+    .optional(),
+  /**
+   * E4 — Herkunft der Zielwerte (K54): 'geschaetzt' nach uebernommenen
+   * Startwerten der KI, bis das Rezept eingestellt ist. Fehlt = gemessen.
+   */
+  zielHerkunft: z.record(z.string(), Herkunft).optional(),
+  /**
+   * E4, Lastenheft 4.3 — der letzte Blick auf die Muster dieses Rezepts.
+   * `satz` fehlt, wenn es nichts Wahres zu sagen gab.
+   */
+  kiMuster: z
+    .object({
+      ts: Zeitpunkt,
+      satz: z.string().optional(),
+      dialinNeu: z.boolean().optional(),
+      gesehen: z.boolean().optional(),
+    })
+    .optional(),
   hinweise: z.string().optional(),
   /**
    * Redesign v2 — Profil-Icon-Raster (Kaffeeblatt.svelte). Bleibt undefined,

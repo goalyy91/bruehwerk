@@ -87,6 +87,8 @@ export default defineConfig({
         // wäre offline nur "/" erreichbar, ein Neuladen auf
         // /kaffees/xy dagegen ein 404.
         navigateFallback: '/index.html',
+        // E4: /api/ki ist die Vercel-Funktion, keine Route der App.
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
