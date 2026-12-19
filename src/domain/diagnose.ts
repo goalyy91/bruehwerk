@@ -105,21 +105,21 @@ const REGELN: readonly RegelDefinition[] = [
   {
     id: 'unterextraktion',
     benoetigt: ['sauer', 'duenn', 'schnell'],
-    diagnose: 'Unterextraktion',
+    diagnose: 'Sauer und zu schnell – unterextrahiert',
     empfehlungstext: 'Mahlgrad feiner, Schrittweite nach Stärke',
     aenderung: (staerke) => ({ parameter: 'mg', richtung: 'feiner', schritte: staerke === 'deutlich' ? 2 : 1 }),
   },
   {
     id: 'starke-unterextraktion',
     benoetigt: ['sauer', 'salzig'],
-    diagnose: 'starke Unterextraktion',
+    diagnose: 'Sauer und salzig – stark unterextrahiert',
     empfehlungstext: 'deutlich feiner, KT +1',
     aenderung: () => ({ parameter: 'mg', richtung: 'feiner', schritte: 2 }),
   },
   {
     id: 'ueberextraktion',
     benoetigt: ['bitter', 'adstringent', 'langsam'],
-    diagnose: 'Überextraktion',
+    diagnose: 'Bitter und zu langsam – überextrahiert',
     empfehlungstext: 'Mahlgrad gröber, KT prüfen',
     aenderung: () => ({ parameter: 'mg', richtung: 'groeber', schritte: 1 }),
   },
@@ -145,7 +145,7 @@ const REGELN: readonly RegelDefinition[] = [
   {
     id: 'verteilung',
     benoetigt: ['ungleichmaessig'],
-    diagnose: 'Verteilung / Channeling',
+    diagnose: 'Channelt',
     empfehlungstext: 'Puck-Prep, WDT — kein Mahlgradwechsel',
     // Bewusst kein aenderung() — die Empfehlung ist eine Handgriffaenderung,
     // kein Parameterwert, den "Uebernehmen" ins Profil schreiben koennte.

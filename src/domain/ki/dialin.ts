@@ -425,8 +425,8 @@ function nachkomma(schritt: number): number {
 }
 
 export function sicherheitWort(s: DialinVorschlag['sicherheit']): string | undefined {
-  if (s === 'hoch') return 'ziemlich sicher';
-  if (s === 'mittel') return 'recht sicher';
+  if (s === 'hoch') return 'sicher';
+  if (s === 'mittel') return 'ziemlich sicher';
   if (s === 'niedrig') return 'unsicher';
   return undefined;
 }

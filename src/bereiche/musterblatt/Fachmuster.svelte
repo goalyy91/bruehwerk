@@ -35,12 +35,12 @@
   <h2>4 · Vorschlag mit Übernehmen</h2>
   <div class="thema stapel">
     <Vorschlag
-      diagnose="Unterextraktion"
+      diagnose="Sauer und zu schnell – unterextrahiert"
       empfehlung="Mahlgrad 3,65 → 3,60 · ein Schritt feiner, weil zu sauer + dünn"
       herkunft="aus deiner Historie"
       start="offen"
     />
-    <Vorschlag diagnose="Unterextraktion" empfehlung="Mahlgrad 3,75 → 3,65" start="uebernommen" />
+    <Vorschlag diagnose="Sauer und zu schnell – unterextrahiert" empfehlung="Mahlgrad 3,75 → 3,65" start="uebernommen" />
     <Vorschlag diagnose="KT zu hoch" empfehlung="KT −1" start="abgelehnt" datum="12.08." />
     <Vorschlag
       diagnose="außerhalb der Messreihe"
