@@ -205,7 +205,7 @@ describe('KI im Dial-in (E4)', () => {
     const e = regelDialin(bestand.shots[0]!);
     if (e.art !== 'vorschlag') throw new Error('erwartet Vorschlag');
     await vorschlagAmShotAblegen('s1', e);
-    expect(offenerVorschlag('p1')?.vorschlag.diagnose).toBe('Unterextraktion');
+    expect(offenerVorschlag('p1')?.vorschlag.diagnose).toBe('Sauer und zu schnell – unterextrahiert');
   });
 
   it('Nachholen: offline abgelegter Regelwerk-Vorschlag wird durch die KI ersetzt, solange der Shot der letzte ist', async () => {

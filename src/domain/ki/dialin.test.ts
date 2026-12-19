@@ -5,6 +5,7 @@ import {
   regelVorschlag,
   dialinSitzt,
   naechsterShotSatz,
+  sicherheitWort,
   warumZeile,
   vorausgefuellteWerte,
   SHOTS_IM_KONTEXT,
@@ -202,5 +203,13 @@ describe('dialinSitzt — zwei Shots „Passt“ im Spielraum', () => {
 
   it('ein Daneben dazwischen bricht die Folge', () => {
     expect(dialinSitzt([gut(3), { ...gut(2), urteil: 'daneben' }, gut(1)], rezept, 'output')).toBe(false);
+  });
+});
+
+describe('sicherheitWort (Nachzug E4, Julian 19.12.)', () => {
+  it('drei Stufen: sicher, ziemlich sicher, unsicher', () => {
+    expect(sicherheitWort('hoch')).toBe('sicher');
+    expect(sicherheitWort('mittel')).toBe('ziemlich sicher');
+    expect(sicherheitWort('niedrig')).toBe('unsicher');
   });
 });

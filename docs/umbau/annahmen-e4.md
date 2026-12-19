@@ -174,9 +174,13 @@ auf der Skala der Mühle; „zu stark“ allein heißt jetzt „Ratio länger, O
 Regelwerk „Verteilung“ (channelt) vor statt einer willkürlichen Richtung. Auch
 die nachträgliche Diagnose in der Historie rechnet so.
 
-**A26 · Nicht umgeschrieben:** die Regeltexte selbst („Unterextraktion“,
-„Überextraktion“, „Verteilung / Channeling“) — sie sind alt, nicht in E4
-entstanden, und hängen an Tests. Siehe Frage 2.
+**A26 · Regeltexte in Barista-Sprache** (Nachzug nach Julians Antwort
+19.12.): „Sauer und zu schnell – unterextrahiert“, „Bitter und zu langsam –
+überextrahiert“, „Channelt“. Ohne Vorgabe, gleich gebaut: „Sauer und salzig –
+stark unterextrahiert“ (vorher „starke Unterextraktion“). Die Konzentrations-
+und Kesselregeln („Extraktion ok, Konzentration zu niedrig“ usw.) bleiben, sie
+waren nicht gefragt. Der Prompt bittet die KI um denselben Ton. Bereits am Shot
+gespeicherte Vorschläge behalten ihren alten Text.
 
 ## Oberfläche
 
@@ -185,7 +189,7 @@ entstanden, und hängen an Tests. Siehe Frage 2.
 Schalter) — kleine Erweiterung statt eines neuen Bausteins. Die Modellwahl im
 Blatt sind Zeilen mit „✓ gewählt“.
 
-**A28 · Knopfwörter großgeschrieben, wie im Lastenheft** („Nicht jetzt“,
+**A28 · Knopfwörter großgeschrieben, wie im Lastenheft** (von Julian 19.12. bestätigt) („Nicht jetzt“,
 „Übernehmen“, „Verstanden“, „Fertig“, „Weiter einstellen“, „Eingestellt“, „In
 Worte fassen“). Die Wording-Regel vom 08.09.2026 sagt eigentlich: klein, außer
 es beginnt mit einem Hauptwort. Ich habe die Lastenheft-Wörter in die
@@ -206,17 +210,14 @@ jetzt etwas breiter. Gehört eher zu E5.
 
 ---
 
-## Fragen an Julian
+## Fragen an Julian — beantwortet 19.12.
 
-1. **Knopfwörter groß oder klein?** Das Lastenheft schreibt „Nicht jetzt“,
-   „Übernehmen“, „Fertig“ groß; der Rest der App schreibt Handlungen klein
-   („nochmal speichern“, „verwerfen“). Ich habe dem Lastenheft gefolgt.
-2. **Regeltexte in Barista-Sprache?** „Unterextraktion“ → „Sauer und schnell,
-   unterextrahiert“, „Überextraktion“ → „Bitter und zäh, überextrahiert“,
-   „Verteilung / Channeling“ → „Channelt“. Wäre ein kleiner Nachzug.
-3. **Dial-in-Ende als Blatt?** Steht jetzt inline nach dem Speichern.
-4. **Alltagskorrektur nach jedem „Passt“ mit verstelltem Mahlgrad** — passt
-   das, oder soll sie nur noch mit Stern kommen?
+1. **Knopfwörter** bleiben groß.
+2. **Regeltexte** in Barista-Sprache, siehe A26.
+3. **Dial-in-Ende** bleibt inline.
+4. **Alltagskorrektur** bleibt wie gebaut.
+5. Zusätzlich: **Sicherheitsstufen** „sicher“ · „ziemlich sicher“ · „unsicher“
+   (vorher „ziemlich sicher“ · „recht sicher“ · „unsicher“).
 
 ---
 
@@ -239,7 +240,7 @@ jetzt etwas breiter. Gehört eher zu E5.
 - Quelle: **„Opus“ / „Sonnet“ / „Haiku“** bzw. **„Regelwerk“**
 - Gründe beim Regelwerk: **„KI nicht verbunden.“** · **„Kein Netz — die KI schaut nach, sobald es wieder da ist.“** · **„KI-Limit für diesen Monat erreicht.“** · **„KI gerade ausgelastet.“** · **„Die KI hat zu lange gebraucht.“** · **„Die KI hat keine brauchbare Antwort geliefert.“**
 - Änderung: **„Mahlgrad“ / „Klicks“ / „Kessel“ / „Output“ / „Input“ / „Preinfusion“ / „Drehzahl“** und groß **„7,20 → 7,15“**
-- Sicherheit: **„ziemlich sicher“** · **„recht sicher“** · **„unsicher“**
+- Sicherheit: **„sicher“** · **„ziemlich sicher“** · **„unsicher“**
 - Knöpfe: **„Nicht jetzt“** · **„Übernehmen“** · **„Verstanden“**
 - Bestätigung: **„Nächster Shot startet mit Mahlgrad 4,10.“**
 - Snackbar: **„Übernommen“** · „Rückgängig“

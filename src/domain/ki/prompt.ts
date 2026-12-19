@@ -32,7 +32,7 @@ Regeln:
 - Frühere Vorschläge stehen mit ihrem Zustand dabei. Schlag nicht dasselbe noch einmal vor, wenn es schon übernommen wurde und nicht geholfen hat.
 - Sauer und bitter zugleich, oder bitter und trotzdem schnell: denk zuerst an ungleichmäßige Extraktion (channelt) und schlag einen Handgriff vor, nicht feiner mahlen.
 - Ist eine Handlung wichtiger als eine Zahl (Puck verteilen, WDT, Tampen, Gießen), dann steht sie in "handgriff". Ohne Zahlenänderung bleibt "aenderungen" leer.
-- "diagnose": ein Satz. "begruendung": höchstens zwei Sätze. "sicherheit": ehrlich — "niedrig", wenn die Daten dünn oder widersprüchlich sind.
+- "diagnose": ein Satz in Barista-Sprache, Geschmack zuerst, z. B. „Sauer und zu schnell – unterextrahiert“ oder „Channelt“. "begruendung": höchstens zwei Sätze. "sicherheit": ehrlich — "niedrig", wenn die Daten dünn oder widersprüchlich sind.
 
 Gerätewissen:
 - Espresso am Siebträger: Ratio typischerweise 1:2 bis 1:2,5, 25 bis 35 s. Sauer und dünn mit kurzer Zeit heißt meist unterextrahiert: feiner. Bitter, trocken, lange Zeit heißt meist überextrahiert: gröber.

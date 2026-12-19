@@ -13,7 +13,7 @@ function befund(symptomId: string, staerke: 'leicht' | 'deutlich' = 'deutlich'):
 describe('Regelwerk aus dem Konzept', () => {
   it('zu sauer + duenn + lief zu schnell -> Unterextraktion, Mahlgrad feiner', () => {
     const d = diagnostiziere([befund('sauer'), befund('duenn'), befund('schnell')]);
-    expect(d?.diagnose).toBe('Unterextraktion');
+    expect(d?.diagnose).toBe('Sauer und zu schnell – unterextrahiert');
     expect(d?.aenderung).toEqual({ parameter: 'mg', richtung: 'feiner', schritte: 2 });
   });
 
@@ -24,13 +24,13 @@ describe('Regelwerk aus dem Konzept', () => {
 
   it('zu sauer + salzig -> starke Unterextraktion, deutlich feiner', () => {
     const d = diagnostiziere([befund('sauer'), befund('salzig')]);
-    expect(d?.diagnose).toBe('starke Unterextraktion');
+    expect(d?.diagnose).toBe('Sauer und salzig – stark unterextrahiert');
     expect(d?.aenderung).toEqual({ parameter: 'mg', richtung: 'feiner', schritte: 2 });
   });
 
   it('zu bitter + adstringent + lief zu langsam -> Ueberextraktion, Mahlgrad groeber', () => {
     const d = diagnostiziere([befund('bitter'), befund('adstringent'), befund('langsam')]);
-    expect(d?.diagnose).toBe('Überextraktion');
+    expect(d?.diagnose).toBe('Bitter und zu langsam – überextrahiert');
     expect(d?.aenderung).toEqual({ parameter: 'mg', richtung: 'groeber', schritte: 1 });
   });
 
@@ -47,7 +47,7 @@ describe('Regelwerk aus dem Konzept', () => {
 
   it('ungleichmaessig -> Verteilung/Channeling, KEIN Mahlgradwechsel', () => {
     const d = diagnostiziere([befund('ungleichmaessig')]);
-    expect(d?.diagnose).toBe('Verteilung / Channeling');
+    expect(d?.diagnose).toBe('Channelt');
     expect(d?.aenderung).toBeUndefined();
   });
 
@@ -72,7 +72,7 @@ describe('Regelwerk aus dem Konzept', () => {
     // sauer+duenn+schnell (3 Bedingungen) UND zusaetzlich salzig gewaehlt:
     // beide Regeln passen dem Wortlaut nach, die dreiteilige ist spezifischer.
     const d = diagnostiziere([befund('sauer'), befund('duenn'), befund('schnell'), befund('salzig')]);
-    expect(d?.diagnose).toBe('Unterextraktion');
+    expect(d?.diagnose).toBe('Sauer und zu schnell – unterextrahiert');
   });
 });
 
@@ -86,7 +86,7 @@ describe('Regelwerk aus dem Konzept', () => {
 describe('Achsen-Scoring — greift, wenn keine exakte Regel passt', () => {
   it('ein einzelnes Symptom ergibt einen geschaetzten Vorschlag auf seiner Achse', () => {
     const d = diagnostiziere([befund('bitter')]);
-    expect(d?.diagnose).toBe('Überextraktion');
+    expect(d?.diagnose).toBe('Bitter und zu langsam – überextrahiert');
     expect(d?.geschaetzt).toBe(true);
     expect(d?.aenderung).toEqual({ parameter: 'mg', richtung: 'groeber', schritte: 1 });
   });
@@ -100,14 +100,14 @@ describe('Achsen-Scoring — greift, wenn keine exakte Regel passt', () => {
 
   it('zwei von drei Ueberextraktions-Symptomen ohne exakten Treffer -> trotzdem ein Vorschlag', () => {
     const d = diagnostiziere([befund('bitter'), befund('langsam')]);
-    expect(d?.diagnose).toBe('Überextraktion');
+    expect(d?.diagnose).toBe('Bitter und zu langsam – überextrahiert');
     expect(d?.geschaetzt).toBe(true);
   });
 
   it('ein einzelnes "salzig" bekommt die einfache Unterextraktion, NICHT die verschaerfte Variante', () => {
     // "starke Unterextraktion" bleibt der exakten sauer+salzig-Kombination vorbehalten.
     const d = diagnostiziere([befund('salzig')]);
-    expect(d?.diagnose).toBe('Unterextraktion');
+    expect(d?.diagnose).toBe('Sauer und zu schnell – unterextrahiert');
     expect(d?.regelId).toBe('achse-unterextraktion');
   });
 
