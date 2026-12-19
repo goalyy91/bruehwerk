@@ -53,6 +53,8 @@
   import Personen from './einstellungen/Personen.svelte';
   import Sicherungen from './einstellungen/Sicherungen.svelte';
   import CloudSicherung from './einstellungen/CloudSicherung.svelte';
+  import Ki from './einstellungen/Ki.svelte';
+  import { kiStarten, nachholen, musterPruefen } from './ki.svelte';
   import BestellungAufnehmen from './bar/BestellungAufnehmen.svelte';
   import BestellungPlan from './bar/BestellungPlan.svelte';
   import BestellungAbarbeiten from './bar/BestellungAbarbeiten.svelte';
@@ -74,7 +76,13 @@
   let kontrastAnfrage = $state(false);
 
   onMount(() => {
-    void bestand.laden();
+    // E4: nach dem Laden die KI anwerfen — Zugang lesen, liegengebliebene
+    // Dial-in-Vorschläge nachholen, fällige Muster still ansehen.
+    void bestand.laden().then(() => {
+      kiStarten();
+      void nachholen();
+      void musterPruefen();
+    });
     const stopNavigation = navigation.starten();
     return stopNavigation;
   });
@@ -251,7 +259,10 @@
         onOeffnenPersonen={() => navigation.gehe({ name: 'personen' })}
         onOeffnenSicherungen={() => navigation.gehe({ name: 'sicherungen' })}
         onOeffnenCloud={() => navigation.gehe({ name: 'cloudSicherung' })}
+        onOeffnenKi={() => navigation.gehe({ name: 'ki' })}
       />
+    {:else if route.name === 'ki'}
+      <Ki onZurueck={() => navigation.zurueck()} />
     {:else if route.name === 'verhalten'}
       <Verhalten onZurueck={() => navigation.zurueck()} />
     {:else if route.name === 'beobachtungen'}

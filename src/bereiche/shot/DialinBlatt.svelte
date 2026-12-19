@@ -122,6 +122,8 @@
     <p class="satz">
       {#if ergebnis.grund === 'schon-gezeigt'}
         Das kam beim letzten Mal schon. Wenn es beim nächsten Shot wieder so ist, sag ich's nochmal.
+      {:else if ergebnis.grund === 'ohne-netz'}
+        Kein Netz, also kein Vorschlag. Was du angetippt hast, bleibt am Shot.
       {:else if ergebnis.grund === 'ausserhalb-messreihe'}
         Der Wert liegt außerhalb von allem, was du bisher gezogen hast. Da rate ich nicht.
       {:else}

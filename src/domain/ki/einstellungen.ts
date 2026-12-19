@@ -77,3 +77,11 @@ export function kiWeg(
 export function dialinAutomatisch(modus: 'dialin' | 'eingefahren', e: KiEinstellungen): boolean {
   return modus === 'dialin' || e.dialinAusloeser === 'automatisch';
 }
+
+/** Die vier Funktionen, wie sie in Einstellungen → KI heißen (Lastenheft 7). */
+export const FUNKTION_NAME: Readonly<Record<KiFunktion, string>> = {
+  dialin: 'Dial-in-Vorschlag',
+  startwerte: 'Startwerte neuer Kaffee',
+  muster: 'Muster über die Zeit',
+  verkostung: 'Verkostung in Worte',
+};

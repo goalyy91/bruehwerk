@@ -197,7 +197,11 @@ function packungVon(k: Kaffee) {
 
 export type DialinErgebnis =
   | { readonly art: 'vorschlag'; readonly vorschlag: DialinVorschlag; readonly modell?: string; readonly rueckfall?: RueckfallGrund }
-  | { readonly art: 'keiner'; readonly grund: 'keine-regel' | 'schon-gezeigt' | 'ausserhalb-messreihe'; readonly rueckfall?: RueckfallGrund };
+  | {
+      readonly art: 'keiner';
+      readonly grund: 'keine-regel' | 'schon-gezeigt' | 'ausserhalb-messreihe' | 'ohne-netz';
+      readonly rueckfall?: RueckfallGrund;
+    };
 
 export type RueckfallGrund = Exclude<KiWeg, { weg: 'ki' }>['grund'] | KiFehlergrund;
 
@@ -259,6 +263,8 @@ export async function dialinVorschlagHolen(shot: Shot, signal?: AbortSignal): Pr
   const weg = wegFuer('dialin');
   if (weg.weg === 'regel') {
     if (weg.grund === 'limit') limitHinweisEinmal();
+    // Einstellung „Ohne Netz: Regelwerk“ aus: ohne Netz kein Vorschlag.
+    if (weg.grund === 'offline' && !kiEinstellungenJetzt().ohneNetzRegelwerk) return { art: 'keiner', grund: 'ohne-netz' };
     return mitRueckfall(regelDialin(shot), weg.grund);
   }
   const muehle = muehleKern(bestand.muehleVonShot(shot));

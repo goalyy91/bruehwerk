@@ -43,6 +43,7 @@ const ALLE_ROUTEN: Route[] = [
   { name: 'personen' },
   { name: 'sicherungen' },
   { name: 'cloudSicherung' },
+  { name: 'ki' },
 ];
 
 describe('route — Hin- und Rueckweg', () => {
@@ -122,6 +123,11 @@ describe('route — elternVon', () => {
 
   it('personen -> einstellungen', () => {
     expect(elternVon({ name: 'personen' })).toEqual({ name: 'einstellungen' } satisfies Route);
+  });
+
+  it('ki -> einstellungen (E4)', () => {
+    expect(elternVon({ name: 'ki' })).toEqual({ name: 'einstellungen' } satisfies Route);
+    expect(tabVon({ name: 'ki' })).toBe('einstellungen');
   });
 
   it('sicherungen -> einstellungen', () => {

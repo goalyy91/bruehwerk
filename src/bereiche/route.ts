@@ -56,7 +56,9 @@ export type Route =
   | { name: 'uebungLaufend' }
   | { name: 'personen' }
   | { name: 'sicherungen' }
-  | { name: 'cloudSicherung' };
+  | { name: 'cloudSicherung' }
+  /** E4 — Einstellungen → KI. */
+  | { name: 'ki' };
 
 export const START: Route = { name: 'bar' };
 
@@ -142,6 +144,8 @@ export function zuPfad(route: Route): string {
       return '/einstellungen/sicherungen';
     case 'cloudSicherung':
       return '/einstellungen/cloud';
+    case 'ki':
+      return '/einstellungen/ki';
   }
 }
 
@@ -196,6 +200,7 @@ export function ausPfad(pfad: string): Route {
     if (t.length === 2 && t[1] === 'personen') return { name: 'personen' };
     if (t.length === 2 && t[1] === 'sicherungen') return { name: 'sicherungen' };
     if (t.length === 2 && t[1] === 'cloud') return { name: 'cloudSicherung' };
+    if (t.length === 2 && t[1] === 'ki') return { name: 'ki' };
     if (t.length === 2 && t[1] === 'geraete') return { name: 'geraete' };
     if (t.length === 2 && t[1] === 'zubereitungen') return { name: 'zubereitungen' };
     if (t.length === 2 && t[1] === 'verhalten') return { name: 'verhalten' };
@@ -273,6 +278,7 @@ export function elternVon(route: Route): Route | undefined {
     case 'personen':
     case 'sicherungen':
     case 'cloudSicherung':
+    case 'ki':
       return { name: 'einstellungen' };
     case 'uebungStatistik':
     case 'uebungLaufend':
@@ -344,6 +350,7 @@ export function tabVon(route: Route): Bereich {
     case 'personen':
     case 'sicherungen':
     case 'cloudSicherung':
+    case 'ki':
     case 'getraenke':
     case 'getraenk':
     case 'getraenkNeu':

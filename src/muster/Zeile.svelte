@@ -20,6 +20,11 @@
   // reicht bis an den Kartenrand.
   //
   // Ohne onKlick und ohne onSchalter ist die Zeile reine Anzeige (<div>).
+  //
+  // E4: `onKlick` und `onSchalter` zusammen — geteilte Zeile (Einstellungen
+  // → KI: „Name, Modell, Kosten, rechts Schalter; Antippen öffnet ein
+  // Blatt“). Text und Schalter sind dann zwei Knöpfe nebeneinander; der
+  // Schalter traegt den Titel als Namen fuer Screenreader.
   import type { Snippet } from 'svelte';
   import Schalterbahn from './Schalterbahn.svelte';
   import { tippen } from './haptik.svelte';
@@ -67,6 +72,7 @@
   } = $props();
 
   const istSchalter = $derived(onSchalter !== undefined);
+  const geteilt = $derived(istSchalter && onKlick !== undefined);
   const pfeil = $derived(!istSchalter && (chevron ?? onKlick !== undefined));
   const STATUS_FARBE = { gut: 'var(--gut)', achtung: 'var(--achtung)', kritisch: 'var(--kritisch)' } as const;
 
@@ -90,7 +96,7 @@
   {/if}
   {#if wert}<span class="wert">{wert}</span>{/if}
   {#if zaehler !== undefined}<span class="zaehler">{zaehler}</span>{/if}
-  {#if istSchalter}<Schalterbahn an={an ?? false} />{/if}
+  {#if istSchalter && !geteilt}<Schalterbahn an={an ?? false} />{/if}
   {#if pfeil}
     <svg class="pfeil" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
       <path d="M7.5 4l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
@@ -98,7 +104,24 @@
   {/if}
 {/snippet}
 
-{#if istSchalter}
+{#if geteilt}
+  <div class="zeile geteilt" class:mit-icon={!!icon}>
+    <button type="button" class="teil bedienbar" disabled={deaktiviert} onclick={onKlick}>
+      {@render inhalt()}
+    </button>
+    <button
+      type="button"
+      class="teil-schalter bedienbar"
+      role="switch"
+      aria-checked={an ?? false}
+      aria-label={titel}
+      disabled={deaktiviert}
+      onclick={schalten}
+    >
+      <Schalterbahn an={an ?? false} />
+    </button>
+  </div>
+{:else if istSchalter}
   <button
     type="button"
     class="zeile bedienbar"
@@ -140,6 +163,33 @@
   .bedienbar {
     min-height: var(--zeile);
     cursor: pointer;
+  }
+  .geteilt {
+    padding: 0;
+    gap: 0;
+  }
+  .teil {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--r3);
+    min-width: 0;
+    min-height: var(--zeile);
+    padding: var(--r2) var(--r3) var(--r2) 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+  .teil-schalter {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: var(--zeile);
+    padding: 0 0 0 var(--r3);
+    border: none;
+    background: transparent;
   }
   .bedienbar:active:not(:disabled),
   :global([data-vorschau='gedrueckt']) .bedienbar {
