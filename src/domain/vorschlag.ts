@@ -3,15 +3,18 @@
  *
  *   vorschlag(kontext)  ->  { text, begruendung, quelle: 'regel' | 'llm' }
  *
- * Jeder Vorschlag der App soll spaeter durch diese eine Funktion laufen.
- * Gebaut ist bewusst nur die Regel-Seite (diagnose.ts) — ein API-Aufbau ist
- * laufender Aufwand und wird erst gebaut, wenn Modellwahl, Auslösefrequenz
- * und Monatskosten auf dem Tisch lagen (CLAUDE.md "Was bewusst nicht gebaut
- * wird"). Kommt das dazu, aendert sich genau diese eine Implementierung,
- * nicht ihre Aufrufer.
+ * E4 (19.12.2026): die LLM-Seite ist gebaut. Die Naht ist geblieben, nur
+ * breiter: der Dial-in-Vorschlag kommt als `DialinVorschlag`
+ * (domain/ki/dialin.ts) mit genau diesem `quelle: 'regel' | 'llm'`, egal ob
+ * die KI oder das Regelwerk ihn liefert — das Blatt kennt keine zwei Faelle.
+ * `vorschlag()` hier bleibt die schlanke Regel-Seite ohne Messreihe und
+ * ohne K68-Unterdrueckung; `bereiche/ki.svelte.ts::regelDialin` ist die
+ * volle, die der Rueckfall nimmt. `alsNaht` bildet jeden Dial-in-Vorschlag
+ * auf die alte Form ab.
  */
 
 import { diagnostiziere, type Befund, type Diagnose } from './diagnose';
+import type { DialinVorschlag } from './ki/dialin';
 
 export interface VorschlagKontext {
   readonly befunde: readonly Befund[];
@@ -33,5 +36,14 @@ export function vorschlag(kontext: VorschlagKontext): VorschlagErgebnis | undefi
     begruendung: diagnose.diagnose,
     quelle: 'regel',
     diagnose,
+  };
+}
+
+/** Ein Dial-in-Vorschlag (KI oder Regelwerk) in der Form der Naht. */
+export function alsNaht(v: DialinVorschlag): VorschlagErgebnis {
+  return {
+    text: v.handgriff ?? v.begruendung ?? v.regelText ?? v.diagnose,
+    begruendung: v.diagnose,
+    quelle: v.quelle,
   };
 }

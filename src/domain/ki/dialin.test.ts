@@ -169,6 +169,13 @@ describe('Saetze', () => {
       'Letzter Shot: 38\u00A0s, bitter. Mahlgrad deshalb auf 4,10.',
     );
   });
+
+  it('Warum-Zeile: eine nur vorausgefüllte Zeit ist keine Messung und bleibt weg', () => {
+    expect(
+      warumZeile({ ist: { ...ZIEL, zeit: 38 }, befunde: [{ label: 'zu bitter' }], zeitVorausgefuellt: true }, v, SCULPTOR.skala),
+    ).toBe('Letzter Shot: bitter. Mahlgrad deshalb auf 4,10.');
+    expect(warumZeile({ ist: ZIEL, befunde: [], zeitVorausgefuellt: true }, v, SCULPTOR.skala)).toBe('Mahlgrad deshalb auf 4,10.');
+  });
 });
 
 describe('dialinSitzt — zwei Shots „Passt“ im Spielraum', () => {

@@ -41,7 +41,7 @@
     einheit?: string;
     mmss?: boolean;
     /**
-     * E4 — eine kurze Herkunftsmarke unter dem Label, z. B. „aus Vorschlag“
+     * E4 — eine kurze Herkunftsmarke unter dem Wert, z. B. „aus Vorschlag“
      * beim naechsten Shot nach einem uebernommenen Dial-in-Vorschlag.
      */
     marke?: string;
@@ -71,7 +71,6 @@
   <label class="kopf" for={id}>
     <span class="symbol"><Parametersymbol {symbol} /></span>
     <span class="label">{label}</span>
-    {#if marke}<span class="marke">{marke}</span>{/if}
   </label>
   {#if onAendern}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -94,6 +93,7 @@
       {#if einheit && !leer && !mmss}<span class="einheit">{einheit}</span>{/if}
     </div>
   {/if}
+  {#if marke}<span class="marke">{marke}</span>{/if}
 </div>
 
 <style>
@@ -122,7 +122,6 @@
     color: var(--gedaempft);
   }
   .marke {
-    margin-left: auto;
     font-family: var(--schrift-sans);
     font-size: var(--fs-klein);
     color: var(--akzent);

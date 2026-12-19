@@ -159,6 +159,14 @@ describe('KI im Dial-in (E4)', () => {
     expect(bestand.kinutzung).toHaveLength(1);
   });
 
+  it('Antwort im falschen Schema (502): Regelwerk, die mitgeschickte Nutzung wird gebucht', async () => {
+    kiAntwortet({ falsch: true }, 502);
+    await schreiben('shot', shot('s1', T0));
+    const e = await dialinVorschlagHolen(bestand.shots[0]!);
+    expect(e.rueckfall).toBe('antwort');
+    expect(bestand.kinutzung).toHaveLength(1);
+  });
+
   it('Fehler der Funktion (401) → Regelwerk mit „nicht verbunden“', async () => {
     kiAntwortet({}, 401);
     await schreiben('shot', shot('s1', T0));

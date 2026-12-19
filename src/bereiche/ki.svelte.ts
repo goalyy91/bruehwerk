@@ -46,6 +46,7 @@ import {
 } from '../domain/ki/weitere';
 import { ermittleDiagnose, berechneNeuenWert, type RegelParameter } from '../domain/diagnose';
 import { bildeMessreihe } from '../domain/messreihe';
+import { alsNaht } from '../domain/vorschlag';
 
 type Profil = SammlungWert['profil'];
 type Kaffee = SammlungWert['kaffee'];
@@ -280,7 +281,10 @@ export async function dialinVorschlagHolen(shot: Shot, signal?: AbortSignal): Pr
     shots: bestand.shots.filter((s) => s.profilId === profil.id && s.ts <= shot.ts).map(shotKern),
   });
   const antwort = await kiAnfrage('dialin', weg.modell, kontext, signal);
-  if (antwort.art === 'fehler') return mitRueckfall(regelDialin(shot), antwort.grund);
+  if (antwort.art === 'fehler') {
+    if (antwort.nutzung) await nutzungBuchen('dialin', antwort.nutzung);
+    return mitRueckfall(regelDialin(shot), antwort.grund);
+  }
   await nutzungBuchen('dialin', antwort.nutzung);
   const geprueft = pruefeDialinAntwort(antwort.ergebnis, { ziel: profil.ziel as Werte, muehle, maschine });
   if (!geprueft.ok) {
@@ -330,7 +334,8 @@ export function alsShotVorschlag(
   return {
     regelId: v.regelId,
     diagnose: v.diagnose,
-    empfehlungstext: v.begruendung ?? v.handgriff,
+    // Die Naht aus domain/vorschlag.ts: ein Text, egal woher der Vorschlag kommt.
+    empfehlungstext: alsNaht(v).text,
     parameter: regelParameter,
     alt: regelParameter ? erste?.alt : undefined,
     neu: regelParameter ? erste?.neu : undefined,
@@ -356,9 +361,11 @@ export function ausShotVorschlag(v: Vorschlag): DialinVorschlag {
     diagnose: v.diagnose,
     aenderungen,
     handgriff: v.handgriff ?? (aenderungen.length === 0 ? v.empfehlungstext : undefined),
-    begruendung: v.begruendung ?? (aenderungen.length > 0 ? v.empfehlungstext : undefined),
+    // Vor E4 und beim Regelwerk ist empfehlungstext der Regeltext — keine Begruendung.
+    begruendung: v.begruendung,
     sicherheit: v.sicherheit,
     regelId: v.regelId,
+    regelText: v.quelle === 'llm' ? undefined : v.empfehlungstext,
   };
 }
 
@@ -493,7 +500,10 @@ export async function startwerteHolen(kaffeeId: string): Promise<void> {
     });
   const kontext = baueStartwerteKontext({ jetzt: Date.now(), kaffee: kaffeeKern(kaffee), packung: packungVon(kaffee), rezepte, aehnliche });
   const antwort = await kiAnfrage('startwerte', weg.modell, kontext);
-  if (antwort.art === 'fehler') return;
+  if (antwort.art === 'fehler') {
+    if (antwort.nutzung) await nutzungBuchen('startwerte', antwort.nutzung);
+    return;
+  }
   await nutzungBuchen('startwerte', antwort.nutzung);
   for (const s of pruefeStartwerte(antwort.ergebnis, rezepte)) {
     const p = bestand.profile.find((x) => x.id === s.rezeptId);
@@ -548,7 +558,10 @@ export async function musterPruefen(jetzt = Date.now()): Promise<void> {
         shots: shots.map(shotKern),
       });
       const antwort = await kiAnfrage('muster', weg.modell, kontext);
-      if (antwort.art === 'fehler') return;
+      if (antwort.art === 'fehler') {
+        if (antwort.nutzung) await nutzungBuchen('muster', antwort.nutzung);
+        return;
+      }
       await nutzungBuchen('muster', antwort.nutzung);
       const m = pruefeMuster(antwort.ergebnis);
       const aktuell = bestand.profile.find((x) => x.id === p.id);
@@ -584,7 +597,10 @@ export async function inWorteFassen(e: VerkostungEingabe): Promise<{ notiz: stri
     return { grund: weg.grund };
   }
   const antwort = await kiAnfrage('verkostung', weg.modell, baueVerkostungKontext(e));
-  if (antwort.art === 'fehler') return { grund: antwort.grund };
+  if (antwort.art === 'fehler') {
+    if (antwort.nutzung) await nutzungBuchen('verkostung', antwort.nutzung);
+    return { grund: antwort.grund };
+  }
   await nutzungBuchen('verkostung', antwort.nutzung);
   const notiz = pruefeVerkostung(antwort.ergebnis);
   return notiz ? { notiz } : { grund: 'antwort' };

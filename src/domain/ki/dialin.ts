@@ -269,6 +269,8 @@ export interface DialinVorschlag {
   readonly begruendung?: string;
   readonly sicherheit?: 'hoch' | 'mittel' | 'niedrig';
   readonly regelId?: string;
+  /** Nur Regelwerk: der Regeltext, fuer die Historie (Shot.vorschlag.empfehlungstext). */
+  readonly regelText?: string;
 }
 
 export interface Rahmen {
@@ -375,8 +377,11 @@ export function regelVorschlag(diagnose: Diagnose, alt: number | undefined, neu:
     regelId: diagnose.regelId,
     diagnose: diagnose.diagnose,
     aenderungen: parameter && alt !== undefined && neu !== undefined && alt !== neu ? [{ parameter, alt, neu }] : [],
+    // Mit Aenderung sagt die grosse Zeile (`4,00 → 4,10`) schon alles; der
+    // Regeltext („Mahlgrad feiner, Schrittweite nach Stärke“) waere nur die
+    // Regel noch einmal in Worten. Ohne Aenderung ist er der Handgriff.
     handgriff: diagnose.aenderung ? undefined : diagnose.empfehlungstext,
-    begruendung: diagnose.aenderung ? diagnose.empfehlungstext : undefined,
+    regelText: diagnose.empfehlungstext,
   };
 }
 
@@ -440,16 +445,26 @@ export function naechsterShotSatz(v: DialinVorschlag, skala?: MuehleKern['skala'
  * „Letzter Shot: 38 s, bitter. Mahlgrad deshalb auf 4,10.“
  */
 export function warumZeile(
-  letzter: { readonly ist: Werte; readonly befunde: readonly { readonly label: string }[] },
+  letzter: {
+    readonly ist: Werte;
+    readonly befunde: readonly { readonly label: string }[];
+    /** Stand die Zeit nur vorausgefuellt im Feld, ist sie keine Messung und bleibt weg. */
+    readonly zeitVorausgefuellt?: boolean;
+  },
   v: DialinVorschlag,
   skala?: MuehleKern['skala'],
   durchlaufzeit = false,
 ): string | undefined {
   if (v.aenderungen.length === 0) return undefined;
-  const zeit = durchlaufzeit ? `${Math.floor(letzter.ist.zeit / 60)}:${String(Math.round(letzter.ist.zeit % 60)).padStart(2, '0')}` : `${zahl(letzter.ist.zeit, { stellen: 0 })}\u00A0s`;
+  const zeit = letzter.zeitVorausgefuellt
+    ? undefined
+    : durchlaufzeit
+      ? `${Math.floor(letzter.ist.zeit / 60)}:${String(Math.round(letzter.ist.zeit % 60)).padStart(2, '0')}`
+      : `${zahl(letzter.ist.zeit, { stellen: 0 })}\u00A0s`;
   const befund = letzter.befunde.map((b) => b.label.replace(/^zu /, '')).join(', ');
   const was = v.aenderungen.map((a) => `${parameterName(a.parameter, skala?.typ)} deshalb auf ${wertText(a.parameter, a.neu, skala)}`).join(', ');
-  return `Letzter Shot: ${zeit}${befund ? `, ${befund}` : ''}. ${was}.`;
+  const teile = [zeit, befund].filter((t) => t);
+  return teile.length > 0 ? `Letzter Shot: ${teile.join(', ')}. ${was}.` : `${was}.`;
 }
 
 /* ------------------------------------------------------------------ */

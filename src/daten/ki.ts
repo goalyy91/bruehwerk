@@ -95,7 +95,7 @@ export type KiFehlergrund = 'offline' | 'nicht-verbunden' | 'gedrosselt' | 'antw
 
 export type KiErgebnis<T> =
   | { readonly art: 'ok'; readonly ergebnis: T; readonly nutzung: Nutzung }
-  | { readonly art: 'fehler'; readonly grund: KiFehlergrund };
+  | { readonly art: 'fehler'; readonly grund: KiFehlergrund; readonly nutzung?: Nutzung };
 
 async function senden(body: unknown, schluessel: string, signal?: AbortSignal): Promise<Response | KiFehlergrund> {
   if (!u().online()) return 'offline';
@@ -165,6 +165,14 @@ export async function kiAnfrage<F extends KiFunktion>(
   if (typeof antwort === 'string') return { art: 'fehler', grund: antwort };
   if (!antwort.ok) {
     const grund = grundAusStatus(antwort.status);
+    // 502: das Modell hat geantwortet, aber nicht im Schema — gekostet hat es trotzdem.
+    if (antwort.status === 502) {
+      const n = await antwort
+        .json()
+        .then((r: { nutzung?: Partial<Nutzung> }) => r.nutzung)
+        .catch(() => undefined);
+      if (n && typeof n.modell === 'string') return { art: 'fehler', grund, nutzung: nutzungAus(n) };
+    }
     if (grund === 'nicht-verbunden' && zugang.verbunden) zugangSchreiben({ ...zugang, verbunden: false, geprueftAm: Date.now() });
     if (antwort.status >= 500 && antwort.status !== 502) console.warn('KI-Funktion antwortet mit', antwort.status);
     return { art: 'fehler', grund };
@@ -186,13 +194,17 @@ export async function kiAnfrage<F extends KiFunktion>(
   return {
     art: 'ok',
     ergebnis: geprueft.data as Ergebnis<F>,
-    nutzung: {
-      modell: n.modell,
-      eingabe: zahl(n.eingabe),
-      ausgabe: zahl(n.ausgabe),
-      cacheSchreiben: zahl(n.cacheSchreiben),
-      cacheLesen: zahl(n.cacheLesen),
-    },
+    nutzung: nutzungAus(n),
+  };
+}
+
+function nutzungAus(n: Partial<Nutzung>): Nutzung {
+  return {
+    modell: String(n.modell),
+    eingabe: zahl(n.eingabe),
+    ausgabe: zahl(n.ausgabe),
+    cacheSchreiben: zahl(n.cacheSchreiben),
+    cacheLesen: zahl(n.cacheLesen),
   };
 }
 

@@ -208,7 +208,11 @@
     const s = ausVorschlag.shot;
     const symptom = (id: string) => bestand.symptome.find((x) => x.id === id)?.label ?? id;
     return warumZeile(
-      { ist: s.ist as Werte, befunde: s.befunde.map((b) => ({ label: symptom(b.symptomId) })) },
+      {
+        ist: s.ist as Werte,
+        befunde: s.befunde.map((b) => ({ label: symptom(b.symptomId) })),
+        zeitVorausgefuellt: s.vorausgefuellt?.includes('zeit'),
+      },
       ausVorschlag.vorschlag,
       muehle?.skala,
       bruehgeraet?.fuehrungswert === 'durchlaufzeit',

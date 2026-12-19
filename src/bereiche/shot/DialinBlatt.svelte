@@ -134,7 +134,7 @@
     {@const v = ergebnis.vorschlag}
     {@const rueckfall = v.quelle === 'regel' ? rueckfallSatz(ergebnis.rueckfall) : undefined}
     <p class="meta">
-      <span class="quelle">{quelleText(ergebnis)}</span>{#if rueckfall}<span> · {rueckfall}</span>{/if}
+      <span class="quelle">{quelleText(ergebnis)}</span>{#if rueckfall}{' · '}{rueckfall}{/if}
     </p>
     <p class="diagnose">{fuerMuehle(v.diagnose, skala?.typ)}</p>
 
@@ -195,7 +195,7 @@
     color: var(--gedaempft);
   }
   .werte {
-    font-size: var(--fs-urteil);
+    font-size: var(--fs-titel);
     font-variant-numeric: var(--zahl-features);
     color: var(--tinte);
   }
