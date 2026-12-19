@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GROESSEN, balanceAbstand, berechneBalance, berechneKomplexitaet, berechneGesamt, zusammenfassung } from './tasting';
+import { GROESSEN, balanceAbstand, berechneBalance, berechneKomplexitaet, berechneGesamt, hatStern, urteilStufe, zusammenfassung } from './tasting';
 
 describe('GROESSEN aus dem Konzept', () => {
   it('sind sechs, in Bogen-Reihenfolge (konzept.md:798-804)', () => {
@@ -52,14 +52,20 @@ describe('Komplexitaet — aus der Zahl der gefundenen Aromen', () => {
 });
 
 describe('Gesamt — kommt aus dem Shot-Urteil, keine zweite Note (K38)', () => {
-  it('gibt das Urteilswort zurueck', () => {
-    expect(berechneGesamt('daneben')).toBe('daneben');
-    expect(berechneGesamt('okay')).toBe('okay');
-    expect(berechneGesamt('sehr gut')).toBe('sehr gut');
+  it('gibt das Urteilswort der Oberflaeche zurueck (E4: Daneben / Passt)', () => {
+    expect(berechneGesamt('daneben')).toBe('Daneben');
+    expect(berechneGesamt('okay')).toBe('Passt');
+    expect(berechneGesamt('offen')).toBe('offen');
   });
 
-  it("altes 'referenz' erscheint als 'sehr gut' — die Stufe gibt es in der Bedienung nicht mehr", () => {
-    expect(berechneGesamt('referenz')).toBe('sehr gut');
+  it("altes 'sehr gut' und 'referenz' erscheinen als „Passt“ mit Stern", () => {
+    expect(berechneGesamt('sehr gut')).toBe('Passt');
+    expect(berechneGesamt('referenz')).toBe('Passt');
+    expect(hatStern({ urteil: 'referenz' })).toBe(true);
+    expect(hatStern({ urteil: 'okay', stern: true })).toBe(true);
+    expect(hatStern({ urteil: 'okay' })).toBe(false);
+    expect(urteilStufe('sehr gut')).toBe('okay');
+    expect(urteilStufe('offen')).toBeUndefined();
   });
 });
 

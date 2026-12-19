@@ -30,6 +30,7 @@ class Bestand {
   uebungsantworten = $state<SammlungWert['uebungsantwort'][]>([]);
   uebungsdurchgaenge = $state<SammlungWert['uebungsdurchgang'][]>([]);
   riechprotokoll = $state<SammlungWert['riechprotokoll'][]>([]);
+  kinutzung = $state<SammlungWert['kinutzung'][]>([]);
   beobachtungen = $state<SammlungWert['beobachtung'][]>([]);
   getraenke = $state<SammlungWert['getraenk'][]>([]);
   personen = $state<SammlungWert['person'][]>([]);
@@ -86,6 +87,7 @@ class Bestand {
         uebungsantworten,
         uebungsdurchgaenge,
         riechprotokoll,
+        kinutzung,
         beobachtungen,
         muehlen,
         bruehgeraete,
@@ -112,6 +114,7 @@ class Bestand {
         alle('uebungsantwort'),
         alle('uebungsdurchgang'),
         alle('riechprotokoll'),
+        alle('kinutzung'),
         alle('beobachtung'),
         alle('muehle'),
         alle('bruehgeraet'),
@@ -138,6 +141,7 @@ class Bestand {
       this.uebungsantworten = uebungsantworten;
       this.uebungsdurchgaenge = uebungsdurchgaenge;
       this.riechprotokoll = riechprotokoll;
+      this.kinutzung = kinutzung;
       this.beobachtungen = beobachtungen;
       this.muehlen = muehlen;
       this.bruehgeraete = bruehgeraete;
@@ -333,6 +337,8 @@ function listeFuer(sammlung: Sammlung): unknown[] | undefined {
       return bestand.uebungsdurchgaenge;
     case 'riechprotokoll':
       return bestand.riechprotokoll;
+    case 'kinutzung':
+      return bestand.kinutzung;
     case 'beobachtung':
       return bestand.beobachtungen;
     case 'getraenk':

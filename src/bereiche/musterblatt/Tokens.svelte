@@ -10,8 +10,8 @@
     { token: 'blatt', rolle: 'Karten, Sheets, Felder' },
     { token: 'gedrueckt', rolle: 'Zeile gedrückt, Segment-Bahn' },
     { token: 'akzent-flaeche', rolle: 'Stepper, Icon-Kachel, Chip gewählt' },
-    { token: 'gut-flaeche', rolle: '„sehr gut“' },
-    { token: 'kritisch-flaeche', rolle: '„daneben“' },
+    { token: 'gut-flaeche', rolle: '„Passt“' },
+    { token: 'kritisch-flaeche', rolle: '„Daneben“' },
   ] as const;
 
   const TINTEN = [

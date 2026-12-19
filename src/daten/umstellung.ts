@@ -14,22 +14,36 @@
 import { lesen } from './ablage';
 import { exportiere, importiere, EXPORT_SCHEMA_VERSION } from './export';
 import { schnappschussAnlegen } from './schnappschuss';
-import { stelleAufV2, DATENSTAND_AKTUELL, type UmstellungsBericht } from './migration/v2';
+import { stelleAufV2, DATENSTAND_V2, type UmstellungsBericht } from './migration/v2';
+import { stelleAufV3, DATENSTAND_AKTUELL, type UmstellungsBerichtV3 } from './migration/v3';
 import { EINSTELLUNGEN_ID } from './schema';
 
 export const UMSTELLUNG_ANLASS = 'vor der Umstellung auf Zubereitungen und Rezepte';
+export const UMSTELLUNG_ANLASS_V3 = 'vor der Umstellung auf „Passt“ und Stern';
 
 export async function umstellungNoetig(): Promise<boolean> {
   const einstellungen = await lesen('einstellungen', EINSTELLUNGEN_ID);
   return !!einstellungen && (einstellungen.datenstand ?? 1) < DATENSTAND_AKTUELL;
 }
 
-/** Stellt um, falls noetig. Gibt den Bericht zurueck, oder undefined, wenn nichts zu tun war. */
-export async function bestandUmstellen(): Promise<UmstellungsBericht | undefined> {
+/**
+ * Stellt um, falls noetig, Schritt fuer Schritt: erst Stand 2 (E2 + E3),
+ * dann Stand 3 (E4, „Passt“ und Stern). Gibt die Berichte zurueck, oder
+ * undefined, wenn nichts zu tun war.
+ */
+export async function bestandUmstellen(): Promise<{ v2?: UmstellungsBericht; v3?: UmstellungsBerichtV3 } | undefined> {
   if (!(await umstellungNoetig())) return undefined;
-  await schnappschussAnlegen(UMSTELLUNG_ANLASS);
+  const stand = (await lesen('einstellungen', EINSTELLUNGEN_ID))?.datenstand ?? 1;
+  await schnappschussAnlegen(stand < DATENSTAND_V2 ? UMSTELLUNG_ANLASS : UMSTELLUNG_ANLASS_V3);
   const datei = await exportiere();
-  const { sammlungen, bericht } = stelleAufV2(datei.sammlungen as unknown as Record<string, unknown[]>);
-  await importiere({ ...datei, schemaVersion: EXPORT_SCHEMA_VERSION, sammlungen }, { modus: 'ersetzen' });
-  return bericht;
+  let sammlungen = datei.sammlungen as unknown as Record<string, unknown[]>;
+  let v2: UmstellungsBericht | undefined;
+  if (stand < DATENSTAND_V2) {
+    const ergebnis = stelleAufV2(sammlungen);
+    sammlungen = ergebnis.sammlungen;
+    v2 = ergebnis.bericht;
+  }
+  const { sammlungen: neu, bericht: v3 } = stelleAufV3(sammlungen);
+  await importiere({ ...datei, schemaVersion: EXPORT_SCHEMA_VERSION, sammlungen: neu }, { modus: 'ersetzen' });
+  return { v2, v3 };
 }

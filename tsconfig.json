@@ -19,6 +19,7 @@
   },
   "include": [
     "src/**/*.ts",
+    "api/**/*.ts",
     "src/**/*.svelte",
     "tests/**/*.ts",
     "werkzeuge/**/*.ts",

@@ -111,24 +111,38 @@ describe('Achsen-Scoring — greift, wenn keine exakte Regel passt', () => {
     expect(d?.regelId).toBe('achse-unterextraktion');
   });
 
-  it('Gleichstand zwischen zwei Achsen -> die Prioritaetsreihenfolge entscheidet', () => {
+  it('Gleichstand Unter- gegen Ueberextraktion -> Verteilung, nicht feiner (Audit F-06)', () => {
     // sauer (unterextraktion, 1 Treffer) vs. bitter (ueberextraktion, 1 Treffer) —
-    // unterextraktion steht in der Konzepttabelle zuerst.
+    // bis E4 entschied die Prioritaet fuer "feiner". Das ist das Bild
+    // ungleichmaessiger Extraktion; feiner verschaerft es.
     const d = diagnostiziere([befund('sauer'), befund('bitter')]);
-    expect(d?.diagnose).toBe('Unterextraktion');
-  });
-
-  it('"stark" allein (ohne "brandig") ergibt trotzdem KT zu hoch, geschaetzt', () => {
-    const d = diagnostiziere([befund('stark')]);
-    expect(d?.diagnose).toBe('KT zu hoch für diese Röstung');
-    expect(d?.geschaetzt).toBe(true);
-  });
-
-  it('"stark" allein OHNE Kessel -> derselbe Achsen-Fallback, aber geraeteneutraler Text', () => {
-    const d = diagnostiziere([befund('stark')], false);
-    expect(d?.diagnose).toBe('Röstung wirkt zu intensiv');
-    expect(d?.geschaetzt).toBe(true);
+    expect(d?.regelId).toBe('achse-verteilung');
     expect(d?.aenderung).toBeUndefined();
+    const d2 = diagnostiziere([befund('bitter'), befund('schnell')]);
+    expect(d2?.regelId).toBe('achse-verteilung');
+  });
+
+  it('Gleichstand mit einer dritten Achse vorn bleibt bei der Prioritaet', () => {
+    const d = diagnostiziere([befund('sauer'), befund('duenn'), befund('bitter')]);
+    expect(d?.regelId).toBe('achse-unterextraktion');
+  });
+
+  it('"stark" allein -> Ratio laenger, Output +2 g (Audit F-06, vorher KT -1)', () => {
+    const d = diagnostiziere([befund('stark')]);
+    expect(d?.regelId).toBe('konzentration-hoch');
+    expect(d?.aenderung).toEqual({ parameter: 'output', richtung: 'mehr', schritte: 2 });
+  });
+
+  it('"stark" allein OHNE Kessel -> dieselbe Output-Regel, sie braucht keinen Kessel', () => {
+    const d = diagnostiziere([befund('stark')], false);
+    expect(d?.regelId).toBe('konzentration-hoch');
+    expect(d?.aenderung?.parameter).toBe('output');
+  });
+
+  it('"stark" mit "brandig" bleibt die exakte KT-Regel, auch neben weiteren Chips', () => {
+    const d = diagnostiziere([befund('stark'), befund('brandig'), befund('sauer')]);
+    // brandig+stark ist die exakte KT-Regel, die gewinnt vor jeder Achse.
+    expect(d?.regelId).toBe('kt-zu-hoch');
   });
 
   it('leere Auswahl bleibt ohne Diagnose, auch im Achsen-Fallback', () => {
@@ -153,6 +167,12 @@ describe('berechneNeuenWert — "Mahlgrad 3,75 -> 3,65 · zwei Schritte feiner"'
   it('output/kt rechnen direkt in ihrer Einheit, ohne Muehlen-Schrittgroesse', () => {
     expect(berechneNeuenWert({ parameter: 'output', richtung: 'weniger', schritte: 2 }, 36, 0.05)).toBe(34);
     expect(berechneNeuenWert({ parameter: 'kt', richtung: 'weniger', schritte: 1 }, 121)).toBe(120);
+  });
+
+  it('E4: eine Muehle, die aufwaerts feiner zaehlt, dreht die Richtung um — nur beim Mahlgrad', () => {
+    expect(berechneNeuenWert({ parameter: 'mg', richtung: 'feiner', schritte: 2 }, 20, 1, false)).toBe(22);
+    expect(berechneNeuenWert({ parameter: 'mg', richtung: 'groeber', schritte: 1 }, 20, 1, false)).toBe(19);
+    expect(berechneNeuenWert({ parameter: 'output', richtung: 'mehr', schritte: 2 }, 36, 1, false)).toBe(38);
   });
 });
 

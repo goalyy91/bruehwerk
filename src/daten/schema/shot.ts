@@ -35,6 +35,10 @@ function pruefeRegelParameterTyp(p: RegelParameter): import('../../domain/diagno
 }
 void pruefeRegelParameterTyp;
 
+/** E4 — was die KI aendern darf: die Regelparameter plus Preinfusion und Drehzahl. */
+export const KiParameter = z.enum(['mg', 'kt', 'output', 'input', 'pre', 'rpm']);
+export type KiParameter = z.infer<typeof KiParameter>;
+
 /**
  * K68 — ein abgelehnter Vorschlag bleibt als gedaempfte Zeile mit Datum und
  * Ring stehen, "doch uebernehmen" bleibt tippbar. Dafuer braucht der
@@ -57,6 +61,22 @@ export const Vorschlag = z.preprocess(
     neu: z.number().optional(),
     zustand: z.enum(['offen', 'uebernommen', 'abgelehnt']).default('offen'),
     ts: Zeitpunkt.optional(),
+    /**
+     * E4 — woher der Vorschlag kommt. Fehlt bei allem vor E4: dann war es
+     * das Regelwerk. 'llm' traegt das Modell mit, damit spaeter
+     * nachvollziehbar bleibt, welches Modell was vorgeschlagen hat.
+     */
+    quelle: z.enum(['regel', 'llm']).optional(),
+    modell: z.string().optional(),
+    /**
+     * E4 — hoechstens zwei Aenderungen (Lastenheft 4.1). Die erste steht
+     * zusaetzlich in parameter/alt/neu, damit alles, was vor E4 nur diese
+     * Felder las (K68/K76, Historie), unveraendert weiterliest.
+     */
+    aenderungen: z.array(z.object({ parameter: KiParameter, alt: z.number(), neu: z.number() })).max(2).optional(),
+    handgriff: z.string().optional(),
+    begruendung: z.string().optional(),
+    sicherheit: z.enum(['hoch', 'mittel', 'niedrig']).optional(),
   }),
 );
 export type Vorschlag = z.infer<typeof Vorschlag>;
@@ -78,6 +98,18 @@ export const Shot = z.object({
    */
   portionen: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   urteil: Urteil,
+  /**
+   * E4 — „Bester bisher“, freiwillig und selten (Lastenheft 5). Ersetzt die
+   * Stufen 'sehr gut' und 'referenz': die Umstellung auf Datenstand 3
+   * (daten/migration/v3.ts) macht daraus Urteil 'okay' plus Stern.
+   */
+  stern: z.boolean().optional(),
+  /**
+   * E4 — gemessene Felder, die beim Loggen unberuehrt im Feld standen
+   * ('output', 'pre', 'zeit'). Der Dial-in-Vorschlag gewichtet sie anders:
+   * ein vorausgefuellter Wert ist keine Messung.
+   */
+  vorausgefuellt: z.array(z.enum(['output', 'pre', 'zeit'])).optional(),
   befunde: z.array(Befund).default([]),
   /** K10 — bleibt am Shot bis zum naechsten Shot, keine Vorbelegung (K12). */
   vorschlag: Vorschlag.optional(),

@@ -13,13 +13,17 @@ import { SAMMLUNGEN, oeffneDB, type Sammlung, type BruehwerkSchema } from './db'
 import { alle, schreiben, SCHEMA_FUER, type SammlungWert } from './ablage';
 import { aenderungMelden } from './aenderung';
 import { STAMM_V1, stelleAufV2, type UmstellungsBericht } from './migration/v2';
+import { stelleAufV3 } from './migration/v3';
 
 /**
  * 2 seit E2 + E3: Rezepte ohne Pflichtnamen, Zubereitungen am Kaffee, Urteil
- * „offen“. Eine Datei mit Version 1 wird beim Import umgestellt
- * (daten/migration/v2.ts) — alte Sicherungen bleiben einspielbar.
+ * „offen“. 3 seit E4: „Passt“ und Stern statt „sehr gut“, Sammlung
+ * `kinutzung`. Eine aeltere Datei wird beim Import umgestellt
+ * (daten/migration/v2.ts, v3.ts) — alte Sicherungen bleiben einspielbar.
  */
-export const EXPORT_SCHEMA_VERSION = 2;
+export const EXPORT_SCHEMA_VERSION = 3;
+/** Ab hier kennt eine Datei Zubereitungen und Rezepte (Stand 2). */
+const SCHEMA_VERSION_V2 = 2;
 
 export type ExportSammlungen = { [S in Sammlung]: SammlungWert[S][] };
 
@@ -114,15 +118,24 @@ export function aufAktuellenStand(
   bericht?: UmstellungsBericht;
 } {
   if (aussen.schemaVersion >= EXPORT_SCHEMA_VERSION) return { aussen };
-  // Eine Datei ohne Geraete (der Beispielbestand, eine Teilsicherung) wird
-  // gegen die Geraete dieses Geraets umgestellt — sonst wuesste die
-  // Umstellung nicht, wie die Zubereitung eines Rezepts heisst.
-  const { sammlungen, bericht } = stelleAufV2({ ...kontext, ...aussen.sammlungen });
-  const zurueck: Record<string, unknown[]> = {};
-  for (const [name, eintraege] of Object.entries(sammlungen)) {
-    if (name in aussen.sammlungen || name === 'profil' || name === 'kaffee') zurueck[name] = eintraege;
+  let sammlungenAussen = aussen.sammlungen;
+  let bericht: UmstellungsBericht | undefined;
+  if (aussen.schemaVersion < SCHEMA_VERSION_V2) {
+    // Eine Datei ohne Geraete (der Beispielbestand, eine Teilsicherung) wird
+    // gegen die Geraete dieses Geraets umgestellt — sonst wuesste die
+    // Umstellung nicht, wie die Zubereitung eines Rezepts heisst.
+    const v2 = stelleAufV2({ ...kontext, ...aussen.sammlungen });
+    bericht = v2.bericht;
+    const zurueck: Record<string, unknown[]> = {};
+    for (const [name, eintraege] of Object.entries(v2.sammlungen)) {
+      if (name in aussen.sammlungen || name === 'profil' || name === 'kaffee') zurueck[name] = eintraege;
+    }
+    sammlungenAussen = zurueck;
   }
-  return { aussen: { ...aussen, schemaVersion: EXPORT_SCHEMA_VERSION, sammlungen: zurueck }, bericht };
+  // E4: „sehr gut“ wird „Passt“ mit Stern. Beruehrt nur Shots und den
+  // Datenstand, ergaenzt keine Sammlung.
+  const v3 = stelleAufV3(sammlungenAussen).sammlungen;
+  return { aussen: { ...aussen, schemaVersion: EXPORT_SCHEMA_VERSION, sammlungen: v3 }, bericht };
 }
 
 /** Was die Umstellung einer alten Datei aus diesem Geraet wissen muss. */
@@ -170,7 +183,7 @@ export async function importiere(datei: unknown, optionen: { modus?: ImportModus
   const aussen = AUSSENSCHEMA.parse(datei); // wirft ZodError bei kaputter Grundstruktur — bewusst ungefangen, das ist ein Programmierfehler des Aufrufers, kein erwarteter Fall
 
   const kontext: Record<string, unknown[]> = {};
-  if (aussen.schemaVersion < EXPORT_SCHEMA_VERSION) {
+  if (aussen.schemaVersion < SCHEMA_VERSION_V2) {
     for (const name of KONTEXT_SAMMLUNGEN) {
       if (name in aussen.sammlungen) continue;
       const hier = (await alle(name)) as unknown[];

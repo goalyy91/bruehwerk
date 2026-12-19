@@ -1,0 +1,487 @@
+/**
+ * Dial-in-Vorschlag — Lastenheft E4, Abschnitt 4.1.
+ *
+ * Reine Rechnerei, ohne Netz und ohne Datenbank: aus dem Bestand wird der
+ * Kontext gebaut, der an die KI geht, und eine Antwort der KI wird hier
+ * geprueft, gerundet und in dieselbe Form gebracht wie ein Vorschlag des
+ * Regelwerks. Wer den Vorschlag anzeigt, muss nicht wissen, woher er kommt —
+ * ausser fuer die Kennzeichnung „Regelwerk“.
+ *
+ * Eigene Typen statt Importe aus daten/schema (Schichtenregel, siehe
+ * diagnose.ts): die Bildschirme reichen die Datensaetze herein, die passen
+ * strukturell.
+ */
+import type { DialinAntwort, KiParameter } from './antworten';
+import { KI_PARAMETER } from './antworten';
+import { altersTage } from '../vorrat';
+import { pruefeSpielraum, type Spielraum } from '../spielraum';
+import { zahl } from '../zahl';
+import type { Diagnose } from '../diagnose';
+
+/* ------------------------------------------------------------------ */
+/* Eingaben                                                            */
+/* ------------------------------------------------------------------ */
+
+export type Richtung = 'hoeher-groeber' | 'hoeher-feiner';
+
+export interface MuehleKern {
+  readonly name: string;
+  readonly skala: { readonly typ: 'numerisch' | 'klicks'; readonly min: number; readonly max: number; readonly schritt: number };
+  readonly rpmEinstellbar: boolean;
+  readonly rpmBereich?: { readonly min: number; readonly max: number; readonly schritt: number };
+  /** Fehlt: hoeher = groeber (alle Muehlen im Bestand). */
+  readonly richtung?: Richtung;
+}
+
+export interface MaschineKern {
+  readonly name: string;
+  readonly typ: 'espresso' | 'moka' | 'pourover' | 'coldbrew';
+  readonly ktEinstellbar: boolean;
+  readonly fuehrungswert: 'output' | 'durchlaufzeit' | null;
+}
+
+export interface Werte {
+  readonly input: number;
+  readonly mg: number;
+  readonly output: number;
+  readonly zeit: number;
+  readonly pre?: number;
+  readonly kt?: number;
+  readonly rpm?: number;
+}
+
+export interface KaffeeKern {
+  readonly name: string;
+  readonly roester: string;
+  readonly art: 'single' | 'blend';
+  readonly herkunft: readonly string[];
+  readonly varietaet?: string;
+  readonly aufbereitung?: string;
+  readonly botanik?: { readonly arabicaProzent: number; readonly robustaProzent: number };
+  readonly roestgrad?: number;
+  readonly roestgradRoester?: string;
+  readonly entkoffeiniert: boolean;
+  readonly erkenntnisse: readonly { readonly ts: number; readonly text: string }[];
+  readonly komponenten?: readonly { readonly herkunft: string; readonly aufbereitung?: string; readonly anteil?: number }[];
+}
+
+export interface PackungKern {
+  readonly roestdatum: number;
+  readonly eingefroren: boolean;
+}
+
+export interface RezeptKern {
+  readonly name: string;
+  readonly ziel: Werte;
+  readonly spielraum: Spielraum;
+  readonly modus: 'dialin' | 'eingefahren';
+}
+
+export interface VorschlagSpur {
+  readonly diagnose: string;
+  readonly zustand: 'offen' | 'uebernommen' | 'abgelehnt';
+  readonly aenderungen?: readonly { readonly parameter: string; readonly alt?: number; readonly neu?: number }[];
+  readonly parameter?: string;
+  readonly alt?: number;
+  readonly neu?: number;
+  readonly handgriff?: string;
+  readonly quelle?: 'regel' | 'llm';
+}
+
+export interface ShotKern {
+  readonly ts: number;
+  readonly ist: Werte;
+  /** Gemessene Felder, die beim Loggen unberuehrt im Feld standen (seit E4 erfasst). */
+  readonly vorausgefuellt?: readonly string[];
+  readonly istHerkunft?: Readonly<Record<string, string>>;
+  readonly urteil: string;
+  readonly stern?: boolean;
+  readonly befunde: readonly { readonly label: string; readonly staerke: string }[];
+  readonly notiz?: string;
+  readonly vorschlag?: VorschlagSpur;
+}
+
+export interface DialinEingabe {
+  readonly jetzt: number;
+  readonly kaffee: KaffeeKern;
+  readonly packung?: PackungKern;
+  readonly rezept: RezeptKern;
+  readonly zubereitung: string;
+  readonly muehle?: MuehleKern;
+  readonly maschine?: MaschineKern;
+  /** Alle Shots dieses Rezepts, beliebige Reihenfolge — gekuerzt wird hier. */
+  readonly shots: readonly ShotKern[];
+}
+
+/** Lastenheft 4.1: die letzten 15 Shots dieses Rezepts. */
+export const SHOTS_IM_KONTEXT = 15;
+
+const URTEIL_WORT: Readonly<Record<string, string>> = {
+  daneben: 'Daneben',
+  okay: 'Passt',
+  'sehr gut': 'Passt',
+  referenz: 'Passt',
+  offen: 'nicht bewertet',
+};
+
+const GEMESSEN = ['output', 'zeit', 'pre'] as const;
+
+/**
+ * Welche gemessenen Werte eines Shots nur vorausgefuellt waren. Seit E4
+ * haelt die Erfassung das fest; aeltere Shots kennen es nicht — dort gilt
+ * ein Wert, der genau dem heutigen Ziel entspricht, als „vermutlich
+ * vorausgefuellt“ (im Blindtest war genau diese Unterscheidung entscheidend).
+ */
+export function vorausgefuellteWerte(shot: ShotKern, ziel: Werte): { felder: string[]; sicher: boolean } {
+  if (shot.vorausgefuellt) return { felder: [...shot.vorausgefuellt], sicher: true };
+  const felder = GEMESSEN.filter((f) => shot.ist[f] !== undefined && shot.ist[f] === ziel[f]);
+  return { felder, sicher: false };
+}
+
+function werteText(w: Werte): Record<string, number> {
+  const aus: Record<string, number> = { input: w.input, mg: w.mg, output: w.output, zeit: w.zeit };
+  if (w.pre !== undefined) aus['pre'] = w.pre;
+  if (w.kt !== undefined) aus['kt'] = w.kt;
+  if (w.rpm !== undefined) aus['rpm'] = w.rpm;
+  return aus;
+}
+
+function vorschlagText(v: VorschlagSpur): Record<string, unknown> {
+  const aenderungen =
+    v.aenderungen ?? (v.parameter ? [{ parameter: v.parameter, alt: v.alt, neu: v.neu }] : []);
+  return {
+    diagnose: v.diagnose,
+    aenderungen,
+    ...(v.handgriff ? { handgriff: v.handgriff } : {}),
+    von: v.quelle === 'llm' ? 'KI' : 'Regelwerk',
+    zustand: v.zustand === 'uebernommen' ? 'übernommen' : v.zustand === 'abgelehnt' ? 'abgelehnt' : 'offen',
+  };
+}
+
+/**
+ * Der Kontext an das Modell (Lastenheft 4.1). Keine Personennamen, keine
+ * Aromaschul-Daten (Abschnitt 9) — die Eingabe kennt beides gar nicht.
+ */
+export function baueDialinKontext(e: DialinEingabe): Record<string, unknown> {
+  const shots = [...e.shots].sort((a, b) => a.ts - b.ts).slice(-SHOTS_IM_KONTEXT);
+  const k = e.kaffee;
+  return {
+    kaffee: {
+      name: k.name,
+      roester: k.roester,
+      art: k.art === 'blend' ? 'Blend' : 'Single Origin',
+      herkunft: k.herkunft,
+      ...(k.komponenten && k.komponenten.length > 0 ? { komponenten: k.komponenten } : {}),
+      ...(k.varietaet ? { varietaet: k.varietaet } : {}),
+      ...(k.aufbereitung ? { aufbereitung: k.aufbereitung } : {}),
+      ...(k.botanik ? { arabica: `${k.botanik.arabicaProzent} %`, robusta: `${k.botanik.robustaProzent} %` } : {}),
+      ...(k.roestgrad ? { roestgrad: `${k.roestgrad} von 5 (1 hell, 5 dunkel)` } : {}),
+      ...(k.roestgradRoester ? { roestgradLautRoester: k.roestgradRoester } : {}),
+      entkoffeiniert: k.entkoffeiniert,
+      erkenntnisse: k.erkenntnisse.map((x) => x.text),
+    },
+    ...(e.packung
+      ? {
+          packung: {
+            roestdatumVorTagen: altersTage(e.packung.roestdatum, e.jetzt),
+            eingefroren: e.packung.eingefroren,
+          },
+        }
+      : {}),
+    rezept: {
+      name: e.rezept.name,
+      zubereitung: e.zubereitung,
+      modus: e.rezept.modus === 'dialin' ? 'im Dial-in' : 'eingestellt',
+      ziel: werteText(e.rezept.ziel),
+      spielraum: {
+        output: `± ${zahl(e.rezept.spielraum.output)} g`,
+        [e.maschine?.fuehrungswert === 'durchlaufzeit' ? 'durchlaufzeit' : 'zeit']: `± ${zahl(
+          e.maschine?.fuehrungswert === 'durchlaufzeit' ? e.rezept.spielraum.durchlaufzeit : e.rezept.spielraum.zeit,
+        )} s`,
+      },
+    },
+    ...(e.muehle
+      ? {
+          muehle: {
+            name: e.muehle.name,
+            skala: e.muehle.skala.typ === 'klicks' ? 'Klicks' : 'Mahlgrad-Skala',
+            min: e.muehle.skala.min,
+            max: e.muehle.skala.max,
+            schrittweite: e.muehle.skala.schritt,
+            richtung: (e.muehle.richtung ?? 'hoeher-groeber') === 'hoeher-groeber' ? 'höher = gröber' : 'höher = feiner',
+            drehzahl: e.muehle.rpmEinstellbar
+              ? e.muehle.rpmBereich
+                ? `einstellbar ${e.muehle.rpmBereich.min}–${e.muehle.rpmBereich.max} rpm`
+                : 'einstellbar'
+              : 'keine',
+          },
+        }
+      : {}),
+    ...(e.maschine
+      ? {
+          maschine: {
+            name: e.maschine.name,
+            art: e.maschine.typ,
+            ...(e.maschine.ktEinstellbar
+              ? { kessel: 'Wärmetauscher: kt ist Kesseltemperatur, Brühtemperatur grob Kessel − 27 K (geschätzt)' }
+              : {}),
+            fuehrungswert: e.maschine.fuehrungswert ?? 'keiner',
+          },
+        }
+      : {}),
+    shots: shots.map((s, i) => {
+      const vor = vorausgefuellteWerte(s, e.rezept.ziel);
+      const herkunft = Object.entries(s.istHerkunft ?? {})
+        .filter(([, h]) => h !== 'gemessen')
+        .map(([f, h]) => `${f}: ${h}`);
+      return {
+        nr: i + 1,
+        vorTagen: Math.max(0, Math.floor((e.jetzt - s.ts) / 86_400_000)),
+        werte: werteText(s.ist),
+        ...(vor.felder.length > 0 ? { [vor.sicher ? 'vorausgefuellt' : 'vermutlichVorausgefuellt']: vor.felder } : {}),
+        ...(herkunft.length > 0 ? { herkunft } : {}),
+        urteil: URTEIL_WORT[s.urteil] ?? s.urteil,
+        ...(s.stern || s.urteil === 'sehr gut' || s.urteil === 'referenz' ? { stern: true } : {}),
+        ...(s.befunde.length > 0 ? { wasWarLos: s.befunde.map((b) => (b.staerke === 'deutlich' ? `${b.label} (deutlich)` : b.label)) } : {}),
+        ...(s.notiz ? { notiz: s.notiz } : {}),
+        ...(s.vorschlag ? { vorschlag: vorschlagText(s.vorschlag) } : {}),
+      };
+    }),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Antwort pruefen                                                     */
+/* ------------------------------------------------------------------ */
+
+export interface Aenderung {
+  readonly parameter: KiParameter;
+  readonly alt: number;
+  readonly neu: number;
+}
+
+/** Ein Vorschlag, egal woher — so steht er am Shot und im Blatt. */
+export interface DialinVorschlag {
+  readonly quelle: 'regel' | 'llm';
+  readonly diagnose: string;
+  readonly aenderungen: readonly Aenderung[];
+  readonly handgriff?: string;
+  readonly begruendung?: string;
+  readonly sicherheit?: 'hoch' | 'mittel' | 'niedrig';
+  readonly regelId?: string;
+}
+
+export interface Rahmen {
+  readonly ziel: Werte;
+  readonly muehle?: MuehleKern;
+  readonly maschine?: MaschineKern;
+}
+
+/** Feste Schrittweiten der Werte ausserhalb der Muehle. */
+const SCHRITT: Readonly<Record<Exclude<KiParameter, 'mg' | 'rpm'>, number>> = {
+  kt: 1,
+  output: 0.1,
+  input: 0.1,
+  pre: 1,
+};
+
+function runde(wert: number, schritt: number, basis = 0): number {
+  const r = basis + Math.round((wert - basis) / schritt) * schritt;
+  return Math.round(r * 1000) / 1000;
+}
+
+export type Pruefung = { ok: true; vorschlag: DialinVorschlag } | { ok: false; grund: string };
+
+/**
+ * Lastenheft 4.1: hoechstens zwei Aenderungen, nur erlaubte Parameter, Werte
+ * auf die Schrittweite gerundet, Werte ausserhalb der Skala verworfen —
+ * dann gilt das Regelwerk. `alt` kommt immer aus dem Rezept, nie aus der
+ * Antwort: das Modell kann sich verlesen, das Rezept nicht.
+ */
+export function pruefeDialinAntwort(antwort: DialinAntwort, rahmen: Rahmen): Pruefung {
+  if (!antwort.diagnose.trim()) return { ok: false, grund: 'Diagnose fehlt' };
+  if (antwort.aenderungen.length > 2) return { ok: false, grund: 'mehr als zwei Änderungen' };
+  const gesehen = new Set<string>();
+  const aenderungen: Aenderung[] = [];
+  for (const a of antwort.aenderungen) {
+    if (!KI_PARAMETER.includes(a.parameter)) return { ok: false, grund: `Parameter ${a.parameter} unbekannt` };
+    if (gesehen.has(a.parameter)) return { ok: false, grund: `${a.parameter} doppelt` };
+    gesehen.add(a.parameter);
+    if (!Number.isFinite(a.neu)) return { ok: false, grund: `${a.parameter} ohne Zahl` };
+    let neu: number;
+    switch (a.parameter) {
+      case 'mg': {
+        const s = rahmen.muehle?.skala;
+        if (!s) return { ok: false, grund: 'keine Mühle' };
+        neu = runde(a.neu, s.schritt, s.min);
+        if (neu < s.min - 1e-9 || neu > s.max + 1e-9) return { ok: false, grund: 'Mahlgrad außerhalb der Skala' };
+        break;
+      }
+      case 'rpm': {
+        const m = rahmen.muehle;
+        if (!m?.rpmEinstellbar) return { ok: false, grund: 'Mühle ohne Drehzahl' };
+        const b = m.rpmBereich;
+        neu = runde(a.neu, b?.schritt ?? 1, b?.min ?? 0);
+        if (b && (neu < b.min || neu > b.max)) return { ok: false, grund: 'Drehzahl außerhalb des Bereichs' };
+        if (neu <= 0) return { ok: false, grund: 'Drehzahl nicht positiv' };
+        break;
+      }
+      case 'kt':
+        if (!rahmen.maschine?.ktEinstellbar) return { ok: false, grund: 'Maschine ohne Kessel' };
+        neu = runde(a.neu, SCHRITT.kt);
+        if (neu < 80 || neu > 140) return { ok: false, grund: 'Kesseltemperatur unplausibel' };
+        break;
+      case 'pre':
+        if (rahmen.maschine?.typ !== 'espresso') return { ok: false, grund: 'Preinfusion nur am Siebträger' };
+        neu = runde(a.neu, SCHRITT.pre);
+        if (neu < 0 || neu > 60) return { ok: false, grund: 'Preinfusion unplausibel' };
+        break;
+      default:
+        neu = runde(a.neu, SCHRITT[a.parameter]);
+        if (neu <= 0) return { ok: false, grund: `${a.parameter} nicht positiv` };
+    }
+    const alt = rahmen.ziel[a.parameter] ?? 0;
+    if (Math.abs(neu - alt) < 1e-9) continue; // gerundet keine Aenderung mehr
+    aenderungen.push({ parameter: a.parameter, alt, neu });
+  }
+  const handgriff = antwort.handgriff?.trim() || undefined;
+  if (aenderungen.length === 0 && !handgriff) return { ok: false, grund: 'weder Änderung noch Handgriff' };
+  return {
+    ok: true,
+    vorschlag: {
+      quelle: 'llm',
+      diagnose: antwort.diagnose.trim(),
+      aenderungen,
+      handgriff,
+      begruendung: antwort.begruendung.trim() || undefined,
+      sicherheit: antwort.sicherheit,
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Regelwerk in derselben Form                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ein Regelwerk-Vorschlag (domain/diagnose.ts) in der Form der KI-Antwort.
+ * `neu` steht schon fest: gerechnet vom Ist des Shots (Audit F-06), nicht
+ * vom Ziel.
+ */
+export function regelVorschlag(diagnose: Diagnose, alt: number | undefined, neu: number | undefined): DialinVorschlag {
+  const parameter = diagnose.aenderung?.parameter;
+  return {
+    quelle: 'regel',
+    regelId: diagnose.regelId,
+    diagnose: diagnose.diagnose,
+    aenderungen: parameter && alt !== undefined && neu !== undefined && alt !== neu ? [{ parameter, alt, neu }] : [],
+    handgriff: diagnose.aenderung ? undefined : diagnose.empfehlungstext,
+    begruendung: diagnose.aenderung ? diagnose.empfehlungstext : undefined,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Worte                                                               */
+/* ------------------------------------------------------------------ */
+
+export const PARAMETER_NAME: Readonly<Record<KiParameter, string>> = {
+  mg: 'Mahlgrad',
+  kt: 'Kessel',
+  output: 'Output',
+  input: 'Input',
+  pre: 'Preinfusion',
+  rpm: 'Drehzahl',
+};
+
+export function parameterName(p: KiParameter, skalaTyp?: 'numerisch' | 'klicks'): string {
+  return p === 'mg' && skalaTyp === 'klicks' ? 'Klicks' : PARAMETER_NAME[p];
+}
+
+/** „4,00 → 4,10“, „36 g → 38 g“, „93 °C“ — so steht die Aenderung gross im Blatt. */
+export function wertText(p: KiParameter, wert: number, skala?: MuehleKern['skala']): string {
+  switch (p) {
+    case 'mg':
+      if (skala?.typ === 'klicks') return zahl(wert, { stellen: 0 });
+      return zahl(wert, { stellen: nachkomma(skala?.schritt ?? 0.01), fest: true });
+    case 'kt':
+      return `${zahl(wert, { stellen: 0 })}\u00A0°C`;
+    case 'output':
+    case 'input':
+      return `${zahl(wert, { stellen: 1 })}\u00A0g`;
+    case 'pre':
+      return `${zahl(wert, { stellen: 0 })}\u00A0s`;
+    case 'rpm':
+      return `${zahl(wert, { stellen: 0 })}\u00A0rpm`;
+  }
+}
+
+function nachkomma(schritt: number): number {
+  return String(schritt).split('.')[1]?.length ?? 0;
+}
+
+export function sicherheitWort(s: DialinVorschlag['sicherheit']): string | undefined {
+  if (s === 'hoch') return 'ziemlich sicher';
+  if (s === 'mittel') return 'recht sicher';
+  if (s === 'niedrig') return 'unsicher';
+  return undefined;
+}
+
+/**
+ * Lastenheft 4.1, Bestaetigungskarte: „Nächster Shot startet mit Mahlgrad 4,10“.
+ */
+export function naechsterShotSatz(v: DialinVorschlag, skala?: MuehleKern['skala']): string | undefined {
+  if (v.aenderungen.length === 0) return undefined;
+  const teile = v.aenderungen.map((a) => `${parameterName(a.parameter, skala?.typ)} ${wertText(a.parameter, a.neu, skala)}`);
+  return `Nächster Shot startet mit ${teile.join(' und ')}.`;
+}
+
+/**
+ * Die schmale Zeile ueber dem naechsten Shot (Mockup `A-E4-Naechster`):
+ * „Letzter Shot: 38 s, bitter. Mahlgrad deshalb auf 4,10.“
+ */
+export function warumZeile(
+  letzter: { readonly ist: Werte; readonly befunde: readonly { readonly label: string }[] },
+  v: DialinVorschlag,
+  skala?: MuehleKern['skala'],
+  durchlaufzeit = false,
+): string | undefined {
+  if (v.aenderungen.length === 0) return undefined;
+  const zeit = durchlaufzeit ? `${Math.floor(letzter.ist.zeit / 60)}:${String(Math.round(letzter.ist.zeit % 60)).padStart(2, '0')}` : `${zahl(letzter.ist.zeit, { stellen: 0 })}\u00A0s`;
+  const befund = letzter.befunde.map((b) => b.label.replace(/^zu /, '')).join(', ');
+  const was = v.aenderungen.map((a) => `${parameterName(a.parameter, skala?.typ)} deshalb auf ${wertText(a.parameter, a.neu, skala)}`).join(', ');
+  return `Letzter Shot: ${zeit}${befund ? `, ${befund}` : ''}. ${was}.`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dial-in beenden (Regel, keine KI)                                   */
+/* ------------------------------------------------------------------ */
+
+export interface EndeShot {
+  readonly ts: number;
+  readonly urteil: string;
+  readonly ist: { readonly output: number; readonly zeit: number };
+}
+
+/**
+ * Lastenheft 2: zwei Shots in Folge „Passt“ und im Spielraum → Frage
+ * „Sitzt. Als Ausgangswert behalten?“. Nur im Dial-in. `abTs`: nach
+ * „Weiter einstellen“ zaehlen erst Shots danach — sonst kaeme die Frage beim
+ * naechsten Shot sofort wieder.
+ */
+export function dialinSitzt(
+  shots: readonly EndeShot[],
+  rezept: Pick<RezeptKern, 'ziel' | 'spielraum' | 'modus'>,
+  fuehrungswert: 'output' | 'durchlaufzeit' | null | undefined,
+  abTs = 0,
+): boolean {
+  if (rezept.modus !== 'dialin') return false;
+  const letzte = [...shots].filter((s) => s.ts > abTs).sort((a, b) => a.ts - b.ts).slice(-2);
+  if (letzte.length < 2) return false;
+  const zeitGroesse = fuehrungswert === 'durchlaufzeit' ? 'durchlaufzeit' : 'zeit';
+  return letzte.every(
+    (s) =>
+      (s.urteil === 'okay' || s.urteil === 'sehr gut' || s.urteil === 'referenz') &&
+      pruefeSpielraum('output', rezept.ziel.output, s.ist.output, rezept.spielraum).innerhalb &&
+      pruefeSpielraum(zeitGroesse, rezept.ziel.zeit, s.ist.zeit, rezept.spielraum).innerhalb,
+  );
+}
