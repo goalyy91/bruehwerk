@@ -23,6 +23,8 @@
   import LesartUmschalter from '../../muster/LesartUmschalter.svelte';
   import Knopf from '../../muster/Knopf.svelte';
   import Aromadatenblatt from '../aromen/Aromadatenblatt.svelte';
+  import { funktionAn, inWorteFassen, rueckfallSatz } from '../ki.svelte';
+  import { verkostungHatInhalt, type VerkostungEingabe } from '../../domain/ki/weitere';
   import type { Tasting, Groessen as GroessenTyp, Staerke } from '../../daten/schema';
 
   let { shotId, onZurueck, onFertig }: { shotId: string; onZurueck: () => void; onFertig: () => void } = $props();
@@ -104,6 +106,44 @@
 
   let freitext = $state(bestehend?.freitext ?? '');
 
+  // E4, Lastenheft 4.4 — „In Worte fassen“: aus Treppen, Chips, Aromen und
+  // Stichworten eine kurze Notiz. Sie landet im Freitext-Feld der Chips und
+  // ist dort bearbeitbar; gespeichert wird sie nur mit „Verkostung
+  // speichern“, nie automatisch. Neuer Startwert → Chips neu aufbauen.
+  let freitextFassung = $state(0);
+  let formuliert = $state(false);
+  let formulierFehler = $state<string | undefined>(undefined);
+  const verkostungEingabe = $derived.by((): VerkostungEingabe => {
+    const groessen: Record<string, string> = {};
+    for (const g of GROESSEN) {
+      const i = groessenWerte[g.id];
+      if (i !== undefined) groessen[g.titel] = g.woerter[i] ?? '';
+    }
+    return {
+      groessen,
+      auffaelligkeiten: auffaelligkeiten.map((a) => {
+        const label = auffaelligkeitenKatalog.find((s) => s.id === a.symptomId)?.label ?? a.symptomId;
+        return a.staerke === 'deutlich' ? `${label} (deutlich)` : label;
+      }),
+      aromen: aromenAlle.map((a) => a.label),
+      stichworte: freitext,
+      kaffee: kaffee?.name,
+      zubereitung: profil ? bestand.rezeptName(profil) : undefined,
+    };
+  });
+  async function worteFassen() {
+    formuliert = true;
+    formulierFehler = undefined;
+    const r = await inWorteFassen(verkostungEingabe);
+    formuliert = false;
+    if ('notiz' in r) {
+      freitext = r.notiz;
+      freitextFassung += 1;
+    } else {
+      formulierFehler = rueckfallSatz(r.grund) ?? 'Gerade nicht möglich.';
+    }
+  }
+
   const zusammenfassungssatz = $derived(
     zusammenfassung(
       { saeure: groessenWerte.saeure, koerper: groessenWerte.koerper, bitterkeit: groessenWerte.bitterkeit },
@@ -170,13 +210,27 @@
   </div>
 
   <div class="block">
-    <Chips
-      gruppen={chipGruppen}
-      start={auffaelligkeiten}
-      freitextStart={freitext}
-      onAenderung={(b) => (auffaelligkeiten = b)}
-      onFreitext={(text) => (freitext = text)}
-    />
+    {#key freitextFassung}
+      <Chips
+        gruppen={chipGruppen}
+        start={auffaelligkeiten}
+        freitextStart={freitext}
+        onAenderung={(b) => (auffaelligkeiten = b)}
+        onFreitext={(text) => (freitext = text)}
+      />
+    {/key}
+    {#if funktionAn('verkostung')}
+      <div class="knopfreihe worte">
+        <Knopf
+          stufe="sekundaer"
+          onKlick={() => void worteFassen()}
+          deaktiviert={formuliert || !verkostungHatInhalt(verkostungEingabe)}
+        >
+          {formuliert ? 'formuliere …' : 'In Worte fassen'}
+        </Knopf>
+      </div>
+      {#if formulierFehler}<p class="hinweis">{formulierFehler}</p>{/if}
+    {/if}
   </div>
 
   <div class="block">

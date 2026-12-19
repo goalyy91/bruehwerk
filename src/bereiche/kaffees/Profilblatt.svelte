@@ -42,6 +42,7 @@
   import Rangliste from '../../muster/Rangliste.svelte';
   import GussplanEditor from './GussplanEditor.svelte';
   import ZielwertKacheln from './ZielwertKacheln.svelte';
+  import KiHinweise from './KiHinweise.svelte';
   import Auswahl from '../../muster/Auswahl.svelte';
   import { mahlText, startwerteAusZubereitung, wirksameGeraete } from '../../domain/rezept';
   import { istStartwert } from '../rezepte';
@@ -334,7 +335,13 @@
     if (!profil) return;
     speicherFehler = undefined;
     try {
-      await schreiben('profil', { ...profil, ziel: { ...profil.ziel, [feld]: wert } });
+      // E4: ein von Hand gesetzter Wert ist nicht mehr von der KI geschaetzt.
+      const { [feld]: _weg, ...herkunft } = profil.zielHerkunft ?? {};
+      await schreiben('profil', {
+        ...profil,
+        ziel: { ...profil.ziel, [feld]: wert },
+        zielHerkunft: Object.keys(herkunft).length > 0 ? herkunft : undefined,
+      });
     } catch (fehler) {
       speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
     }
@@ -410,6 +417,8 @@
     <Knopf stufe="primaer" onKlick={onOeffnenShot}>Shot loggen</Knopf>
   </div>
 
+  <KiHinweise {profil} {muehle} {bruehgeraet} />
+
   <section class="geraete">
     <h2>Geräte</h2>
     <div class="geraete-zeilen">
@@ -439,7 +448,7 @@
       ziel={profil.ziel}
       {muehle}
       {bruehgeraet}
-      {startwert}
+      startwert={startwert || Object.keys(profil.zielHerkunft ?? {}).length > 0}
       onAendern={(feld, w) => void zielSpeichern(feld, w)}
     />
     {#if bruehgruppeWert}

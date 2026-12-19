@@ -99,6 +99,7 @@ const HAUPTWOERTER = [
   // woertlich und gross vorgibt — wie „Fertig“ im Sheet seit E1. Bewusste
   // Ausnahme, steht in docs/umbau/annahmen-e4.md zum Gegenlesen.
   'Nicht jetzt', 'Übernehmen', 'Verstanden', 'Fertig', 'Weiter einstellen', 'Eingestellt',
+  'In Worte fassen', 'Dial-in',
 ] as const;
 
 /**
