@@ -37,6 +37,7 @@ import {
   Uebungsantwort,
   Uebungsdurchgang,
   Riechprotokoll,
+  KiNutzung,
 } from './schema';
 import { aenderungMelden } from './aenderung';
 
@@ -70,6 +71,7 @@ export const SCHEMA_FUER: { [S in Sammlung]: ZodType<SammlungWert[S]> } = {
   uebungsantwort: Uebungsantwort,
   uebungsdurchgang: Uebungsdurchgang,
   riechprotokoll: Riechprotokoll,
+  kinutzung: KiNutzung,
 };
 
 export class SchreibFehler extends Error {

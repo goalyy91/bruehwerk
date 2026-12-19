@@ -10,7 +10,9 @@
 
   import { untrack } from 'svelte';
   import { bestand, schreiben } from '../bestand.svelte';
-  import { urteilStufe, zusammenfassung } from '../../domain/tasting';
+  import { hatStern, urteilStufe, zusammenfassung } from '../../domain/tasting';
+  import { sternSetzen } from '../shotAktionen';
+  import Schalter from '../../muster/Schalter.svelte';
   import { fuerMuehle, mahlLabel } from '../../domain/rezept';
   import { bildeMessreihe, messreiheSatz } from '../../domain/messreihe';
   import { ermittleDiagnose, berechneNeuenWert, type Befund, type RegelParameter } from '../../domain/diagnose';
@@ -47,10 +49,11 @@
 
   let fehler = $state('');
 
-  async function urteilGeaendert(urteil: 'daneben' | 'okay' | 'sehr gut') {
+  async function urteilGeaendert(urteil: 'daneben' | 'okay') {
     if (!shot) return;
     try {
-      await schreiben('shot', { ...shot, urteil });
+      // Ein alter Shot mit 'sehr gut' behaelt seinen Stern, wenn er „Passt“ bleibt (E4).
+      await schreiben('shot', { ...shot, urteil, ...(urteil === 'okay' && hatStern(shot) ? { stern: true } : {}) });
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
     }
@@ -146,11 +149,19 @@
           empfehlungstext: ergebnis.empfehlungstext,
           parameter: ergebnis.aenderung?.parameter,
           richtung: ergebnis.aenderung?.richtung,
-          alt: ergebnis.aenderung ? profil.ziel[ergebnis.aenderung.parameter] : undefined,
+          // Audit F-06: Ausgangswert ist das Ist dieses Shots, nicht das Ziel —
+          // sonst schlaegt die App genau das vor, was gerade nicht gereicht hat.
+          alt: ergebnis.aenderung ? (shot.ist[ergebnis.aenderung.parameter] ?? profil.ziel[ergebnis.aenderung.parameter]) : undefined,
           neu:
             ergebnis.aenderung && uebernommen
-              ? berechneNeuenWert(ergebnis.aenderung, profil.ziel[ergebnis.aenderung.parameter] ?? 0, mgSchrittgroesse(ergebnis.aenderung.parameter))
+              ? berechneNeuenWert(
+                  ergebnis.aenderung,
+                  shot.ist[ergebnis.aenderung.parameter] ?? profil.ziel[ergebnis.aenderung.parameter] ?? 0,
+                  mgSchrittgroesse(ergebnis.aenderung.parameter),
+                  muehle?.richtung !== 'hoeher-feiner',
+                )
               : undefined,
+          quelle: 'regel',
           zustand: uebernommen ? 'uebernommen' : 'abgelehnt',
           ts: Date.now(),
         },
@@ -180,6 +191,13 @@
     <p class="frage-objekt">Wie war er?</p>
     <!-- E3: ein offener Shot (aus einer Bestellung, F-10) zeigt keine Wahl vor. -->
     <Urteil start={urteilStufe(shot.urteil)} onWahl={(s) => void urteilGeaendert(s)} />
+    {#if shot.urteil !== 'daneben' && shot.urteil !== 'offen'}
+      <div class="stern-zeile">
+        <Blattliste>
+          <Schalter label="☆ Bester bisher" an={hatStern(shot)} onWahl={(an) => void sternSetzen(shot.id, an)} />
+        </Blattliste>
+      </div>
+    {/if}
     {#if fehler}<p class="fehler">{fehler}</p>{/if}
   </div>
 
@@ -289,6 +307,9 @@
     font-size: var(--fs-meta);
     color: var(--gedaempft);
     margin: 0 0 var(--r5);
+  }
+  .stern-zeile {
+    margin-top: var(--r3);
   }
   .urteil-block {
     margin-bottom: var(--r5);

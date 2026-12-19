@@ -31,6 +31,7 @@
      * Pour-Over-Durchlaufzeit (K7). Gespeichert bleiben immer Sekunden.
      */
     mmss = false,
+    marke,
     onAendern,
   }: {
     symbol: ParameterSymbol;
@@ -39,6 +40,11 @@
     wert: number | string | undefined;
     einheit?: string;
     mmss?: boolean;
+    /**
+     * E4 — eine kurze Herkunftsmarke unter dem Wert, z. B. „aus Vorschlag“
+     * beim naechsten Shot nach einem uebernommenen Dial-in-Vorschlag.
+     */
+    marke?: string;
     onAendern?: (wert: number) => void;
   } = $props();
 
@@ -87,6 +93,7 @@
       {#if einheit && !leer && !mmss}<span class="einheit">{einheit}</span>{/if}
     </div>
   {/if}
+  {#if marke}<span class="marke">{marke}</span>{/if}
 </div>
 
 <style>
@@ -113,6 +120,11 @@
     font-family: var(--schrift-sans);
     font-size: var(--fs-neben);
     color: var(--gedaempft);
+  }
+  .marke {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-klein);
+    color: var(--akzent);
   }
   .rahmen {
     display: flex;

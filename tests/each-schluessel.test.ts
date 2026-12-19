@@ -36,6 +36,10 @@ const GEPRUEFT: Record<string, string> = {
   'bereiche/einstellungen/UebungsAuswertung.svelte::p.a!.id + p.b!.id':
     'zwei IDs eines Verwechslungspaars; verwechseltePaare() liefert jedes Paar einmal',
   'muster/Urteil.svelte::stufe': 'feste Konstante STUFEN',
+  'bereiche/einstellungen/Ki.svelte::f': 'feste Konstante KI_FUNKTIONEN',
+  'bereiche/einstellungen/Ki.svelte::m': 'feste Konstante MODELL_IDS',
+  'bereiche/shot/DialinBlatt.svelte::a.parameter':
+    'pruefeDialinAntwort verwirft doppelte Parameter, ein Vorschlag aendert jeden Parameter hoechstens einmal',
   'muster/Herkunft.svelte::e.art': 'feste Konstante LEGENDE, je Herkunftsart eine Zeile',
   'muster/Auswahl.svelte::option.wert': 'Wert einer Auswahl — zwei gleiche Werte wären keine Auswahl',
   'muster/Sortierliste.svelte::schluessel(eintrag)': 'Schlüsselfunktion des Aufrufers, liefert die Id des Eintrags',

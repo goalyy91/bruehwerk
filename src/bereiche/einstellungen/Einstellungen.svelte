@@ -22,7 +22,7 @@
   import type { AppEinstellungen } from '../../daten/schema';
   import { EINSTELLUNGEN_ID } from '../../daten/schema';
 
-  let { onOeffnenZubereitungen, onOeffnenGeraete, onOeffnenVerhalten, onOeffnenBeobachtungen, onOeffnenGetraenke, onOeffnenPersonen, onOeffnenSicherungen, onOeffnenCloud }: {
+  let { onOeffnenZubereitungen, onOeffnenGeraete, onOeffnenVerhalten, onOeffnenBeobachtungen, onOeffnenGetraenke, onOeffnenPersonen, onOeffnenSicherungen, onOeffnenCloud, onOeffnenKi }: {
     onOeffnenZubereitungen: () => void;
     onOeffnenGeraete: () => void;
     onOeffnenVerhalten: () => void;
@@ -31,6 +31,7 @@
     onOeffnenPersonen: () => void;
     onOeffnenSicherungen: () => void;
     onOeffnenCloud: () => void;
+    onOeffnenKi: () => void;
   } = $props();
 
   async function einstellungAendern<K extends keyof AppEinstellungen>(feld: K, wert: AppEinstellungen[K]) {
@@ -68,6 +69,8 @@
   <Blattzeile label="Personen verwalten" akzent onKlick={onOeffnenPersonen} />
   <Blattzeile label="Verhalten und Bestand" akzent onKlick={onOeffnenVerhalten} />
   <Blattzeile label="Offene Beobachtungen" akzent onKlick={onOeffnenBeobachtungen} />
+  <!-- E4: Einstellungen → KI (Lastenheft E4, Abschnitt 7). -->
+  <Blattzeile label="KI" akzent onKlick={onOeffnenKi} />
 </Blattliste>
 
 <h2>Darstellung</h2>

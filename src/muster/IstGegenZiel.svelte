@@ -50,7 +50,7 @@
     titel,
     zeilen,
     onAenderung,
-  }: { titel: string; zeilen: IstGegenZielZeile[]; onAenderung?: (werte: readonly number[]) => void } = $props();
+  }: { titel: string; zeilen: IstGegenZielZeile[]; onAenderung?: (werte: readonly number[], beruehrt: readonly boolean[]) => void } = $props();
 
   // zeilen liefert nur die Startbelegung (K3: Ist mit dem Ziel vorbelegt);
   // danach lebt der Zustand in der Komponente. untrack() macht das
@@ -62,7 +62,8 @@
   // 03): die Musterblatt-Demo braucht ihn nicht, deshalb bleibt er ein Prop
   // statt eines Pflichtfelds.
   $effect(() => {
-    onAenderung?.(ist);
+    // E4: `beruehrt` sagt, welche Werte nur vorausgefuellt stehen blieben.
+    onAenderung?.(ist, beruehrt);
   });
 
   // E1: liesZahl statt Number(): versteht Komma und Punkt, und ein leeres

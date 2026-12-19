@@ -352,16 +352,12 @@
       <Urteil />
     </div>
     <div class="zustand">
-      <span class="zustand-name">gewählt · daneben</span>
+      <span class="zustand-name">gewählt · Daneben</span>
       <Urteil start="daneben" />
     </div>
     <div class="zustand">
-      <span class="zustand-name">gewählt · okay</span>
+      <span class="zustand-name">gewählt · Passt</span>
       <Urteil start="okay" />
-    </div>
-    <div class="zustand">
-      <span class="zustand-name">gewählt · sehr gut</span>
-      <Urteil start="sehr gut" />
     </div>
     <div class="zustand" data-vorschau="gedrueckt">
       <span class="zustand-name">gedrückt</span>

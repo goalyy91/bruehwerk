@@ -109,6 +109,19 @@
     bind:wert={() => entwurf.skala.schritt, (w) => (entwurf.skala = { ...entwurf.skala, schritt: (w ?? 0) })}
   />
 </div>
+<!-- E4 (Lastenheft 8): Regelwerk und KI lesen die Richtung von hier.
+     Fehlt sie, gilt „höher = gröber“ (Sculptor, C5 Pro, K6). -->
+<div class="formularzeile spalte">
+  <span class="formularzeile-label">Richtung</span>
+  <Segment
+    optionen={[
+      { wert: 'hoeher-groeber', label: 'höher = gröber' },
+      { wert: 'hoeher-feiner', label: 'höher = feiner' },
+    ]}
+    wert={entwurf.richtung ?? 'hoeher-groeber'}
+    onWahl={(w) => (entwurf.richtung = w === 'hoeher-feiner' ? 'hoeher-feiner' : undefined)}
+  />
+</div>
 <!-- Julian, 18.12.2026: eine Muehle, die nicht mehr da ist, bleibt fuer alte
      Shots und Rezepte, erscheint aber nicht mehr in Auswahlen. -->
 <div class="formularzeile">

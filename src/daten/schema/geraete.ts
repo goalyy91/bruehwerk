@@ -24,6 +24,12 @@ export const Muehle = z
     skala: MuehleSkala,
     rpmEinstellbar: z.boolean(),
     /**
+     * E4 (Lastenheft 8): in welche Richtung die Skala zaehlt. Fehlt =
+     * „höher = gröber“ — so zaehlen Sculptor, C5 Pro und K6. Regelwerk und
+     * KI lesen die Richtung von hier, nicht aus dem Code.
+     */
+    richtung: z.enum(['hoeher-groeber', 'hoeher-feiner']).optional(),
+    /**
      * Julian, 18.12.2026: eine Muehle, die nicht mehr da ist (der geliehene
      * K6), wird nicht geloescht — alte Shots und Rezepte haengen an ihr.
      * Sie erscheint nie mehr als Standard oder in einer Auswahl, ausser dort,

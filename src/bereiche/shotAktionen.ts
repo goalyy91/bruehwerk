@@ -22,7 +22,9 @@ export const LOESCHEN_DAUER_MS = 5000;
  */
 export function quittieren(shot: Shot, danach?: () => void): void {
   melden({
-    text: 'Shot gespeichert',
+    text: shot.urteil === 'okay' ? 'Gespeichert' : 'Shot gespeichert',
+    // E4 (Lastenheft 5): nach „Passt“ der freiwillige Stern, selten und ohne Nachfrage.
+    zweite: shot.urteil === 'okay' && !shot.stern ? { text: '☆ Bester bisher', aktion: () => void sternSetzen(shot.id, true) } : undefined,
     rueckgaengig: () => {
       void (async () => {
         await shotEntfernen(shot.id);
@@ -30,6 +32,18 @@ export function quittieren(shot: Shot, danach?: () => void): void {
       })();
     },
   });
+}
+
+/**
+ * E4 — Stern setzen oder nehmen („Bester bisher“). Liest den Shot frisch
+ * aus dem Bestand, damit eine Diagnose, die inzwischen am Shot steht, nicht
+ * ueberschrieben wird.
+ */
+export async function sternSetzen(shotId: string, stern: boolean): Promise<void> {
+  const aktuell = bestand.shots.find((s) => s.id === shotId);
+  if (!aktuell) return;
+  const { stern: _alt, ...rest } = aktuell;
+  await schreiben('shot', stern ? { ...rest, stern: true } : rest);
 }
 
 /** Loescht einen Shot samt seiner Verkostungen und gibt beides zurueck (fuers Rueckgaengig). */

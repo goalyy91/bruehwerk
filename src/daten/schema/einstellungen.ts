@@ -68,6 +68,29 @@ export const AppEinstellungen = z.object({
    * ihren Stand damit selbst mit, und ein Zurueckspielen setzt ihn zurueck.
    */
   datenstand: z.number().int().positive().optional(),
+  /**
+   * E4 — Einstellungen → KI (Lastenheft 7). Alles optional: was fehlt,
+   * nimmt die Vorgabe aus domain/ki/einstellungen.ts (KI_VORGABE). Der
+   * Zugangsschluessel steht bewusst NICHT hier — dieser Datensatz wird
+   * exportiert; der Schluessel liegt nur im localStorage (daten/ki.ts).
+   */
+  ki: z
+    .object({
+      funktionen: z
+        .record(
+          z.enum(['dialin', 'startwerte', 'muster', 'verkostung']),
+          z.object({
+            an: z.boolean().optional(),
+            modell: z.enum(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']).optional(),
+          }),
+        )
+        .optional(),
+      dialinAusloeser: z.enum(['knopf', 'automatisch']).optional(),
+      limitEuro: z.number().nonnegative().optional(),
+      kursEuroJeDollar: z.number().positive().optional(),
+      ohneNetzRegelwerk: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type AppEinstellungen = z.infer<typeof AppEinstellungen>;
 

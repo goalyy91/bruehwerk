@@ -58,7 +58,7 @@ import {
 import { SPIELRAUM_VORGABE } from '../../domain/spielraum';
 import { GETRAENK_ZU_ZUBEREITUNG } from '../schema/kaffee';
 
-export const DATENSTAND_AKTUELL = 2;
+export const DATENSTAND_V2 = 2;
 
 type Roh = Record<string, unknown>;
 export type RohSammlungen = Record<string, unknown[]>;
@@ -491,7 +491,7 @@ export function stelleAufV2(eingang: RohSammlungen): { sammlungen: RohSammlungen
 
   // --- Stand vermerken --------------------------------------------------------
   if (Array.isArray(eingang['einstellungen'])) {
-    sammlungen['einstellungen'] = kopie(eingang['einstellungen']).map((e) => ({ ...e, datenstand: DATENSTAND_AKTUELL }));
+    sammlungen['einstellungen'] = kopie(eingang['einstellungen']).map((e) => ({ ...e, datenstand: DATENSTAND_V2 }));
   }
 
   sammlungen['setup'] = setups;

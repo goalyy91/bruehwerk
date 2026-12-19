@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { startwerteHolen } from '../ki.svelte';
   import Feld from '../../muster/Feld.svelte';
   // Kaffee anlegen UND bearbeiten — ein Formular (Lastenheft E2, Abschnitt
   // „Kaffee anlegen“, Audit F-11). Vorher gab es ein Minimalformular zum
@@ -141,6 +142,9 @@
         await schreiben('kaffee', kaffee);
         await rezepteAbgleichen(kaffee);
         await chargeStatusAktualisieren(kaffee.id);
+        // E4, Lastenheft 4.2: Startwerte je Rezept von der KI — im
+        // Hintergrund, ohne zu warten. Ohne KI passiert nichts.
+        void startwerteHolen(kaffee.id).catch(() => undefined);
         onAngelegt?.(kaffee.id);
       } else {
         await schreiben('kaffee', kaffee);
