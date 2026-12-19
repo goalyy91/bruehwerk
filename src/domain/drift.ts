@@ -61,6 +61,8 @@ export function chargenHinweis(uebergaenge: readonly ChargenUebergang[]): string
 export interface DriftShot {
   readonly zeit: number;
   readonly urteil: string;
+  /** E4: „Bester bisher“ — vorher Urteil 'sehr gut'. */
+  readonly stern?: boolean;
 }
 
 /**
@@ -88,7 +90,8 @@ export function driftHinweis(
   const letzteZwei = shots.slice(-2);
   if (letzteZwei.length < 2) return undefined;
   const alleSchnell = letzteZwei.every((s) => {
-    if (s.urteil !== 'okay') return false;
+    // E4: „Passt“ ist 'okay'; der Stern steht fuer das fruehere „sehr gut“.
+    if (s.urteil !== 'okay' || s.stern) return false;
     const befund = pruefeSpielraum(groesse, zielZeit, s.zeit, spielraum);
     return !befund.innerhalb && befund.richtung === 'unter';
   });

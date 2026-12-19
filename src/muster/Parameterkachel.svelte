@@ -31,6 +31,7 @@
      * Pour-Over-Durchlaufzeit (K7). Gespeichert bleiben immer Sekunden.
      */
     mmss = false,
+    marke,
     onAendern,
   }: {
     symbol: ParameterSymbol;
@@ -39,6 +40,11 @@
     wert: number | string | undefined;
     einheit?: string;
     mmss?: boolean;
+    /**
+     * E4 — eine kurze Herkunftsmarke unter dem Label, z. B. „aus Vorschlag“
+     * beim naechsten Shot nach einem uebernommenen Dial-in-Vorschlag.
+     */
+    marke?: string;
     onAendern?: (wert: number) => void;
   } = $props();
 
@@ -65,6 +71,7 @@
   <label class="kopf" for={id}>
     <span class="symbol"><Parametersymbol {symbol} /></span>
     <span class="label">{label}</span>
+    {#if marke}<span class="marke">{marke}</span>{/if}
   </label>
   {#if onAendern}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -113,6 +120,12 @@
     font-family: var(--schrift-sans);
     font-size: var(--fs-neben);
     color: var(--gedaempft);
+  }
+  .marke {
+    margin-left: auto;
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-klein);
+    color: var(--akzent);
   }
   .rahmen {
     display: flex;

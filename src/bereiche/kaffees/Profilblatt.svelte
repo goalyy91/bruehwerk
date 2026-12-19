@@ -188,7 +188,8 @@
       zustand:
         s.urteil === 'daneben'
           ? ('kritisch' as const)
-          : s.urteil === 'okay' || s.urteil === 'offen'
+          : // E4: „Passt“ ist gut; nur ein nicht bewerteter Shot bleibt in der Mitte.
+            s.urteil === 'offen'
             ? ('achtung' as const)
             : ('gut' as const),
       frueher: letzterTemperaturWechsel !== undefined && i < letzterTemperaturWechsel,

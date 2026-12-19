@@ -4,7 +4,7 @@ import { _datenbankZuruecksetzen } from '../daten/db';
 import { alle } from '../daten/ablage';
 import { bestand, schreiben } from './bestand.svelte';
 import { shotKorrigieren, shotLoeschen, quittieren, LOESCHEN_DAUER_MS } from './shotAktionen';
-import { snackbar, rueckgaengigAusloesen, verwerfen } from '../muster/snackbar.svelte';
+import { snackbar, rueckgaengigAusloesen, zweiteAusloesen, verwerfen } from '../muster/snackbar.svelte';
 import type { Shot, Tasting } from '../daten/schema';
 
 /**
@@ -79,15 +79,32 @@ describe('Shot-Aktionen (E3)', () => {
     expect((await alle('shot')).map((s) => s.id)).toEqual(['s1']);
   });
 
-  it('Quittung: „Shot gespeichert“, Rueckgaengig loescht genau diesen Shot und ruft danach auf', async () => {
+  it('Quittung: „Gespeichert · ☆ Bester bisher“ nach Passt (E4), Rueckgaengig loescht genau diesen Shot und ruft danach auf', async () => {
     await schreiben('shot', shot('s1'));
     await schreiben('shot', shot('s2'));
     let aufgeraeumt = false;
-    quittieren(bestand.shots.find((s) => s.id === 's2')!, () => (aufgeraeumt = true));
-    expect(snackbar.aktuell?.text).toBe('Shot gespeichert');
+    const s2 = bestand.shots.find((s) => s.id === 's2')!;
+    quittieren(s2, () => (aufgeraeumt = true));
+    expect(snackbar.aktuell?.text).toBe(s2.urteil === 'okay' ? 'Gespeichert' : 'Shot gespeichert');
+    expect(!!snackbar.aktuell?.zweite).toBe(s2.urteil === 'okay');
     rueckgaengigAusloesen();
     await warte();
     expect(bestand.shots.map((s) => s.id)).toEqual(['s1']);
     expect(aufgeraeumt).toBe(true);
+  });
+
+  it('Stern: „☆ Bester bisher“ setzt den Stern am Shot, nach Daneben gibt es ihn nicht (E4)', async () => {
+    await schreiben('shot', { ...shot('s3'), urteil: 'okay' });
+    quittieren(bestand.shots.find((s) => s.id === 's3')!);
+    expect(snackbar.aktuell?.zweite?.text).toBe('☆ Bester bisher');
+    zweiteAusloesen();
+    await warte();
+    expect(bestand.shots.find((s) => s.id === 's3')?.stern).toBe(true);
+    expect((await alle('shot')).find((s) => s.id === 's3')?.stern).toBe(true);
+
+    await schreiben('shot', { ...shot('s4'), urteil: 'daneben' });
+    quittieren(bestand.shots.find((s) => s.id === 's4')!);
+    expect(snackbar.aktuell?.text).toBe('Shot gespeichert');
+    expect(snackbar.aktuell?.zweite).toBeUndefined();
   });
 });

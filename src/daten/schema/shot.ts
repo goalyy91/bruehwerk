@@ -77,6 +77,12 @@ export const Vorschlag = z.preprocess(
     handgriff: z.string().optional(),
     begruendung: z.string().optional(),
     sicherheit: z.enum(['hoch', 'mittel', 'niedrig']).optional(),
+    /**
+     * E4 — ein Regelwerk-Vorschlag, der nur kam, weil das Netz fehlte. Ist
+     * es wieder da und der Shot noch der letzte des Rezepts, fragt die App
+     * die KI nach (Lastenheft 4.1, Punkt 8).
+     */
+    nachholen: z.boolean().optional(),
   }),
 );
 export type Vorschlag = z.infer<typeof Vorschlag>;

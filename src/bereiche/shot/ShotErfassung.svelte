@@ -24,8 +24,17 @@
   import { fuerMuehle, mahlLabel, mahlText } from '../../domain/rezept';
   import { neueId } from '../../daten/id';
   import { istAusErfassung } from '../../domain/erfassung';
-  import { bildeMessreihe, messreiheSatz } from '../../domain/messreihe';
-  import { ermittleDiagnose, berechneNeuenWert, type Befund, type RegelParameter } from '../../domain/diagnose';
+  import { bildeMessreihe } from '../../domain/messreihe';
+  import type { Befund } from '../../domain/diagnose';
+  import { dialinSitzt, warumZeile, type Werte } from '../../domain/ki/dialin';
+  import type { KiParameter } from '../../domain/ki/antworten';
+  import {
+    dialinFragtAutomatisch,
+    offenerVorschlag,
+    uebernommenerVorschlag,
+    type DialinErgebnis,
+  } from '../ki.svelte';
+  import DialinBlatt from './DialinBlatt.svelte';
   import { ermittleUebergaenge, chargenHinweis, driftHinweis } from '../../domain/drift';
   import IstGegenZiel, { type IstGegenZielZeile } from '../../muster/IstGegenZiel.svelte';
   import Parameterkachel from '../../muster/Parameterkachel.svelte';
@@ -34,7 +43,6 @@
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import ChatKnopf from '../../muster/ChatKnopf.svelte';
   import Chips from '../../muster/Chips.svelte';
-  import Vorschlag from '../../muster/Vorschlag.svelte';
   import Gussplanansicht from '../../muster/Gussplanansicht.svelte';
   import type { Shot, Urteil as UrteilTyp } from '../../daten/schema';
 
@@ -115,13 +123,28 @@
   $effect(() => {
     if (!profil || profil.id === vorherigeProfilId) return;
     vorherigeProfilId = profil.id;
-    input = profil.ziel.input;
-    mg = profil.ziel.mg;
-    rpm = profil.ziel.rpm;
-    kt = profil.ziel.kt;
+    werteAusZiel(profil);
   });
 
-  type Phase = 'eingabe' | 'schreibfehler' | 'keineCharge' | 'diagnose' | 'alltagskorrektur' | 'fertig';
+  function werteAusZiel(p: NonNullable<typeof profil>) {
+    input = p.ziel.input;
+    mg = p.ziel.mg;
+    rpm = p.ziel.rpm;
+    kt = p.ziel.kt;
+  }
+
+  // E4: welche gemessenen Zeilen jemand angefasst hat (IstGegenZiel meldet es mit).
+  let istBeruehrt = $state<Partial<Record<IstZeileKey, boolean>>>({});
+
+  type Phase =
+    | 'eingabe'
+    | 'schreibfehler'
+    | 'keineCharge'
+    | 'diagnose'
+    | 'vorschlagAngebot'
+    | 'alltagskorrektur'
+    | 'dialinEnde'
+    | 'fertig';
   let phase = $state<Phase>('eingabe');
   let schreibFehlerText = $state('');
   let entwurf = $state<Shot | undefined>(undefined);
@@ -141,18 +164,18 @@
   });
 
   // Drift (siebte Regelzeile) — seit Audit F-08 erst nach zwei schnellen
-  // Shots in Folge, nie nach "sehr gut", und nicht mehr als eigener Schritt
+  // Shots in Folge, nie nach einem Stern (frueher "sehr gut"), und nicht mehr als eigener Schritt
   // mit Pflicht-Tap nach dem Loggen: der Hinweis steht wie der
   // Chargenhinweis vor dem naechsten Bezug, also genau dort, wo man den
   // Mahlgrad einstellt.
   const driftHinweisText = $derived.by(() => {
     if (!profil) return undefined;
     const durchlaufzeit = bruehgeraet?.fuehrungswert === 'durchlaufzeit';
-    const chronologisch = [...profilShots].sort((a, b) => a.ts - b.ts).map((s) => ({ zeit: s.ist.zeit, urteil: s.urteil }));
+    const chronologisch = [...profilShots].sort((a, b) => a.ts - b.ts).map((s) => ({ zeit: s.ist.zeit, urteil: s.urteil, stern: s.stern }));
     return driftHinweis(chronologisch, profil.ziel.zeit, durchlaufzeit ? 'durchlaufzeit' : 'zeit', profil.spielraum);
   });
 
-  // Diagnose-Schritt (nur bei "daneben") — Chips melden ihre Auswahl per
+  // „Was war los?“ (nur bei „Daneben“) — Chips melden ihre Auswahl per
   // onAenderung/onFreitext (Chips.svelte, kontrollierte Fassung).
   let diagnoseBefunde = $state<Befund[]>([]);
   let diagnoseFreitext = $state('');
@@ -168,89 +191,82 @@
     })),
   );
 
-  // Diagnose + K68/K76-Unterdrueckung in einem Aufruf (domain/diagnose.ts —
-  // dieselbe Funktion, die Shotblatt.svelte fuer die nachtraegliche Diagnose
-  // aus der Historie nutzt, statt einer zweiten Kopie). `entwurf` ist beim
-  // Aufruf immer der juengste Shot dieses Profils, "vorherig" (ts < ts)
-  // trifft hier also ohnehin nur echte Vorgaenger.
-  const vorherigeProfilShots = $derived(
-    bestand.shots
-      .filter((s) => s.profilId === profilId && s.id !== entwurf?.id)
-      .map((s) => ({ ts: s.ts, vorschlagRegelId: s.vorschlag?.regelId, vorschlagZustand: s.vorschlag?.zustand })),
-  );
-  const diagnoseAuswertung = $derived(
-    ermittleDiagnose(diagnoseBefunde, bestand.symptome, entwurf?.ts ?? Date.now(), vorherigeProfilShots, !!bruehgeraet?.ktEinstellbar),
-  );
-  const diagnoseErgebnis = $derived(diagnoseAuswertung.ergebnis);
-  const diagnoseUnterdrueckt = $derived(diagnoseAuswertung.unterdrueckt);
+  // E4, Lastenheft 4.1 — der Vorschlag kommt im Blatt (DialinBlatt.svelte),
+  // von der KI oder als Rueckfall vom Regelwerk (bereiche/ki.svelte.ts).
+  let blattOffen = $state(false);
+  let blattShot = $state<Shot | undefined>(undefined);
+  let blattVorhanden = $state<DialinErgebnis | undefined>(undefined);
+  let blattZumAbschluss = false;
 
-  // K67/K75 — liegt der Ist-Wert des betroffenen Parameters ausserhalb der
-  // bisherigen Messreihe dieses Profils, entfaellt der Vorschlag mit
-  // Begruendung statt eine Diagnose zu erzwingen.
-  const messreiheAenderung = $derived.by(() => {
-    const aenderung = diagnoseErgebnis?.aenderung;
-    if (!aenderung) return undefined;
-    const werte = bestand.shots
-      .filter((s) => s.profilId === profilId && s.id !== entwurf?.id)
-      .map((s) => s.ist[aenderung.parameter])
-      .filter((w): w is number => w !== undefined);
-    return bildeMessreihe(werte);
+  // Ein offener Vorschlag vom letzten Shot steht oben (Lastenheft 4.1, Punkt 7).
+  const offen = $derived(phase === 'eingabe' ? offenerVorschlag(profilId) : undefined);
+  // Nach „Übernehmen“: „aus Vorschlag“ an den Werten und die Warum-Zeile.
+  const ausVorschlag = $derived(phase === 'eingabe' ? uebernommenerVorschlag(profilId) : undefined);
+  const ausVorschlagParameter = $derived(new Set(ausVorschlag?.vorschlag.aenderungen.map((a) => a.parameter) ?? []));
+  const warum = $derived.by(() => {
+    if (!ausVorschlag) return undefined;
+    const s = ausVorschlag.shot;
+    const symptom = (id: string) => bestand.symptome.find((x) => x.id === id)?.label ?? id;
+    return warumZeile(
+      { ist: s.ist as Werte, befunde: s.befunde.map((b) => ({ label: symptom(b.symptomId) })) },
+      ausVorschlag.vorschlag,
+      muehle?.skala,
+      bruehgeraet?.fuehrungswert === 'durchlaufzeit',
+    );
   });
-  const EINHEIT_PARAMETER: Record<RegelParameter, string> = { mg: '', kt: '°C', output: 'g', input: 'g' };
-  const ausserhalbMessreihe = $derived.by(() => {
-    const aenderung = diagnoseErgebnis?.aenderung;
-    const reihe = messreiheAenderung;
-    if (!aenderung || !reihe || !entwurf) return undefined;
-    const istWert = entwurf.ist[aenderung.parameter];
-    if (istWert === undefined) return undefined;
-    if (istWert >= reihe.min && istWert <= reihe.max) return undefined;
-    const einheit = aenderung.parameter === 'mg' && muehle?.skala.typ === 'klicks' ? 'Klicks' : EINHEIT_PARAMETER[aenderung.parameter];
-    return `${messreiheSatz(reihe, einheit)} bisher · Vorschlag entfällt`;
-  });
+  function marke(p: KiParameter): string | undefined {
+    return ausVorschlagParameter.has(p) ? 'aus Vorschlag' : undefined;
+  }
 
-  async function diagnoseAbschliessen(uebernommen: boolean) {
+  function offenenVorschlagAnsehen() {
+    if (!offen) return;
+    blattShot = offen.shot;
+    blattVorhanden = { art: 'vorschlag', vorschlag: offen.vorschlag, modell: offen.shot.vorschlag?.modell };
+    blattZumAbschluss = false;
+    blattOffen = true;
+  }
+
+  /** „Fertig“ unter „Was war los?“: Befunde an den Shot, dann je nach Rezept fragen oder anbieten. */
+  async function wasWarLosFertig() {
     if (!entwurf || !profil) return;
     if (!bestand.shots.some((s) => s.id === entwurf!.id)) return; // inzwischen zurueckgenommen
-    let aktualisiert: Shot = { ...entwurf, befunde: diagnoseBefunde, freitext: diagnoseFreitext.trim() || undefined };
-    const ergebnis = diagnoseErgebnis;
-    if (ergebnis && !ausserhalbMessreihe) {
-      aktualisiert = {
-        ...aktualisiert,
-        vorschlag: {
-          regelId: ergebnis.regelId,
-          diagnose: ergebnis.diagnose,
-          empfehlungstext: ergebnis.empfehlungstext,
-          parameter: ergebnis.aenderung?.parameter,
-          richtung: ergebnis.aenderung?.richtung,
-          alt: ergebnis.aenderung ? profil.ziel[ergebnis.aenderung.parameter] : undefined,
-          neu:
-            ergebnis.aenderung && uebernommen
-              ? berechneNeuenWert(ergebnis.aenderung, profil.ziel[ergebnis.aenderung.parameter] ?? 0, mgSchrittgroesse(ergebnis.aenderung.parameter))
-              : undefined,
-          zustand: uebernommen ? 'uebernommen' : 'offen',
-          ts: Date.now(),
-        },
-      };
-    }
+    const aktualisiert: Shot = { ...entwurf, befunde: diagnoseBefunde, freitext: diagnoseFreitext.trim() || undefined };
     try {
       await schreiben('shot', aktualisiert);
-      if (uebernommen && ergebnis?.aenderung && aktualisiert.vorschlag?.neu !== undefined) {
-        await schreiben('profil', { ...profil, ziel: { ...profil.ziel, [ergebnis.aenderung.parameter]: aktualisiert.vorschlag.neu } });
-      }
     } catch (fehler) {
       schreibFehlerText = fehler instanceof Error ? fehler.message : String(fehler);
       phase = 'schreibfehler';
       return;
     }
+    entwurf = aktualisiert;
+    if (dialinFragtAutomatisch(profil)) vorschlagHolen();
+    else phase = 'vorschlagAngebot';
+  }
+
+  function vorschlagHolen() {
+    if (!entwurf) return;
+    blattShot = bestand.shots.find((s) => s.id === entwurf!.id) ?? entwurf;
+    blattVorhanden = undefined;
+    blattZumAbschluss = true;
+    blattOffen = true;
+  }
+
+  function blattEnde(entscheidung: 'uebernommen' | 'abgelehnt' | 'spaeter') {
+    if (!blattZumAbschluss) {
+      // Offener Vorschlag vom letzten Shot: weiter auf der Eingabe, mit den
+      // uebernommenen Werten in den Feldern.
+      if (entscheidung === 'uebernommen' && profil) werteAusZiel(profil);
+      return;
+    }
+    abschliessen();
+  }
+
+  function abschliessen() {
     phase = 'fertig';
     onFertig();
   }
 
-  function mgSchrittgroesse(parameter: RegelParameter): number {
-    return parameter === 'mg' && muehle ? muehle.skala.schritt : 1;
-  }
-
-  async function urteilGewaehlt(stufe: 'daneben' | 'okay' | 'sehr gut') {
+  async function urteilGewaehlt(stufe: 'daneben' | 'okay') {
     if (!profil || !kaffee) return;
     // Audit F-03: die Rotation VOR dem Buchen, nicht nur danach. Steht der
     // Zeiger noch auf einer alten Charge (auf Julians Geraet: dem
@@ -282,6 +298,9 @@
       muehleId: muehle?.id,
       ist: istAusErfassung({ input, mg, rpm, kt }, istWerte, profil.ziel),
       istHerkunft: {},
+      // E4: welche gemessenen Werte unberuehrt im Feld standen — der
+      // Dial-in-Vorschlag liest sie nicht als Messung.
+      vorausgefuellt: istZeilen.filter((z) => !istBeruehrt[z.key]).map((z) => z.key),
       portionen: 1,
       urteil,
       befunde: [],
@@ -294,8 +313,8 @@
     try {
       await schreiben('shot', shot);
       // E3 / F-16: Quittung mit Rueckgaengig, egal wie es danach weitergeht.
-      // Wer zuruecknimmt, waehrend Diagnose oder Uebernahme-Frage noch
-      // offen sind, landet wieder auf der Eingabe — nichts schreibt den
+      // Wer zuruecknimmt, waehrend „Was war los?“ oder eine Frage noch
+      // offen ist, landet wieder auf der Eingabe — nichts schreibt den
       // Shot danach noch einmal.
       quittieren(shot, () => {
         if (entwurf?.id === shot.id) {
@@ -308,19 +327,32 @@
       // uebernimmt hier automatisch die naechste Charge.
       await chargeStatusAktualisieren(shot.kaffeeId, profil?.ziel.input);
       if (shot.urteil === 'daneben') {
-        // Paket 04, Etappe A — Diagnose statt direktem Abschluss.
+        diagnoseBefunde = [];
+        diagnoseFreitext = '';
         phase = 'diagnose';
         return;
       }
+      if (!profil) return abschliessen();
 
-      if (shot.urteil === 'sehr gut' && profil && mg !== profil.ziel.mg) {
-        // K12 — Alltagskorrektur nur bei 'sehr gut' UND abweichendem
-        // Mahlgrad, und ausdruecklich ohne Vorbelegung.
+      // E4, Lastenheft 2: zwei Shots in Folge „Passt“ und im Spielraum →
+      // „Sitzt. Als Ausgangswert behalten?“ — nur im Dial-in, keine KI.
+      const sitzt = dialinSitzt(
+        bestand.shots.filter((s) => s.profilId === profil.id),
+        { ziel: profil.ziel as Werte, spielraum: profil.spielraum, modus: profil.modus },
+        bruehgeraet?.fuehrungswert,
+        profil.dialinEndeAb,
+      );
+      if (sitzt) {
+        phase = 'dialinEnde';
+        return;
+      }
+      if (mg !== profil.ziel.mg) {
+        // K12 — Alltagskorrektur: Mahlgrad bewusst verstellt und es passt.
+        // Ausdruecklich ohne Vorbelegung. Bis E4 nur nach „sehr gut“.
         mgAbweichung = { alt: profil.ziel.mg, neu: mg };
         phase = 'alltagskorrektur';
       } else {
-        phase = 'fertig';
-        onFertig();
+        abschliessen();
       }
     } catch (fehler) {
       schreibFehlerText = fehler instanceof Error ? fehler.message : String(fehler);
@@ -347,8 +379,28 @@
         // die Uebernahme laesst sich am Profilblatt nachholen.
       }
     }
-    phase = 'fertig';
-    onFertig();
+    abschliessen();
+  }
+
+  /**
+   * „Eingestellt“: die Werte dieses Shots werden Ausgangswert, das Rezept
+   * verlaesst den Dial-in. „Weiter einstellen“: es bleibt im Dial-in, und
+   * die Frage zaehlt erst Shots nach diesem.
+   */
+  async function dialinEndeAntwort(eingestellt: boolean) {
+    if (!profil || !entwurf) return abschliessen();
+    const s = entwurf;
+    try {
+      if (eingestellt) {
+        const ziel = { ...profil.ziel, input: s.ist.input, mg: s.ist.mg, rpm: s.ist.rpm ?? profil.ziel.rpm, kt: s.ist.kt ?? profil.ziel.kt };
+        await schreiben('profil', { ...profil, ziel, modus: 'eingefahren', dialinEndeAb: s.ts, zielHerkunft: undefined });
+      } else {
+        await schreiben('profil', { ...profil, dialinEndeAb: s.ts });
+      }
+    } catch {
+      // wie bei der Alltagskorrektur: der Shot ist geloggt, die Antwort laesst sich im Rezept nachholen
+    }
+    abschliessen();
   }
 </script>
 
@@ -381,8 +433,10 @@
     <Knopf stufe="still" onKlick={shotVerwerfen}>Shot verwerfen</Knopf>
   </div>
 {:else if phase === 'diagnose'}
-  <p class="frage-titel">Was stört?</p>
-  <p class="hinweis">Bleibt am Shot stehen, auch ohne Auswahl — „fertig" reicht.</p>
+  <!-- E4, Lastenheft 6: „Was war los?“ statt „Was stört?“ — so fragt man am
+       Tresen. Die Chips heissen im Code weiter Befunde/Auffaelligkeiten. -->
+  <p class="frage-titel">Was war los?</p>
+  <p class="hinweis">Bleibt am Shot, auch ohne Auswahl.</p>
 
   <Chips
     gruppen={chipGruppen}
@@ -390,40 +444,28 @@
     onFreitext={(text) => (diagnoseFreitext = text)}
   />
 
-  {#if diagnoseErgebnis && !diagnoseUnterdrueckt}
-    <div class="diagnose-vorschlag">
-      <Vorschlag
-        diagnose={fuerMuehle(diagnoseErgebnis.diagnose, muehle?.skala.typ)}
-        empfehlung={fuerMuehle(diagnoseErgebnis.empfehlungstext, muehle?.skala.typ)}
-        herkunft={diagnoseErgebnis.geschaetzt ? 'geschätzt aus Einzelbefund' : undefined}
-        start={ausserhalbMessreihe ? 'fehlt' : 'offen'}
-        begruendungFehlt={ausserhalbMessreihe}
-        onUebernehmen={() => void diagnoseAbschliessen(true)}
-        onSpaeter={() => void diagnoseAbschliessen(false)}
-      />
-    </div>
-  {:else if diagnoseErgebnis && diagnoseUnterdrueckt}
-    <!-- K68/K76 — es GIBT eine passende Regel, sie wurde aber schon beim
-         letzten Mal gezeigt und nicht uebernommen; sie kehrt erst zurueck,
-         wenn zwei aufeinanderfolgende Shots denselben Befund zeigen. Ohne
-         diesen Satz sah das aus wie eine Sackgasse: Chips ausgewaehlt,
-         nichts passiert. -->
-    <p class="hinweis">Diese Diagnose kam beim letzten Mal schon — sie erscheint erst wieder, wenn sich der Befund beim nächsten Shot wiederholt.</p>
-  {:else if diagnoseBefunde.length > 0}
-    <!-- Kein REGELN-Eintrag passt zu genau dieser Kombination — laut Konzept
-         (docs/konzept.md:459) bewusst keine erzwungene Diagnose. Ohne diesen
-         Satz blieb unklar, ob die App das ueberhaupt gesehen hat. -->
-    <p class="hinweis">Zu dieser Auswahl gibt es noch keinen Vorschlag. Die Befunde bleiben trotzdem am Shot.</p>
-  {/if}
-
-  {#if !diagnoseErgebnis || diagnoseUnterdrueckt || ausserhalbMessreihe}
-    <div class="knopfreihe">
-      <Knopf stufe="primaer" onKlick={() => void diagnoseAbschliessen(false)}>fertig</Knopf>
-    </div>
-  {/if}
+  <div class="knopfreihe">
+    <Knopf stufe="primaer" onKlick={() => void wasWarLosFertig()}>Fertig</Knopf>
+  </div>
+{:else if phase === 'vorschlagAngebot'}
+  <!-- Rezept eingestellt (Standard): kein automatischer Vorschlag, nur auf Knopfdruck. -->
+  <p class="frage-titel">Gespeichert.</p>
+  <p class="hinweis">Soll ich mir die letzten Shots ansehen?</p>
+  <div class="knopfreihe">
+    <Knopf stufe="sekundaer" onKlick={vorschlagHolen}>Vorschlag holen</Knopf>
+    <Knopf stufe="still" onKlick={abschliessen}>Fertig</Knopf>
+  </div>
+{:else if phase === 'dialinEnde'}
+  <p class="frage-titel">Sitzt.</p>
+  <p class="frage">Als Ausgangswert behalten?</p>
+  <!-- K12: keine Vorbelegung, zwei gleichwertige Knöpfe. -->
+  <div class="knopfreihe gleich">
+    <Knopf stufe="sekundaer" onKlick={() => void dialinEndeAntwort(false)}>Weiter einstellen</Knopf>
+    <Knopf stufe="sekundaer" onKlick={() => void dialinEndeAntwort(true)}>Eingestellt</Knopf>
+  </div>
 {:else if phase === 'alltagskorrektur' && mgAbweichung}
   <p class="frage-titel">
-    {mahlText(mgAbweichung.neu, muehle?.skala, true)} statt {mahlText(mgAbweichung.alt, muehle?.skala)} — und er war sehr gut.
+    {mahlText(mgAbweichung.neu, muehle?.skala, true)} statt {mahlText(mgAbweichung.alt, muehle?.skala)} — und er passt.
   </p>
   <p class="frage">Als neuen Ausgangswert übernehmen?</p>
   <!-- K12: eine Rezepturaenderung wird nie vorbelegt — deshalb kein
@@ -437,6 +479,17 @@
   </div>
 {:else}
   <p class="setup">{bestand.rezeptName(profil)}</p>
+
+  {#if offen}
+    <!-- Lastenheft 4.1, Punkt 7: der offene Vorschlag vom letzten Shot steht oben. -->
+    <button type="button" class="offener-vorschlag" onclick={offenenVorschlagAnsehen}>
+      <span class="ov-meta">Vorschlag vom letzten Shot</span>
+      <span class="ov-satz">{fuerMuehle(offen.vorschlag.diagnose, muehle?.skala.typ)}</span>
+    </button>
+  {/if}
+  {#if warum}
+    <p class="hinweis warum">{warum}</p>
+  {/if}
 
   {#if chargenHinweisText}
     <p class="hinweis charge-hinweis">{chargenHinweisText}</p>
@@ -457,18 +510,19 @@
   <div class="eingestellt">
     <h2>Parameter</h2>
     <div class="parameter-raster">
-      <Parameterkachel symbol="input" label="Input" wert={input} einheit="g" onAendern={(w) => (input = w)} />
+      <Parameterkachel symbol="input" label="Input" wert={input} einheit="g" marke={marke('input')} onAendern={(w) => (input = w)} />
       <Parameterkachel
         symbol="mahlgrad"
         label={mahlLabel(muehle?.skala.typ)}
         wert={mg}
+        marke={marke('mg')}
         onAendern={(w) => (mg = w)}
       />
       {#if muehle?.rpmEinstellbar}
-        <Parameterkachel symbol="drehzahl" label="Drehzahl" wert={rpm ?? ''} einheit="rpm" onAendern={(w) => (rpm = w)} />
+        <Parameterkachel symbol="drehzahl" label="Drehzahl" wert={rpm ?? ''} einheit="rpm" marke={marke('rpm')} onAendern={(w) => (rpm = w)} />
       {/if}
       {#if bruehgeraet?.ktEinstellbar}
-        <Parameterkachel symbol="kessel" label="Kessel" wert={kt ?? ''} einheit="°C" onAendern={(w) => (kt = w)} />
+        <Parameterkachel symbol="kessel" label="Kessel" wert={kt ?? ''} einheit="°C" marke={marke('kt')} onAendern={(w) => (kt = w)} />
       {/if}
     </div>
   </div>
@@ -484,10 +538,15 @@
   <IstGegenZiel
     titel="Ziel"
     zeilen={istZeilen.map((z) => z.zeile)}
-    onAenderung={(werte) => {
+    onAenderung={(werte, beruehrt) => {
       const neu: Partial<Record<IstZeileKey, number>> = {};
-      istZeilen.forEach((z, i) => (neu[z.key] = werte[i]));
+      const angefasst: Partial<Record<IstZeileKey, boolean>> = {};
+      istZeilen.forEach((z, i) => {
+        neu[z.key] = werte[i];
+        angefasst[z.key] = beruehrt[i] ?? false;
+      });
       istWerte = neu;
+      istBeruehrt = angefasst;
     }}
   />
 
@@ -495,6 +554,10 @@
     <p class="frage-objekt">Wie war er?</p>
     <Urteil onWahl={(stufe) => void urteilGewaehlt(stufe)} />
   </div>
+{/if}
+
+{#if blattShot}
+  <DialinBlatt bind:offen={blattOffen} shot={blattShot} vorhanden={blattVorhanden} onEnde={blattEnde} />
 {/if}
 
 <style>
@@ -522,8 +585,36 @@
   .urteil-block {
     margin-top: var(--r5);
   }
-  .diagnose-vorschlag {
-    margin-top: var(--r5);
+  .offener-vorschlag {
+    display: flex;
+    flex-direction: column;
+    gap: var(--r1);
+    width: 100%;
+    min-height: var(--tap);
+    margin: 0 0 var(--r4);
+    padding: var(--r3) var(--r4);
+    text-align: left;
+    background: var(--blatt);
+    border: 1px solid var(--akzent);
+    border-radius: var(--r-kachel);
+    color: var(--tinte);
+    cursor: pointer;
+  }
+  .ov-meta {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-meta);
+    color: var(--gedaempft);
+  }
+  .ov-satz {
+    font-family: var(--schrift-serif);
+    font-size: var(--fs-satz);
+  }
+  .warum {
+    margin: 0 0 var(--r4);
+  }
+  .knopfreihe.gleich {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
   .charge-hinweis {
     margin: 0 0 var(--r4);
