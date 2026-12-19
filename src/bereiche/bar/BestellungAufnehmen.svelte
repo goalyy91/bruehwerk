@@ -297,7 +297,12 @@
 
   // ---- Unten fest: Plan zeigen ------------------------------------------------
   const offen = $derived(bestellung ? offenePositionen(bestellung) : []);
-  const dauerMin = $derived(offen.length > 0 ? Math.max(1, Math.ceil(planen(offen).dauerSekunden / 60)) : 0);
+  const dauerMin = $derived.by(() => {
+    if (offen.length === 0) return 0;
+    const planung = planen(offen);
+    // Ohne planbaren Durchgang keine Dauer — „ca. 1 Min“ für nichts wäre falsch.
+    return planung.durchgaenge.length > 0 ? Math.max(1, Math.ceil(planung.dauerSekunden / 60)) : 0;
+  });
   const planText = $derived.by(() => {
     const n = positionen.length;
     if (n === 0) return 'Plan zeigen';
@@ -509,6 +514,7 @@
     line-height: 1.25;
   }
   .position-meta {
+    overflow-wrap: anywhere;
     font-size: var(--fs-neben);
     color: var(--gedaempft);
   }

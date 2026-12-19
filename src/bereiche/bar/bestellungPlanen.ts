@@ -38,12 +38,12 @@ export function planen(positionen: readonly Position[]): Planung {
     }
     const profil = bestand.profilFuerZubereitung(pos.kaffeeId, getraenk.zubereitung);
     if (!profil) {
-      unplanbar.push({ position: pos, grund: `kein Rezept für ${getraenk.zubereitung} an ${kaffeeName(pos.kaffeeId)}` });
+      unplanbar.push({ position: pos, grund: `${kaffeeName(pos.kaffeeId)} hat noch kein Rezept dafür — unter „Kaffees“ eines anlegen` });
       continue;
     }
     const kaffee = bestand.kaffees.find((k) => k.id === pos.kaffeeId);
     if (!kaffee?.aktuelleChargeId) {
-      unplanbar.push({ position: pos, grund: `keine Packung an ${kaffeeName(pos.kaffeeId)}` });
+      unplanbar.push({ position: pos, grund: `${kaffeeName(pos.kaffeeId)} hat keine offene Packung mehr — unter „Kaffees“ eine neue anlegen oder im Blatt eine andere Bohne wählen` });
       continue;
     }
     planbare.push({

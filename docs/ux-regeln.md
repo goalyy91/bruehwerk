@@ -186,9 +186,10 @@ dunkel.
 | `Zeile` · `Blattliste` | Listenzeile ≥ 52 px · Karte, die Zeilen gruppiert |
 | `Schalter` | Ein/Aus, 51 × 31, als `role="switch"` |
 | `Segment` | zwei bis vier gleichwertige Ansichten |
-| `Knopf` | Primär (einer je Bildschirm), Sekundär, Text, Kritisch; deaktiviert bleibt lesbar |
+| `Knopf` | Primär (einer je Bildschirm), Sekundär, Text, Kritisch; deaktiviert bleibt lesbar. **Knopftext beginnt groß** („Speichern“, „Durchgang starten“, „Später“) — seit E5 app-weit, die frühere Regel „Handlungen klein“ entfällt; `tests/bildsprache/basis.ts` prüft es |
 | `Kopfzeile` | Titel mit sichtbarem Rückweg |
-| `Snackbar` | Bestätigung nach Speichern oder Löschen, 4 s, optional „Rückgängig“ |
+| `Snackbar` | Bestätigung nach Speichern oder Löschen, 4 s, optional „Rückgängig“; hebt sich über Urteilsknöpfe und feste Knöpfe unten (`use:untereAktion`) |
+| `SternKnopf` | „Bester bisher“ oben rechts in der Kopfzeile, 44 px; gesperrt bei „Daneben“ mit Hinweis statt halber Deckkraft |
 | `Sortierliste` | Reihenfolge per Ziehgriff, Antippen bearbeitet im Sheet |
 | `Leerzustand` | was hier hingehört und wie es dahin kommt |
 

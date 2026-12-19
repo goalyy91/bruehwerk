@@ -297,8 +297,12 @@
   const kontrastKandidatLabelB = $derived(alleAromen.find((a) => a.id === kontrastKandidat?.bId)?.label ?? '');
 
   // ---- Kopf (E5, Lastenheft 4.4) ---------------------------------------------
-  /** Tageszeit und Begrüßung auf eine Zeile: „Später Abend — kurz geht immer.“ */
-  const tageszeitZeile = $derived([begruessungsText.label, begruessungsText.satz].filter(Boolean).join(' — '));
+  /**
+   * Eine Zeile über dem Titel: der Begrüßungssatz, der die Tageszeit schon
+   * trägt („Spät dran — auch die Nase braucht Ruhe.“). Nur ohne Satz das
+   * Tageszeit-Wort allein — beides zusammen ergab zwei Gedankenstriche.
+   */
+  const tageszeitZeile = $derived(begruessungsText.satz || begruessungsText.label || '');
   const sicherAnzahl = $derived(sicherGelernt(eingefuehrteZustaende));
   const fokus = $derived(
     fokusSatz({

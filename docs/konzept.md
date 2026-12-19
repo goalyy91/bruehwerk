@@ -28,7 +28,7 @@ Sechs Sitzungen haben neunundsiebzig Punkte erzeugt, die das Konzept berühren. 
 | --- | --- | --- | --- |
 | Bestellung | Ressourcenplan mit Rüstzeiten und Standzeiten | **Kette aus Durchgängen**; Handgriffe sind Modell, nicht Oberfläche | K48 |
 | Kernobjekt | Position und Bezug | **Durchgang** — was ein Gerät in einem Zug bedient | K18 K19 |
-| Bewerten | Urteil am Ende der Bestellung | **kein Urteil in der Bestellung** — ausschließlich über die Historie | K57 K58 |
+| Bewerten | Urteil am Ende der Bestellung | **kein Urteil in der Bestellung** — über die Historie, das eigene Getränk danach über die Karte im Startbildschirm (E6) | K57 K58 |
 | Verkostung | Achsen und Skalen getrennt | **sechs Treppen**, gleichrangig, Art als Meta | K52 |
 | Aromen | Flavor Wheel als Rückgrat, Le Nez daneben | **Le Nez in denselben neun Kategorien**, mit Fläschchennummer, ohne Radverweis | K55 |
 | Vokabular | Dose, Yield | **Input, Output**; Reihenfolge Output → Preinfusion → Zeit | K5 |
@@ -782,6 +782,8 @@ Eine Fläche je Durchgang, in derselben Form wie der Alltagspfad: Ziel im Gruppe
 > Der größte Verzicht. Fassung 7 endete die Bestellung mit einem Personengitter, in dem man für jede Tasse ein Urteil abgeben konnte. Das ist weg — es gibt **keinen Abschluss-Bildschirm** und kein Gitter. Bewertet wird ausschließlich über die Historie, am einzelnen Shot.
 >
 > Der Grund liegt in der Situation: Wenn die Bestellung fertig ist, stehen fünf Getränke auf dem Tresen und Leute warten. Das ist der schlechteste denkbare Moment für ein Urteil — man tippt irgendetwas, damit der Bildschirm weggeht. Ein Urteil, das später am Shot entsteht, ist eines, das etwas wert ist. Der Begriff heißt übrigens durchgehend **Bestellung**, nicht „Runde".
+>
+> **Nachzug E6 (19.12.2026, Entscheidung Julian):** kein Urteil *während* der Bestellung, kein Abschluss-Bildschirm, kein Personengitter — das bleibt. Neu: war ein Getränk der Bestellung für einen selbst, steht nach „Fertig“ im Startbildschirm die Karte „Dein Cappuccino von eben · Wie war er?“ mit „Daneben“ und „Passt“. Das Urteil gilt für den Bezug, aus dem das Getränk kam; „×“ lässt den Shot offen in der Historie, nach 12 Stunden verschwindet die Karte von selbst. Nichts blockiert, solange noch serviert wird.
 
 #### Was der Planer weiterhin rechnet
 
@@ -1518,7 +1520,7 @@ Was aus vier Runden Rückmeldung und sechs Gestaltungssitzungen feststeht. Nicht
 | --- | --- | --- |
 | Haltung | **Laborbuch.** Sprache führt, Werte begleiten. Nichts läuft, nichts drängt, keine Uhr | — |
 | Bestellung | Kette aus **Durchgängen**; Ressourcen, Rüstzeiten und Standzeiten nur im Modell | K48 |
-| Bewerten | nicht in der Bestellung — ausschließlich über die Historie | K57 |
+| Bewerten | nicht in der Bestellung — über die Historie, das eigene Getränk danach über die Karte im Startbildschirm (E6) | K57 |
 | Verkostung | sechs gleichrangige Treppen; Höhe zeigt die Entfernung vom Ziel | K52 |
 | Auffälligkeiten | tragen doch eine Stärke — im Chip, nicht als Zeile | K53 |
 | Aromen | ein Drill-down, zwei Beschriftungen; kein Rückgrat-Konstrukt | K55 |

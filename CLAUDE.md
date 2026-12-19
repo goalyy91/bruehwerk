@@ -459,10 +459,15 @@ irgendwann etwas, das mit Absicht fehlt.
   es — ohne Pause sinkt die Wahrnehmungsschärfe der Nase messbar, und die App
   würde Ermüdung statt Können messen. Keine andere Stelle der App bekommt einen
   Timer aus dieser Ausnahme heraus.
-- **Kein Urteil in der Bestellung** (K57, K58), **kein Abschluss-Bildschirm**,
-  **kein Personengitter**. Wenn fünf Getränke fertig sind und Leute warten, ist
-  das der schlechteste Moment für ein Urteil. Bewertet wird ausschließlich über
-  die **Historie**, am einzelnen Shot, nachträglich.
+- **Kein Urteil *während* der Bestellung** (K57, K58), **kein
+  Abschluss-Bildschirm**, **kein Personengitter**. Wenn fünf Getränke fertig
+  sind und Leute warten, ist das der schlechteste Moment für ein Urteil.
+  Bewertet wird in der **Historie**, am einzelnen Shot — und seit E6
+  (19.12.2026, Julians Entscheidung) das **eigene** Getränk danach über die
+  Karte „Dein Cappuccino von eben · Wie war er?“ im Startbildschirm
+  (`domain/bestellung.ts::bewertungsKarte`). Sie zeigt auf den Shot des Bezugs,
+  „×“ lässt ihn offen, nach 12 Stunden verschwindet sie. Ohne eigenes Getränk
+  keine Karte.
 - **Keine Ressourcen, Rüstzeiten, Standzeiten oder Aufräumschritte in der
   Oberfläche** (K48). Das Rechenmodell dahinter bleibt und trägt die geschätzte
   Dauer und die Bündelung — es erscheint nur an keiner Stelle im Bild.
@@ -539,6 +544,9 @@ Commits.
 | **Passt** (im Code `okay`), **Daneben** | Okay, Sehr gut |
 | **Bester bisher**, Stern (im Code `stern`) | Referenz |
 
+**Knöpfe beginnen groß** („Speichern“, „Später“, „Durchgang starten“), seit
+E5 app-weit und in `tests/bildsprache/basis.ts` geprüft.
+
 Die zwei Zeilen zu den Urteilen kamen mit E4: zwei Urteile statt drei, „sehr
 gut“ und „referenz“ wurden bei der Umstellung auf Datenstand 3 zu „Passt“ mit
 Stern (`daten/migration/v3.ts`). Über den Chips fragt die App „Was war los?“ —
@@ -579,6 +587,11 @@ Drei Dinge daraus, auch ohne Nachschlagen wichtig:
   Abschnitte im Plan, nicht als Subagenten.
 - Der **Zwei-Tap-Alltagspfad** (App auf → Getränk antippen → „Wie war er?"
   antippen) darf durch nichts Neues länger werden.
+  Seit E5 gibt es zwei Startbildschirme (Einstellungen → Darstellung):
+  „Mein nächster Kaffee“ (`bar/StartNaechster.svelte`, Standard: App auf →
+  „Passt“ auf dem Vorschlag) und „Bar“ (`bar/StartBar.svelte`, Kacheln).
+  Beide halten den Pfad bei zwei Taps; der Code bleibt getrennt, bis Julian
+  eine Variante streicht.
 - Kein neuer Baustein, solange ein vorhandener (`src/muster/`, alle im
   Musterblatt unter Einstellungen) die Aufgabe mit kleiner Anpassung lösen kann.
 - **Feld hat zwei Modi, je Bildschirm nur einer** (Julian, 18.12.2026): wo ein

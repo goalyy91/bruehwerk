@@ -102,6 +102,7 @@
   const dauerMin = $derived(bestellung && bestellung.dauerGeschaetzt > 0 ? Math.max(1, Math.ceil(bestellung.dauerGeschaetzt / 60)) : 0);
   const info = $derived.by(() => {
     const n = karten.length;
+    if (n === 0) return 'Noch nichts zu planen.';
     const teile = [n === 1 ? '1 Durchgang' : `${n} Durchgänge`];
     if (dauerMin > 0) teile.push(`ca. ${dauerMin} Min`);
     return `${teile.join(' · ')} · geht weiter, auch wenn du die App schließt`;
@@ -177,7 +178,7 @@
   {#if unplanbar.length > 0}
     <p class="fehler" role="alert">
       {#each unplanbar as u (u.position.id)}
-        {fuer(u.position)}: {u.grund}<br />
+        {fuer(u.position)}: {u.grund}.<br />
       {/each}
     </p>
   {/if}
@@ -267,6 +268,7 @@
     line-height: 1.25;
   }
   .fuer {
+    overflow-wrap: anywhere;
     font-size: var(--fs-neben);
     color: var(--gedaempft);
   }
