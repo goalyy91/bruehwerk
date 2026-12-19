@@ -221,6 +221,26 @@ jetzt etwas breiter. Gehört eher zu E5.
 
 ---
 
+## Nachzug E4b · KI-Vorschlag in der Historie (19.12.)
+
+Im Shot-Blatt der Historie steht bei „Daneben“ ein gespeicherter
+KI-Vorschlag so, wie er kam: Modell und Sicherheit, Diagnose, Änderungen
+alt → neu, Handgriff, Begründung, Zustand mit Datum
+(`domain/ki/dialin.ts::kiVorschlagAnzeige`, `historie/KiVorschlagKarte.svelte`).
+Das Regelwerk rechnet dort nicht mehr darüber. Regelwerk-Vorschläge laufen
+wie bisher.
+
+**A32 · Offen** zeigt dieselben zwei gleichwertigen Knöpfe wie das
+Dial-in-Blatt („Nicht jetzt“ / „Übernehmen“, nur Handgriff: „Verstanden“).
+**Abgelehnt** zeigt „abgelehnt · Datum“ und „doch übernehmen“ (K68), ein
+reiner Handgriff „gesehen · Datum“ ohne Knopf. **Übernommen** zeigt
+„übernommen · Datum“.
+
+**A33 · Die Chips bleiben bedienbar.** Was dort geändert wird, speichert
+die nächste Entscheidung am Vorschlag mit — wie beim Regelwerk-Vorschlag.
+
+---
+
 ## Neue und geänderte Texte (zum Gegenlesen)
 
 ### Shot-Erfassung
