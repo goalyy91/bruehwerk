@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   verwechslungsmatrix,
+  sicherGelernt,
+  durchgangsMinuten,
+  fokusSatz,
   familienTrefferquote,
   langsameRichtigeAntworten,
   zielfrequenzAbgleich,
@@ -558,5 +561,30 @@ describe('kennzahlSatz', () => {
   it('formuliert die Kennzahlen als Sätze', () => {
     expect(kennzahlSatz({ label: 'Dabei seit', wert: '7 Wochen' })).toBe('Seit 7 Wochen dabei.');
     expect(kennzahlSatz({ label: 'Sicher gelernt', wert: '12 von 60' })).toBe('12 von 60 sicher gelernt.');
+  });
+});
+
+describe('Kopf der Aromaschule (E5)', () => {
+  it('sicher heißt Stufe C ab Box 4, nur eingeführte', () => {
+    expect(
+      sicherGelernt([
+        { eingefuehrt: true, stufe: 'c', box: 4 },
+        { eingefuehrt: true, stufe: 'c', box: 3 },
+        { eingefuehrt: true, stufe: 'b', box: 5 },
+        { eingefuehrt: true, stufe: 'c', box: 5 },
+        { eingefuehrt: false, stufe: 'c', box: 5 },
+      ]),
+    ).toBe(2);
+  });
+  it('acht Fläschchen mit 25 s Pause sind ca. 6 Minuten', () => {
+    expect(durchgangsMinuten(8, 25)).toBe(6);
+  });
+  it('Fokus-Satz ohne Technik', () => {
+    expect(fokusSatz({ wiederDran: 3, neuErlaubt: false, eingefuehrt: 10 })).toBe('Erst festigen: 3 Aromen sind wieder dran, nichts Neues.');
+    expect(fokusSatz({ wiederDran: 1, neuErlaubt: true, eingefuehrt: 10 })).toBe('1 Aroma ist wieder dran, dazu Neues.');
+    expect(fokusSatz({ wiederDran: 0, neuErlaubt: true, eingefuehrt: 10 })).toMatch(/neue Gerüche/);
+    expect(fokusSatz({ wiederDran: 0, neuErlaubt: true, eingefuehrt: 0 })).toMatch(/erste Durchgang/);
+    for (const s of [fokusSatz({ wiederDran: 2, neuErlaubt: false, eingefuehrt: 4 }), fokusSatz({ wiederDran: 2, neuErlaubt: true, eingefuehrt: 4 })])
+      expect(s).not.toMatch(/Box|Stufe|fällig/i);
   });
 });

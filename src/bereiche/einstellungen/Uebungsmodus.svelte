@@ -103,17 +103,19 @@
   } from '../../domain/uebung';
   import { einfuehrungErlaubt } from '../../domain/leitner';
   import {
-    uebungsKennzahlenPool,
     zielfrequenzAbgleich,
     zuletztKennengelernt,
-    wochenSatz,
-    kennzahlSatz,
-    familienTrefferquote,
+    sicherGelernt,
+    durchgangsMinuten,
+    fokusSatz,
+    wochenfortschritt,
+    verwechseltePaare,
   } from '../../domain/uebungsauswertung';
+  import Wertkachel from '../../muster/Wertkachel.svelte';
+  import WochenzielBlatt from './WochenzielBlatt.svelte';
   import { nummernAusKaffees } from '../../domain/kaffeebruecke';
   import { meilensteinSatz } from '../../domain/meilenstein';
   import { durchgangsRueckblick } from '../../domain/rueckblick';
-  import { waehleKennzahlen } from '../../domain/hinweise';
   import { uebungsBegruessung } from '../../domain/begruessung';
   import { datenblattZu, type AromaDatenblatt } from '../../daten/aroma-datenblaetter';
   import { merkhilfeZu, BESCHREIBUNGSWOERTER } from '../../daten/aroma-merkhilfen';
@@ -227,15 +229,7 @@
   const eingefuehrteZustaende = $derived(zustaende.filter((z) => z.eingefuehrt));
   const sperreAktiv = $derived(!einfuehrungErlaubt(eingefuehrteZustaende.filter((z) => !z.zaeh).map((z) => z.box)));
 
-  /** kategorieId -> Familienname, fuer domain/uebungsauswertung.ts::uebungsKennzahlenPool — die Domäne kennt das Aromaset selbst nicht. */
-  const familienLabels = $derived(new Map(familien.map((f) => [f.wert, f.label] as const)));
 
-  /**
-   * Ein Satz statt der Kennzahl-Kacheln (Nachschärfung Etappe 7): die Woche
-   * wie oben in der Statistik, dazu eine wechselnde Kennzahl als Satz —
-   * dieselben Fakten, in der Stimme der Aromaschule.
-   */
-  let einordnungsSatz = $state<string | undefined>(undefined);
 
   // Begrüßung analog zur Bar (domain/begruessung.ts::uebungsBegruessung) —
   // Livebetrieb-Rückmeldung: die Übersicht hatte keinen Kopf, der Raum
@@ -271,31 +265,6 @@
         .map((d) => d.begonnenAm);
       const zielProWoche = bestand.einstellungen?.uebungZielProWoche;
 
-      const pool = uebungsKennzahlenPool({
-        eingefuehrteZustaende,
-        antworten: bestand.uebungsantworten.filter((a) => a.setId === set.id),
-        durchgaengeBegonnenAm,
-        aromen: alleAromen,
-        familienLabels,
-        gesamtAnzahlAromen: alleAromen.length,
-        jetzt,
-        zielProWoche,
-      });
-      const eigeneAntworten = bestand.uebungsantworten.filter((a) => a.setId === set.id);
-      const woche = wochenSatz({
-        antworten: eigeneAntworten,
-        durchgaengeBegonnenAm,
-        familienQuoten: familienTrefferquote(eigeneAntworten, alleAromen),
-        familienLabel: familieVon,
-        jetzt,
-      });
-      // Was der Wochensatz schon sagt, nicht noch einmal als Kennzahl.
-      const zusatz = waehleKennzahlen(
-        pool.filter((k) => k.label !== 'Stärkste Familie' && k.label !== 'Durchgänge diese Woche'),
-        1,
-      )[0];
-      einordnungsSatz = [woche, zusatz ? kennzahlSatz(zusatz) : undefined].filter(Boolean).join(' ') || undefined;
-
       const kuerzlichAbgeschlossen = eigeneDurchgaenge.some(
         (d) => d.status === 'abgeschlossen' && d.abgeschlossenAm !== undefined && jetzt - d.abgeschlossenAm < 15 * 60_000,
       );
@@ -326,6 +295,40 @@
   const kontrastKandidat = $derived(verwechslungspaare(bekannteStaende)[0]);
   const kontrastKandidatLabelA = $derived(alleAromen.find((a) => a.id === kontrastKandidat?.aId)?.label ?? '');
   const kontrastKandidatLabelB = $derived(alleAromen.find((a) => a.id === kontrastKandidat?.bId)?.label ?? '');
+
+  // ---- Kopf (E5, Lastenheft 4.4) ---------------------------------------------
+  /** Tageszeit und Begrüßung auf eine Zeile: „Später Abend — kurz geht immer.“ */
+  const tageszeitZeile = $derived([begruessungsText.label, begruessungsText.satz].filter(Boolean).join(' — '));
+  const sicherAnzahl = $derived(sicherGelernt(eingefuehrteZustaende));
+  const fokus = $derived(
+    fokusSatz({
+      wiederDran: eingefuehrteZustaende.filter((z) => z.faellig <= uebersichtJetzt).length,
+      neuErlaubt: !sperreAktiv,
+      eingefuehrt: eingefuehrteZustaende.length,
+    }),
+  );
+  const wocheZiel = $derived(bestand.einstellungen?.uebungZielProWoche);
+  const wocheAnzahl = $derived(
+    set
+      ? wochenfortschritt(
+          wocheZiel ?? 0,
+          bestand.uebungsdurchgaenge
+            .filter((d) => d.setId === set!.id && d.art === 'normal' && d.status === 'abgeschlossen')
+            .map((d) => d.begonnenAm),
+          uebersichtJetzt,
+        ).anzahl
+      : 0,
+  );
+  /** Häufigstes verwechseltes Paar; ohne Paar entfällt die Kachel. */
+  const verwechseltKachel = $derived.by(() => {
+    if (!set) return undefined;
+    const paar = verwechseltePaare(bestand.uebungsantworten.filter((a) => a.setId === set!.id))[0];
+    if (!paar || paar.anzahl < 2) return undefined;
+    const a = alleAromen.find((x) => x.id === paar.aId)?.label;
+    const b = alleAromen.find((x) => x.id === paar.bId)?.label;
+    return a && b ? `${a} ↔ ${b}` : undefined;
+  });
+  let wochenzielOffen = $state(false);
 
   // ---- Phasen: Übersicht → Bereitlegen → Item (×8) / Kontrast / Reverse → Ende
 
@@ -1525,20 +1528,34 @@
   {:else if alleAromen.length === 0}
     <p class="hinweis">Noch keine Fläschchen erfasst.</p>
   {:else if !aktiv}
-    <header class="begruessungsblock">
-      {#if begruessungsText.label}<p class="tageszeit-label">{begruessungsText.label}</p>{/if}
-      <p class="begruessung">{begruessungsText.satz}</p>
+    <!-- Kopf der Aromaschule (E5, Lastenheft 4.4, Artboard `A-E5-Aroma`):
+         Tageszeit-Zeile, Titel, eine Karte für den nächsten Durchgang und
+         drei Kacheln. Kein Satz in Orange, keine Technik im Text. -->
+    <header class="kopf">
+      {#if tageszeitZeile}<p class="tageszeit-zeile">{tageszeitZeile}</p>{/if}
+      <h1 class="schultitel">Aromaschule</h1>
     </header>
-    {#if einordnungsSatz}<p class="einordnung">{einordnungsSatz}</p>{/if}
-    {#if sperreAktiv}
-      <p class="hinweis">Erst festigen, dann Neues.</p>
-    {/if}
-    <div class="jetzt-zone">
-      {#if zielfrequenzHinweis}
-        <Knopf stufe="still" onKlick={onOeffnenStatistik}>{zielfrequenzHinweis}</Knopf>
+    <section class="naechster" aria-labelledby="naechster-titel">
+      <p class="naechster-titel" id="naechster-titel">Nächster Durchgang</p>
+      <p class="naechster-meta">{DURCHGANG_GROESSE} Fläschchen · ca. {durchgangsMinuten(DURCHGANG_GROESSE, PAUSE_SEKUNDEN)} Min</p>
+      <p class="fokus">{fokus}</p>
+      <div class="naechster-knopf">
+        <Knopf stufe="primaer" onKlick={durchgangStarten}>Durchgang starten</Knopf>
+      </div>
+    </section>
+    <div class="schulkacheln" class:zwei={!verwechseltKachel}>
+      <Wertkachel label="Sicher" wert={`${sicherAnzahl} / ${alleAromen.length}`} />
+      <Wertkachel
+        label="Diese Woche"
+        wert={wocheZiel ? `${wocheAnzahl} von ${wocheZiel}` : `${wocheAnzahl}`}
+        unterzeile={zielfrequenzHinweis ? 'Ziel anpassen?' : wocheZiel ? 'Ziel ändern' : 'Ziel setzen'}
+        onOeffnen={() => (wochenzielOffen = true)}
+      />
+      {#if verwechseltKachel}
+        <Wertkachel label="Verwechselt" wert={verwechseltKachel} />
       {/if}
-      <Knopf stufe="primaer" onKlick={durchgangStarten}>Durchgang starten</Knopf>
     </div>
+    <WochenzielBlatt bind:offen={wochenzielOffen} />
 
     {#if zuletztKennengelerntOption}
       {@const z = zuletztKennengelerntOption}
@@ -2003,25 +2020,61 @@
      Aufrufer desselben Musters nach den Kennzahl-Kacheln. Fuellt zusammen
      mit der Reverse-Vorschlag-Zeile unten die Flaeche, die vorher leer
      unter den Knoepfen stand (Livebetrieb-Rueckmeldung "sieht leer aus"). */
-  .begruessungsblock {
-    padding: var(--r3) 0 var(--r3);
+  /* Kopf der Aromaschule (E5, 4.4) — Tageszeit eine Zeile, gedämpft. */
+  .kopf {
+    margin: 0 0 var(--r4);
   }
-  .tageszeit-label {
+  .tageszeit-zeile {
+    margin: 0 0 var(--r1);
     font-family: var(--schrift-sans);
-    font-size: var(--fs-label);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
-    color: var(--akzent);
-    margin: 0 0 6px;
+    font-size: var(--fs-neben);
+    color: var(--gedaempft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .begruessung {
-    font-size: var(--fs-titel);
-    font-weight: var(--gw-titel);
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    text-wrap: balance;
-    max-width: 22ch;
+  .schultitel {
     margin: 0;
+  }
+  .naechster {
+    margin: 0 0 var(--r3);
+    padding: var(--r4);
+    border-radius: var(--r-karte);
+    background: var(--blatt);
+    box-shadow: var(--schatten-karte);
+  }
+  .naechster-titel {
+    margin: 0;
+    font-family: var(--schrift-serif);
+    font-size: var(--fs-name);
+    font-weight: var(--gw-name);
+    color: var(--tinte);
+  }
+  .naechster-meta {
+    margin: 2px 0 var(--r3);
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-neben);
+    color: var(--gedaempft);
+  }
+  .fokus {
+    margin: 0 0 var(--r4);
+    font-family: var(--schrift-serif);
+    font-size: var(--fs-text);
+    line-height: 1.45;
+    color: var(--tinte);
+  }
+  .naechster-knopf {
+    display: flex;
+    flex-direction: column;
+  }
+  .schulkacheln {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--r2);
+    margin: 0 0 var(--r5);
+  }
+  .schulkacheln.zwei {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   /* Kennzahl-Kacheln — 1:1 aus Bar.svelte übernommen (dort ausführlich
      begründet: Zeilenklammerung, Mindestbreite gegen horizontales Scrollen
@@ -2035,12 +2088,6 @@
      zwei weiteren Aktionen zu stehen. */
   .statistik-eintrag {
     margin-top: var(--r5);
-  }
-  .einordnung {
-    margin: 0 0 var(--r4);
-    font-size: var(--fs-bedienwort);
-    line-height: 1.5;
-    color: var(--satz);
   }
   .uebung-zeile-rahmen {
     display: flex;
@@ -2096,12 +2143,6 @@
   }
   .deckel-paar .deckel + .deckel {
     margin-left: -8px;
-  }
-  .jetzt-zone {
-    margin: var(--r3) 0 var(--r4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--r3);
   }
   /* Vorschlags-Karten — 1:1 aus Bar.svelte übernommen (.bestandkarte/
      .bestandliste dort, Zeilen 712-781): Blattfläche + Schatten statt Rand,

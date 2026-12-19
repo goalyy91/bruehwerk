@@ -10,7 +10,34 @@
   // Zustand abnehmbar ist, ohne auf die 4 s zu warten.
   import { anhalten, fortsetzen, rueckgaengigAusloesen, zweiteAusloesen, snackbar } from './snackbar.svelte';
 
+  import { anhebungFuer, sichtbareFlaechen } from './untereAktion';
+
   let { vorschau }: { vorschau?: { text: string; aktionText?: string; zweiteText?: string } } = $props();
+
+  // E5, Lastenheft 4.5: nie über Urteilsknöpfen oder der unteren
+  // Aktionsfläche eines Bildschirms (muster/untereAktion.ts).
+  let ort = $state<HTMLElement | undefined>();
+  let anheben = $state(0);
+  $effect(() => {
+    if (!snackbar.aktuell || !ort) {
+      anheben = 0;
+      return;
+    }
+    const element = ort;
+    const messen = () => {
+      const stil = getComputedStyle(element);
+      const unterkante = window.innerHeight - parseFloat(stil.bottom || '0');
+      const hoehe = element.firstElementChild?.getBoundingClientRect().height ?? 56;
+      anheben = anhebungFuer(sichtbareFlaechen(window.innerHeight), unterkante, hoehe);
+    };
+    messen();
+    window.addEventListener('scroll', messen, { capture: true, passive: true });
+    window.addEventListener('resize', messen);
+    return () => {
+      window.removeEventListener('scroll', messen, { capture: true });
+      window.removeEventListener('resize', messen);
+    };
+  });
 </script>
 
 {#if vorschau}
@@ -25,7 +52,7 @@
   </div>
 {:else}
 
-<div class="ort" role="status" aria-live="polite">
+<div class="ort" role="status" aria-live="polite" bind:this={ort} style:transform={anheben ? `translateY(${-anheben}px)` : undefined}>
   {#if snackbar.aktuell}
     {#key snackbar.aktuell.nummer}
       <div

@@ -28,6 +28,7 @@
   import { melden } from '../../muster/snackbar.svelte';
   import { tippen } from '../../muster/haptik.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
+  import { untereAktion } from '../../muster/untereAktion';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Knopf from '../../muster/Knopf.svelte';
   import { durchgaengeSchreiben, durchgaengeVon, planen, positionenVon } from './bestellungPlanen';
@@ -204,7 +205,7 @@
 
   {#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
 
-  <div class="unten">
+  <div class="unten" use:untereAktion>
     <Knopf stufe={allesFertig ? 'primaer' : 'sekundaer'} onKlick={() => void abschliessen()}>{allesFertig ? 'Fertig' : 'Später weitermachen'}</Knopf>
   </div>
 {/if}

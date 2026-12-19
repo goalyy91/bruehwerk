@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untereAktion } from './untereAktion';
   // Muster 1 · Urteil. Zwei Stufen (E4), Wort mittig, kein Rangzeichen.
   //
   // Baukasten E1 (docs/umbau/lastenheft-e1.md, Abschnitt 4): gleiche Form
@@ -33,7 +34,7 @@
   }
 </script>
 
-<div class="urteil" role="group" aria-label="Wie war er?">
+<div class="urteil" role="group" aria-label="Wie war er?" use:untereAktion>
   {#each STUFEN as stufe (stufe)}
     <button
       type="button"

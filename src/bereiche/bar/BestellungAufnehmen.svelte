@@ -31,6 +31,7 @@
   import { melden } from '../../muster/snackbar.svelte';
   import { tippen } from '../../muster/haptik.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
+  import { untereAktion } from '../../muster/untereAktion';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Auswahlchips from '../../muster/Auswahlchips.svelte';
   import Auswahl from '../../muster/Auswahl.svelte';
@@ -367,7 +368,7 @@
   {/if}
 </section>
 
-<div class="unten">
+<div class="unten" use:untereAktion>
   <Knopf stufe="primaer" deaktiviert={positionen.length === 0} onKlick={onWeiterZumPlan}>{planText}</Knopf>
 </div>
 

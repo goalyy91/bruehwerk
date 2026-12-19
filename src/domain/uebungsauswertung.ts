@@ -621,3 +621,33 @@ export function kennzahlSatz(k: Kennzahl): string {
       return `${k.label}: ${k.wert}.`;
   }
 }
+
+// ---- Kopf der Aromaschule (E5, Lastenheft 4.4) ------------------------------
+
+/** Wie viele Aromen sicher sitzen — dieselbe Schwelle wie „Sicher gelernt“. */
+export function sicherGelernt(zustaende: readonly { readonly eingefuehrt: boolean; readonly stufe: 'a' | 'b' | 'c'; readonly box: number }[]): number {
+  return zustaende.filter((z) => z.eingefuehrt && z.stufe === 'c' && z.box >= SICHER_AB_BOX).length;
+}
+
+/**
+ * Ungefähre Dauer eines Durchgangs in Minuten, für „8 Fläschchen · ca. 6
+ * Min“. Je Fläschchen die Riechpause plus rund 20 s für Riechen und
+ * Antworten — eine Vorabschätzung zum Ansehen, keine laufende Uhr.
+ */
+export function durchgangsMinuten(anzahl: number, pauseSekunden: number): number {
+  return Math.max(1, Math.round((anzahl * (pauseSekunden + 20)) / 60));
+}
+
+/**
+ * Ein Satz, worum es im nächsten Durchgang geht — ohne Technik (keine
+ * Boxen, Stufen, Fälligkeiten im Text). Die Sperre für Neues (30 % in den
+ * ersten Boxen, domain/leitner.ts) heißt hier „erst festigen“.
+ */
+export function fokusSatz(eingabe: { readonly wiederDran: number; readonly neuErlaubt: boolean; readonly eingefuehrt: number }): string {
+  const { wiederDran, neuErlaubt, eingefuehrt } = eingabe;
+  if (eingefuehrt === 0) return 'Der erste Durchgang: lauter neue Gerüche.';
+  const dran = wiederDran === 1 ? '1 Aroma ist wieder dran' : `${wiederDran} Aromen sind wieder dran`;
+  if (!neuErlaubt) return wiederDran > 0 ? `Erst festigen: ${dran}, nichts Neues.` : 'Erst festigen, dann Neues.';
+  if (wiederDran === 0) return 'Nichts ist dran — Zeit für neue Gerüche.';
+  return `${dran}, dazu Neues.`;
+}

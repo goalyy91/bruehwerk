@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { gesamtwasser, verhaeltnis, umrechnen, bausteinZeile, type GussplanBaustein } from './gussplan';
+import { gesamtwasser, verhaeltnis, umrechnen, bausteinZeile, bausteinVerschieben, nurUmgestellt, bausteinEntfernen, type GussplanBaustein } from './gussplan';
 
 // Das Beispiel aus der Bildschirm-Skizze in docs/konzept.md,
 // "Pour Over: der Gussplan": Bloom 50 g, dann kumulativ auf 150 g,
@@ -112,5 +112,51 @@ describe('bausteinZeile — dieselbe Formatierung fuer Editor und Ansicht', () =
   it('frei (Migration): Rolle, Menge und Dauer nur wenn gesetzt', () => {
     expect(bausteinZeile({ typ: 'frei', menge: 0, rolle: 'Bloom' }, 'kumulativ')).toBe('Bloom');
     expect(bausteinZeile({ typ: 'frei', menge: 50, dauer: 30, rolle: 'Bloom' }, 'kumulativ')).toBe('Bloom · 50 g · 30 s');
+  });
+});
+
+// E5, Lastenheft 4.3: Umsortieren ohne Datenverlust.
+describe('Gussplan umsortieren', () => {
+  const PLAN: GussplanBaustein[] = [
+    { typ: 'vorbereiten', filterSpuelen: true, gefaessVorwaermen: true },
+    { typ: 'bloom', menge: 45, dauer: 45, notiz: 'sanft' },
+    { typ: 'guss', zielmenge: 150, muster: 'spirale' },
+    { typ: 'agitation', art: 'schwenken' },
+    { typ: 'guss', zielmenge: 250 },
+    { typ: 'warten', modus: 'bis-durchgelaufen', notiz: 'Rand trocken' },
+  ];
+
+  it('verschiebt einen Baustein und behält jeden mit allen Feldern', () => {
+    const neu = bausteinVerschieben(PLAN, 3, 1);
+    expect(neu.map((b) => b.typ)).toEqual(['vorbereiten', 'agitation', 'bloom', 'guss', 'guss', 'warten']);
+    expect(nurUmgestellt(PLAN, neu)).toBe(true);
+    for (const b of PLAN) expect(neu).toContainEqual(b);
+  });
+
+  it('nach unten, an den Rand, und zurück ergibt den alten Plan', () => {
+    const runter = bausteinVerschieben(PLAN, 0, 99);
+    expect(runter.at(-1)).toEqual(PLAN[0]);
+    expect(bausteinVerschieben(runter, 5, 0)).toEqual(PLAN);
+  });
+
+  it('kumulative Zielmengen bleiben beim Umstellen stehen, Gesamtwasser bleibt gleich', () => {
+    const neu = bausteinVerschieben(PLAN, 5, 2);
+    expect(gesamtwasser(neu, 'kumulativ')).toBe(gesamtwasser(PLAN, 'kumulativ'));
+  });
+
+  it('erkennt verlorene oder doppelte Bausteine', () => {
+    expect(nurUmgestellt(PLAN, PLAN.slice(1))).toBe(false);
+    expect(nurUmgestellt(PLAN, [PLAN[0]!, ...PLAN.slice(0, -1)])).toBe(false);
+  });
+
+  it('Löschen lässt sich an derselben Stelle rückgängig machen', () => {
+    const { bausteine, wieder } = bausteinEntfernen(PLAN, 2);
+    expect(bausteine).toHaveLength(5);
+    expect(wieder(bausteine)).toEqual(PLAN);
+  });
+
+  it('ungültiger Index ändert nichts', () => {
+    expect(bausteinVerschieben(PLAN, -1, 2)).toEqual(PLAN);
+    expect(bausteinVerschieben(PLAN, 9, 2)).toEqual(PLAN);
   });
 });
