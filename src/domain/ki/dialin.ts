@@ -16,6 +16,7 @@ import { KI_PARAMETER } from './antworten';
 import { altersTage } from '../vorrat';
 import { pruefeSpielraum, type Spielraum } from '../spielraum';
 import { zahl } from '../zahl';
+import { MODELL_INFO, istModell } from './modelle';
 import type { Diagnose } from '../diagnose';
 
 /* ------------------------------------------------------------------ */
@@ -499,4 +500,62 @@ export function dialinSitzt(
       pruefeSpielraum('output', rezept.ziel.output, s.ist.output, rezept.spielraum).innerhalb &&
       pruefeSpielraum(zeitGroesse, rezept.ziel.zeit, s.ist.zeit, rezept.spielraum).innerhalb,
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Historie: ein gespeicherter KI-Vorschlag (Nachzug E4b)              */
+/* ------------------------------------------------------------------ */
+
+/** Was am Shot steht — dieselben Felder wie daten/schema/shot.ts::Vorschlag, ohne den Typ zu importieren. */
+export interface GespeicherterVorschlag {
+  readonly quelle?: 'regel' | 'llm';
+  readonly modell?: string;
+  readonly diagnose: string;
+  readonly aenderungen?: readonly Aenderung[];
+  readonly parameter?: KiParameter;
+  readonly alt?: number;
+  readonly neu?: number;
+  readonly handgriff?: string;
+  readonly begruendung?: string;
+  readonly sicherheit?: 'hoch' | 'mittel' | 'niedrig';
+  readonly zustand: 'offen' | 'uebernommen' | 'abgelehnt';
+  readonly ts?: number;
+}
+
+export interface KiVorschlagAnzeige {
+  readonly modell: string;
+  readonly diagnose: string;
+  readonly aenderungen: readonly { parameter: KiParameter; name: string; alt: string; neu: string }[];
+  readonly handgriff?: string;
+  readonly begruendung?: string;
+  readonly sicherheit?: string;
+  readonly zustand: 'offen' | 'uebernommen' | 'abgelehnt';
+  readonly datum?: string;
+}
+
+/**
+ * Nachzug E4b (Julian 19.12.): im Shot-Blatt der Historie steht bei einem
+ * KI-Vorschlag genau das, was die KI gesagt hat — keine neu gerechnete
+ * Regelwerk-Diagnose darüber. Liefert nichts für Regelwerk-Vorschläge, die
+ * bleiben, wie sie waren.
+ */
+export function kiVorschlagAnzeige(v: GespeicherterVorschlag | undefined, skala?: MuehleKern['skala']): KiVorschlagAnzeige | undefined {
+  if (!v || v.quelle !== 'llm') return undefined;
+  const liste: readonly Aenderung[] =
+    v.aenderungen ?? (v.parameter && v.alt !== undefined && v.neu !== undefined ? [{ parameter: v.parameter, alt: v.alt, neu: v.neu }] : []);
+  return {
+    modell: v.modell && istModell(v.modell) ? MODELL_INFO[v.modell].name : 'KI',
+    diagnose: v.diagnose,
+    aenderungen: liste.map((a) => ({
+      parameter: a.parameter,
+      name: parameterName(a.parameter, skala?.typ),
+      alt: wertText(a.parameter, a.alt, skala),
+      neu: wertText(a.parameter, a.neu, skala),
+    })),
+    handgriff: v.handgriff,
+    begruendung: v.begruendung,
+    sicherheit: sicherheitWort(v.sicherheit),
+    zustand: v.zustand,
+    datum: v.ts !== undefined ? new Date(v.ts).toLocaleDateString('de-DE') : undefined,
+  };
 }

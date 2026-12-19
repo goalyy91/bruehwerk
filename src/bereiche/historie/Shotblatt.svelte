@@ -23,6 +23,9 @@
   import Urteil from '../../muster/Urteil.svelte';
   import Chips from '../../muster/Chips.svelte';
   import Vorschlag from '../../muster/Vorschlag.svelte';
+  import KiVorschlagKarte from './KiVorschlagKarte.svelte';
+  import { kiVorschlagAnzeige } from '../../domain/ki/dialin';
+  import { ausShotVorschlag, vorschlagAblehnen, vorschlagUebernehmen } from '../ki.svelte';
 
   let { shotId, onZurueck, onOeffnenVerkostung }: { shotId: string; onZurueck: () => void; onOeffnenVerkostung: () => void } = $props();
 
@@ -127,6 +130,32 @@
     }
     return 'offen';
   });
+
+  // Nachzug E4b: ein KI-Vorschlag am Shot wird gezeigt, wie er kam — das
+  // Regelwerk rechnet nicht darüber. Regelwerk-Vorschläge laufen wie bisher.
+  const kiAnzeige = $derived(kiVorschlagAnzeige(shot?.vorschlag, muehle?.skala));
+
+  async function befundeSichern() {
+    if (!shot) return;
+    const freitext = diagnoseFreitext.trim() || undefined;
+    if (JSON.stringify(shot.befunde) === JSON.stringify(diagnoseBefunde) && shot.freitext === freitext) return;
+    await schreiben('shot', { ...shot, befunde: diagnoseBefunde, freitext });
+  }
+
+  async function kiVorschlagEntscheiden(uebernehmen: boolean) {
+    if (!shot?.vorschlag) return;
+    const v = shot.vorschlag;
+    try {
+      await befundeSichern();
+      if (uebernehmen) {
+        if (!(await vorschlagUebernehmen(shot.id, ausShotVorschlag(v), v.modell))) fehler = 'Konnte nicht übernommen werden.';
+      } else {
+        await vorschlagAblehnen(shot.id, ausShotVorschlag(v), v.modell);
+      }
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : String(e);
+    }
+  }
 
   function mgSchrittgroesse(parameter: RegelParameter): number {
     return parameter === 'mg' && muehle ? muehle.skala.schritt : 1;
@@ -237,7 +266,14 @@
         onAenderung={(b) => (diagnoseBefunde = b)}
         onFreitext={(t) => (diagnoseFreitext = t)}
       />
-      {#if zeigeVorschlag && diagnoseAuswertung.ergebnis}
+      {#if kiAnzeige}
+        <KiVorschlagKarte
+          anzeige={kiAnzeige}
+          skalaTyp={muehle?.skala.typ}
+          onUebernehmen={() => void kiVorschlagEntscheiden(true)}
+          onAblehnen={() => void kiVorschlagEntscheiden(false)}
+        />
+      {:else if zeigeVorschlag && diagnoseAuswertung.ergebnis}
         <div class="diagnose-vorschlag">
           <Vorschlag
             diagnose={fuerMuehle(diagnoseAuswertung.ergebnis.diagnose, muehle?.skala.typ)}

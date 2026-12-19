@@ -9,6 +9,8 @@ import {
   dialinVorschlagHolen,
   regelDialin,
   vorschlagUebernehmen,
+  vorschlagAblehnen,
+  ausShotVorschlag,
   uebernommenerVorschlag,
   offenerVorschlag,
   vorschlagAmShotAblegen,
@@ -198,6 +200,24 @@ describe('KI im Dial-in (E4)', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(bestand.profile[0]!.ziel.mg).toBe(2.6);
     expect(uebernommenerVorschlag('p1')).toBeUndefined();
+  });
+
+  it('Historie (E4b): abgelehnter KI-Vorschlag bleibt wie gespeichert, „doch übernehmen“ schreibt genau seine Werte', async () => {
+    await schreiben('shot', shot('s1', T0));
+    const v = {
+      quelle: 'llm' as const,
+      diagnose: 'Sauer und zu schnell – unterextrahiert',
+      aenderungen: [{ parameter: 'mg' as const, alt: 2.6, neu: 2.45 }],
+      begruendung: 'Lief zu schnell.',
+      sicherheit: 'hoch' as const,
+    };
+    await vorschlagAblehnen('s1', v, 'claude-opus-5-5');
+    const gespeichert = bestand.shots[0]!.vorschlag!;
+    expect(gespeichert).toMatchObject({ zustand: 'abgelehnt', quelle: 'llm', modell: 'claude-opus-5-5', begruendung: 'Lief zu schnell.' });
+    // Aus dem Gespeicherten zurückgelesen, nicht neu gerechnet: 2,45 statt der Regelwerk-Schrittweite.
+    expect(await vorschlagUebernehmen('s1', ausShotVorschlag(gespeichert), gespeichert.modell)).toBe(true);
+    expect(bestand.profile[0]!.ziel.mg).toBe(2.45);
+    expect(bestand.shots[0]!.vorschlag).toMatchObject({ zustand: 'uebernommen', quelle: 'llm', modell: 'claude-opus-5-5', sicherheit: 'hoch' });
   });
 
   it('Später: der Vorschlag hängt offen am Shot und steht beim nächsten Shot oben', async () => {

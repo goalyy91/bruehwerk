@@ -6,6 +6,7 @@ import {
   dialinSitzt,
   naechsterShotSatz,
   sicherheitWort,
+  kiVorschlagAnzeige,
   warumZeile,
   vorausgefuellteWerte,
   SHOTS_IM_KONTEXT,
@@ -211,5 +212,52 @@ describe('sicherheitWort (Nachzug E4, Julian 19.12.)', () => {
     expect(sicherheitWort('hoch')).toBe('sicher');
     expect(sicherheitWort('mittel')).toBe('ziemlich sicher');
     expect(sicherheitWort('niedrig')).toBe('unsicher');
+  });
+});
+
+describe('kiVorschlagAnzeige (Nachzug E4b: KI-Vorschlag in der Historie)', () => {
+  const gespeichert = {
+    quelle: 'llm' as const,
+    modell: 'claude-opus-5-5',
+    diagnose: 'Sauer und zu schnell – unterextrahiert',
+    aenderungen: [
+      { parameter: 'mg' as const, alt: 7.2, neu: 7.1 },
+      { parameter: 'output' as const, alt: 40, neu: 38 },
+    ],
+    handgriff: 'Puck vorher gut verteilen.',
+    begruendung: 'Die letzten drei liefen alle unter 25 s.',
+    sicherheit: 'mittel' as const,
+    zustand: 'abgelehnt' as const,
+    ts: Date.UTC(2026, 11, 19, 12),
+  };
+
+  it('zeigt genau, was die KI gesagt hat: Modell, Diagnose, alt → neu, Handgriff, Begründung, Sicherheit, Zustand, Datum', () => {
+    const a = kiVorschlagAnzeige(gespeichert, SCULPTOR.skala);
+    expect(a).toEqual({
+      modell: 'Opus',
+      diagnose: 'Sauer und zu schnell – unterextrahiert',
+      aenderungen: [
+        { parameter: 'mg', name: 'Mahlgrad', alt: '7,20', neu: '7,10' },
+        { parameter: 'output', name: 'Output', alt: '40\u00A0g', neu: '38\u00A0g' },
+      ],
+      handgriff: 'Puck vorher gut verteilen.',
+      begruendung: 'Die letzten drei liefen alle unter 25 s.',
+      sicherheit: 'ziemlich sicher',
+      zustand: 'abgelehnt',
+      datum: '19.12.2026',
+    });
+  });
+
+  it('Regelwerk-Vorschläge und Vorschläge vor E4 bekommen keine KI-Anzeige', () => {
+    expect(kiVorschlagAnzeige({ ...gespeichert, quelle: 'regel' })).toBeUndefined();
+    expect(kiVorschlagAnzeige({ diagnose: 'Unterextraktion', zustand: 'offen' })).toBeUndefined();
+    expect(kiVorschlagAnzeige(undefined)).toBeUndefined();
+  });
+
+  it('Klickmühle: Klicks statt Mahlgrad; unbekanntes Modell heißt „KI“; nur parameter/alt/neu reicht', () => {
+    const a = kiVorschlagAnzeige({ quelle: 'llm', diagnose: 'Channelt', parameter: 'mg', alt: 24, neu: 22, zustand: 'offen' }, C5.skala);
+    expect(a?.modell).toBe('KI');
+    expect(a?.aenderungen).toEqual([{ parameter: 'mg', name: 'Klicks', alt: '24', neu: '22' }]);
+    expect(a?.datum).toBeUndefined();
   });
 });

@@ -41,6 +41,8 @@ const GEPRUEFT: Record<string, string> = {
   'bereiche/shot/DialinBlatt.svelte::a.parameter':
     'pruefeDialinAntwort verwirft doppelte Parameter, ein Vorschlag aendert jeden Parameter hoechstens einmal',
   'muster/Herkunft.svelte::e.art': 'feste Konstante LEGENDE, je Herkunftsart eine Zeile',
+  'bereiche/historie/KiVorschlagKarte.svelte::a.parameter':
+    'gespeichert nur nach pruefeDialinAntwort, die doppelte Parameter verwirft',
   'muster/Auswahl.svelte::option.wert': 'Wert einer Auswahl — zwei gleiche Werte wären keine Auswahl',
   'muster/Sortierliste.svelte::schluessel(eintrag)': 'Schlüsselfunktion des Aufrufers, liefert die Id des Eintrags',
   'muster/Einzelauswahl.svelte::option.wert': 'Wert einer Auswahl — zwei gleiche Werte wären keine Auswahl',
