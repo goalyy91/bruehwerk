@@ -19,6 +19,8 @@
  * (Restmenge unbekannt, Dial-in offen), die keine eigene Datei rechtfertigen.
  */
 
+import { zahl } from './zahl';
+
 /** Reihenfolge ist Bedeutung — Index 0 verdrängt jede andere Art zuerst. */
 export type MeldungsArt = 'sicherungWartet' | 'uebungFaellig' | 'knapp' | 'alt' | 'restUnbekannt' | 'dialinOffen' | 'beobachtung';
 
@@ -124,6 +126,10 @@ export interface ShotFuerKennzahl {
   readonly kaffeeId: string;
   /** Vom Aufrufer aufgeloest: Profil -> Setup -> Bruehgeraet.typ (bestand.bruehgeraetVon). */
   readonly zubereitung?: string;
+  /** Gemessene Zeit in s — nur, wenn sie wirklich gemessen und nicht aus dem Rezept vorausgefüllt ist (E5c). */
+  readonly zeit?: number;
+  /** Röstalter der Packung am Tag des Bezugs, in Tagen (E5c). */
+  readonly roestalterTage?: number;
 }
 
 export interface KaffeeFuerKennzahl {
@@ -192,7 +198,7 @@ export function kennzahlenPool(shots: readonly ShotFuerKennzahl[], kaffees: read
   if (diesenMonat.length > 0) pool.push({ label: 'Bezüge diesen Monat', wert: String(diesenMonat.length) });
 
   const dieseWoche = inFenster(7);
-  if (dieseWoche.length > 0) pool.push({ label: 'Bezüge diese Woche', wert: String(dieseWoche.length) });
+  if (dieseWoche.length > 0) pool.push({ label: LABEL_BEZUEGE_WOCHE, wert: String(dieseWoche.length) });
 
   const letzte30 = inFenster(30);
   if (letzte30.length >= MINDEST_STICHPROBE) {
@@ -201,7 +207,7 @@ export function kennzahlenPool(shots: readonly ShotFuerKennzahl[], kaffees: read
 
     const meistgenutzteId = haeufigster(letzte30.map((s) => s.kaffeeId));
     const meistgenutzterName = meistgenutzteId ? kaffeeById.get(meistgenutzteId)?.name : undefined;
-    if (meistgenutzterName) pool.push({ label: 'Meistgenutzte Bohne · 30 Tage', wert: meistgenutzterName });
+    if (meistgenutzterName) pool.push({ label: LABEL_MEISTGENUTZT, wert: meistgenutzterName });
 
     const zubereitungen = letzte30.map((s) => s.zubereitung).filter((z): z is string => z !== undefined);
     const haeufigsteZubereitung = zubereitungen.length >= MINDEST_STICHPROBE ? haeufigster(zubereitungen) : undefined;
@@ -218,7 +224,46 @@ export function kennzahlenPool(shots: readonly ShotFuerKennzahl[], kaffees: read
   const aktiveBohnen = kaffees.filter((k) => k.aktiv).length;
   if (aktiveBohnen > 0) pool.push({ label: 'Aktive Bohnen im Bestand', wert: String(aktiveBohnen) });
 
+  // E5c (Julian 20.12.): zwei Kennzahlen aus echten Messwerten. Die Zeit nur
+  // vom Espresso — eine Mittelung über Pour Over und Espresso sagte nichts —
+  // und nur gemessen, nie aus dem Rezept vorausgefüllt.
+  const zeiten = dieseWoche
+    .filter((s) => s.zubereitung === 'espresso' && s.zeit !== undefined)
+    .map((s) => s.zeit!);
+  if (zeiten.length >= MINDEST_STICHPROBE) {
+    pool.push({ label: 'Ø Shotzeit diese Woche', wert: `${zahl(mittel(zeiten), { stellen: 0 })}\u00a0s` });
+  }
+  const roestalter = letzte30.map((s) => s.roestalterTage).filter((t): t is number => t !== undefined);
+  if (roestalter.length >= MINDEST_STICHPROBE) {
+    pool.push({ label: 'Röstalter im Schnitt · 30 Tage', wert: `${zahl(mittel(roestalter), { stellen: 0 })}\u00a0Tage` });
+  }
+
   return pool;
+}
+
+function mittel(werte: readonly number[]): number {
+  return werte.reduce((a, b) => a + b, 0) / werte.length;
+}
+
+export const LABEL_MEISTGENUTZT = 'Meistgenutzte Bohne · 30 Tage';
+export const LABEL_BEZUEGE_WOCHE = 'Bezüge diese Woche';
+
+/**
+ * Startbildschirm „Mein nächster Kaffee“ (E5c, Julian 20.12.): zwei feste
+ * Kacheln — meistgenutzte Bohne und Bezüge diese Woche —, dazu eine
+ * wechselnde aus dem übrigen Pool. Fehlt eine feste mangels Daten, bleibt
+ * ihr Platz leer statt mit einer geratenen gefüllt (K64).
+ */
+export function startKennzahlen(pool: readonly Kennzahl[], zufall: () => number = Math.random): {
+  readonly bohne?: Kennzahl;
+  readonly woche?: Kennzahl;
+  readonly wechselnd?: Kennzahl;
+} {
+  const bohne = pool.find((k) => k.label === LABEL_MEISTGENUTZT);
+  const woche = pool.find((k) => k.label === LABEL_BEZUEGE_WOCHE);
+  const rest = pool.filter((k) => k !== bohne && k !== woche);
+  const [wechselnd] = waehleKennzahlen(rest, 1, zufall);
+  return { bohne, woche, wechselnd };
 }
 
 /**

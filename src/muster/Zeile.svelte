@@ -85,7 +85,7 @@
 {#snippet inhalt()}
   {#if icon}<span class="kachel" aria-hidden="true">{@render icon()}</span>{/if}
   <span class="text">
-    <span class="titel" class:akzent class:betont class:gedaempft class:kritisch>{titel}</span>
+    <span class="titel" class:akzent class:navigation={akzent && pfeil} class:betont class:gedaempft class:kritisch>{titel}</span>
     {#if meta}<span class="meta">{meta}</span>{/if}
   </span>
   {#if status}
@@ -244,6 +244,11 @@
   }
   .titel.akzent {
     color: var(--akzent);
+  }
+  /* E5c (Julian 20.12.): Navigationszeile mit Chevron — im Hellen Kupfer
+     wie vor E5, im Dunkeln Tinte wie seit E5 (--zeile-navigation). */
+  .titel.akzent.navigation {
+    color: var(--zeile-navigation);
   }
   .titel.betont {
     font-weight: var(--gw-stark);

@@ -118,10 +118,10 @@
   <Blattliste>
     <!-- E5 (Artboard „Main“): Cloud zuerst, sie läuft ohne Zutun; dann
          die zwei Handgriffe, zuletzt die Sicherungen auf dem Gerät. -->
-    <Blattzeile label="Cloud-Sicherung" meta={statusSatz(cloud, Date.now())} onKlick={onOeffnenCloud} />
+    <Blattzeile label="Cloud-Sicherung" meta={statusSatz(cloud, Date.now())} akzent onKlick={onOeffnenCloud} />
     <Blattzeile label="Datei exportieren" akzent chevron={false} onKlick={datenExportieren} />
     <Blattzeile label="Datei importieren" akzent chevron={false} onKlick={() => dateiEingabe?.click()} />
-    <Blattzeile label="Sicherungen auf dem Gerät" onKlick={onOeffnenSicherungen} />
+    <Blattzeile label="Sicherungen auf dem Gerät" akzent onKlick={onOeffnenSicherungen} />
   </Blattliste>
 </div>
 <input bind:this={dateiEingabe} type="file" accept="application/json" onchange={dateiAusgewaehlt} hidden />

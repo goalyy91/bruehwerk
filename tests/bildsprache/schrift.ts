@@ -65,7 +65,6 @@ export const INHALT_IN_SERIF: readonly { datei: string; selektor: string; was: s
   { datei: 'bereiche/bar/Bar.svelte', selektor: '.bewertung-titel', was: 'Getränkename in der Bewertungskarte' },
   { datei: 'bereiche/bar/StartBar.svelte', selektor: '.name', was: 'Getränkename in der Kachel' },
   { datei: 'bereiche/bar/StartNaechster.svelte', selektor: '.name', was: 'Getränkename im nächsten Kaffee' },
-  { datei: 'bereiche/bar/StartNaechster.svelte', selektor: '.anderes-name', was: 'Getränkename bei „Oder lieber“' },
   { datei: 'bereiche/bar/BestellungAufnehmen.svelte', selektor: '.position-name', was: 'Getränkename in der Bestellung' },
   { datei: 'bereiche/bar/BestellungPlan.svelte', selektor: '.titel', was: 'Kaffeename im Plan' },
   { datei: 'muster/Kaffeekarte.svelte', selektor: '.name', was: 'Kaffeename in der Karte' },

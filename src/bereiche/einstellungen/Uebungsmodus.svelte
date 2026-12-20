@@ -1535,10 +1535,10 @@
     <!-- Kopf der Aromaschule (E5, Lastenheft 4.4, Artboard `A-E5-Aroma`):
          Tageszeit-Zeile, Titel, eine Karte für den nächsten Durchgang und
          drei Kacheln. Kein Satz in Orange, keine Technik im Text. -->
-    <header class="kopf">
-      {#if tageszeitZeile}<p class="tageszeit-zeile">{tageszeitZeile}</p>{/if}
-      <h1 class="schultitel">Aromaschule</h1>
-    </header>
+    <!-- E5c (Julian 20.12.): Überschrift im selben Stil wie die übrigen
+         Hauptbildschirme — Kopfzeile, Serif, groß. -->
+    {#if tageszeitZeile}<p class="tageszeit-zeile">{tageszeitZeile}</p>{/if}
+    <Kopfzeile titel="Aromaschule" gross />
     <section class="naechster" aria-labelledby="naechster-titel">
       <p class="naechster-titel" id="naechster-titel">Nächster Durchgang</p>
       <p class="naechster-meta">{DURCHGANG_GROESSE} Fläschchen · ca. {durchgangsMinuten(DURCHGANG_GROESSE, PAUSE_SEKUNDEN)} Min</p>
@@ -1547,7 +1547,7 @@
         <Knopf stufe="primaer" onKlick={durchgangStarten}>Durchgang starten</Knopf>
       </div>
     </section>
-    <div class="schulkacheln" class:zwei={!verwechseltKachel}>
+    <div class="schulkacheln">
       <Wertkachel label="Sicher" wert={`${sicherAnzahl} / ${alleAromen.length}`} />
       <Wertkachel
         label="Diese Woche"
@@ -1556,7 +1556,9 @@
         onOeffnen={() => (wochenzielOffen = true)}
       />
       {#if verwechseltKachel}
-        <Wertkachel label="Verwechselt" wert={verwechseltKachel} />
+        <!-- E5c: ein Paar aus zwei Namen passt nie in ein Drittel —
+             eigene Zeile über die volle Breite. -->
+        <div class="voll"><Wertkachel label="Verwechselt" wert={verwechseltKachel} /></div>
       {/if}
     </div>
     <WochenzielBlatt bind:offen={wochenzielOffen} />
@@ -1618,7 +1620,7 @@
     <!-- Statistik als eigenständiger Eintrag, abgesetzt von den Übungen. -->
     <div class="statistik-eintrag">
       <Blattliste>
-        <Blattzeile label="Statistik" meta="Woran du arbeitest, was du verwechselst, wie weit du bist" onKlick={onOeffnenStatistik} />
+        <Blattzeile label="Statistik" meta="Woran du arbeitest, was du verwechselst, wie weit du bist" akzent onKlick={onOeffnenStatistik} />
       </Blattliste>
     </div>
     {#if fehler}<p class="fehler">{fehler}</p>{/if}
@@ -2025,20 +2027,11 @@
      mit der Reverse-Vorschlag-Zeile unten die Flaeche, die vorher leer
      unter den Knoepfen stand (Livebetrieb-Rueckmeldung "sieht leer aus"). */
   /* Kopf der Aromaschule (E5, 4.4) — Tageszeit eine Zeile, gedämpft. */
-  .kopf {
-    margin: 0 0 var(--r4);
-  }
   .tageszeit-zeile {
     margin: 0 0 var(--r1);
     font-family: var(--schrift-sans);
     font-size: var(--fs-neben);
     color: var(--gedaempft);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .schultitel {
-    margin: 0;
   }
   .naechster {
     margin: 0 0 var(--r3);
@@ -2073,12 +2066,14 @@
   }
   .schulkacheln {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--r2);
     margin: 0 0 var(--r5);
   }
-  .schulkacheln.zwei {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .schulkacheln .voll {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
   }
   /* Kennzahl-Kacheln — 1:1 aus Bar.svelte übernommen (dort ausführlich
      begründet: Zeilenklammerung, Mindestbreite gegen horizontales Scrollen
@@ -2323,6 +2318,11 @@
     gap: var(--r3);
     margin-bottom: var(--r3);
   }
+  /* E5c: lange Namen („Zartbitterschokolade“) brechen um, statt aus der
+     Karte zu laufen (gefunden von npm run pruefen:mobil). */
+  .aufloesung-kopf > div {
+    min-width: 0;
+  }
   /* Der Deckel: dieselbe runde Nummer wie beim Bereitlegen, hier mit dem
      dünnen Rand in der Familienfarbe. */
   .deckel {
@@ -2359,6 +2359,8 @@
   }
   .aroma-name {
     margin: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
     font-family: var(--schrift);
     font-size: var(--fs-blattitel);
     font-weight: 600;

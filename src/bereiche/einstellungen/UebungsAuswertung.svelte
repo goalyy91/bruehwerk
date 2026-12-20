@@ -26,6 +26,9 @@
     lernstandSatz,
     verwechseltePaare,
     trendSatz,
+    trefferNachTageszeit,
+    tageszeitSatz,
+    MINDEST_ANTWORTEN_TAGESZEIT,
     type VerlaufsPunkt,
   } from '../../domain/uebungsauswertung';
   import { merkhilfeZu } from '../../daten/aroma-merkhilfen';
@@ -186,6 +189,19 @@
   // zeigte echten Fortschritt als Stillstand — dieselbe Begruendung wie bei
   // domain/uebungsauswertung.ts::persoenlicheSchwelle.
   const WOCHEN_VERLAUF = 8;
+  /**
+   * E5c (Julian 20.12.): Umschalter „Gesamt / Nach Tageszeit“. Gesamt ist
+   * die bisherige Auswertung, unverändert; nach Tageszeit die Trefferquote
+   * je Morgen, Mittag, Nachmittag und Abend — ein Block erst ab 30 Antworten.
+   */
+  let ansicht = $state<'gesamt' | 'tageszeit'>('gesamt');
+  const ANSICHTEN = [
+    { wert: 'gesamt', label: 'Gesamt' },
+    { wert: 'tageszeit', label: 'Nach Tageszeit' },
+  ];
+  const tageszeitBloecke = $derived(trefferNachTageszeit(antworten));
+  const tageszeitText = $derived(tageszeitSatz(tageszeitBloecke));
+
   const FORM_OPTIONEN: readonly { wert: Uebungsform; label: string }[] = [
     { wert: 'familie', label: 'Familie' },
     { wert: 'aromaInFamilie', label: 'im Familienkreis' },
@@ -352,6 +368,29 @@
   {:else if antworten.length === 0}
     <p class="satz">Noch kein Übungsdurchgang — die Statistik füllt sich mit dem ersten.</p>
   {:else}
+    <div class="ansicht">
+      <Segment name="Ansicht" optionen={ANSICHTEN} wert={ansicht} onWahl={(w) => (ansicht = w as 'gesamt' | 'tageszeit')} />
+    </div>
+    {#if ansicht === 'tageszeit'}
+      {#if tageszeitText}<p class="einstieg">{tageszeitText}</p>{/if}
+      <div class="tageszeiten">
+        {#each tageszeitBloecke as b (b.key)}
+          <section class="tageszeit" aria-labelledby="tz-{b.key}">
+            <h2 class="tz-titel" id="tz-{b.key}">{b.label}</h2>
+            {#if b.quote !== undefined}
+              <p class="tz-quote zahl">{zahl(b.quote * 100, { stellen: 0 })}&nbsp;%</p>
+              <p class="tz-satz">
+                {b.teilweise > 0 ? `${b.richtig} von ${b.anzahl} getroffen, ${b.teilweise}-mal stimmte die Richtung.` : `${b.richtig} von ${b.anzahl} getroffen.`}
+              </p>
+            {:else}
+              <p class="tz-satz leer">
+                {b.anzahl > 0 ? `Noch zu wenig Daten – ${b.anzahl} von ${MINDEST_ANTWORTEN_TAGESZEIT} Antworten.` : 'Noch zu wenig Daten.'}
+              </p>
+            {/if}
+          </section>
+        {/each}
+      </div>
+    {:else}
     {#if satzOben}<p class="einstieg">{satzOben}</p>{/if}
 
     {#if sichtbar('was-haengt') && arbeitZeilen.length > 0}
@@ -519,10 +558,49 @@
         {/if}
       {/if}
     {/if}
+    {/if}
   {/if}
 {/if}
 
 <style>
+  .ansicht {
+    margin: 0 0 var(--r4);
+  }
+  .tageszeiten {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--r2);
+  }
+  .tageszeit {
+    min-width: 0;
+    padding: var(--r3) var(--r4);
+    background: var(--blatt);
+    border: 1px solid var(--linie);
+    border-radius: var(--r-feld);
+    overflow-wrap: anywhere;
+  }
+  .tz-titel {
+    margin: 0 0 var(--r1);
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-neben);
+    font-weight: var(--gw-stark);
+    color: var(--gedaempft);
+  }
+  .tz-quote {
+    margin: 0;
+    font-family: var(--schrift-serif);
+    font-size: var(--fs-abschnitt);
+    font-weight: var(--gw-titel);
+    color: var(--tinte);
+  }
+  .tz-satz {
+    margin: var(--r1) 0 0;
+    font-size: var(--fs-neben);
+    color: var(--satz);
+  }
+  .tz-satz.leer {
+    color: var(--gedaempft);
+  }
   h2 {
     margin: var(--r5) 0 var(--r2);
   }

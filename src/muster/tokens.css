@@ -262,6 +262,11 @@
   --auf-akzent: var(--h-auf-akzent);
   --primaer: var(--h-primaer);
   --auf-primaer: var(--h-auf-primaer);
+  /* E5c (Julian 20.12.): im Hellen wie vor E5 — aktive Navigation und
+     Navigationszeilen in Kupfer, Schalter an im Akzent. */
+  --navigation-aktiv: var(--h-akzent);
+  --zeile-navigation: var(--h-akzent);
+  --schalter-an: var(--h-akzent);
   --gedrueckt: var(--h-gedrueckt);
   --schalter-aus: var(--h-schalter-aus);
   --gut: var(--h-gut);
@@ -302,6 +307,11 @@
     --auf-akzent: var(--d-auf-akzent);
     --primaer: var(--d-primaer);
     --auf-primaer: var(--d-auf-primaer);
+    /* E5c: Dunkel behält die E5-Farben — Navigation und Zeilen in Tinte,
+       Schalter an = Primärfläche. */
+    --navigation-aktiv: var(--d-tinte);
+    --zeile-navigation: var(--d-tinte);
+    --schalter-an: var(--d-primaer);
     --gedrueckt: var(--d-gedrueckt);
     --schalter-aus: var(--d-schalter-aus);
     --gut: var(--d-gut);
@@ -342,6 +352,11 @@
   --auf-akzent: var(--d-auf-akzent);
   --primaer: var(--d-primaer);
   --auf-primaer: var(--d-auf-primaer);
+  /* E5c: Dunkel behält die E5-Farben — Navigation und Zeilen in Tinte,
+     Schalter an = Primärfläche. */
+  --navigation-aktiv: var(--d-tinte);
+  --zeile-navigation: var(--d-tinte);
+  --schalter-an: var(--d-primaer);
   --gedrueckt: var(--d-gedrueckt);
   --schalter-aus: var(--d-schalter-aus);
   --gut: var(--d-gut);
@@ -377,7 +392,6 @@
   --gedaempft-tief: var(--gedaempft);
   --fuellung: var(--primaer); /* Primärfläche (E5: eigene Rolle) */
   --auf-fuellung: var(--auf-primaer);
-  --schalter-an: var(--primaer); /* E5: Schalter an = Primärfläche */
   --fuellung-leicht: var(--akzent-flaeche);
   --badge: var(--akzent-flaeche);
 }

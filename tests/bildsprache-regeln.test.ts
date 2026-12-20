@@ -26,13 +26,3 @@ describe('Knopftext beginnt groß (E5, Lastenheft 2)', () => {
   });
 });
 
-describe('Navigationszeile in Tinte (E5, Lastenheft 2)', () => {
-  const r = regel('Navigationszeile (mit Chevron) im Akzent statt in Tinte');
-  it('schlägt bei einer Zeile mit Chevron im Akzent an', () => {
-    expect(r.pruefen('<Zeile titel="Statistik" akzent onKlick={() => go()} />', 'test.svelte')).toBe(true);
-  });
-  it('lässt Aktionen ohne Chevron und normale Zeilen stehen', () => {
-    expect(r.pruefen('<Zeile titel="Datei exportieren" akzent chevron={false} onKlick={() => go()} />', 'test.svelte')).toBe(false);
-    expect(r.pruefen('<Zeile titel="Statistik" onKlick={() => go()} />', 'test.svelte')).toBe(false);
-  });
-});

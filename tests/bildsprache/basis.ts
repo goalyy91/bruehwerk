@@ -51,17 +51,6 @@ export const REGELN: readonly Regel[] = [
     },
   },
   {
-    /**
-     * E5 (Lastenheft E5+E6, Abschnitt 2): weniger Kupfer. Eine Zeile, die
-     * nur woandershin fuehrt (Chevron), schreibt ihr Label in Tinte; Kupfer
-     * bleibt echten Aktionen wie „+ Packung“ — die tragen keinen Chevron.
-     */
-    gilt: 'bereiche',
-    name: 'Navigationszeile (mit Chevron) im Akzent statt in Tinte',
-    pruefen: (s: string) =>
-      [...s.matchAll(/<(?:Blattzeile|Zeile)\b(?:=>|[^>])*>/g)].some((m) => /\sakzent[\s/>=]/.test(m[0]) && !/chevron=\{false\}/.test(m[0])),
-  },
-  {
     gilt: 'bereiche',
     name: 'eigener Gruppenkopf statt des globalen h2 aus tokens.css',
     pruefen: (s: string) => /^\s*\.gruppenkopf\s*\{/m.test(s),
