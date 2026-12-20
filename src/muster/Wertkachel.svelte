@@ -74,11 +74,6 @@
     color: var(--tinte);
     text-align: left;
     font: inherit;
-    /* E5c: kein Text läuft je über die Kachel hinaus — lange Namen
-       („Mandel · Haselnuss“, Bohnennamen) brechen um. */
-    min-width: 0;
-    max-width: 100%;
-    overflow-wrap: anywhere;
   }
   .bedienbar {
     width: 100%;
@@ -112,15 +107,11 @@
   }
   .wertzeile {
     display: flex;
-    flex-wrap: wrap;
-    max-width: 100%;
-    min-width: 0;
     align-items: baseline;
     gap: var(--r1);
   }
   /* Serif bewusst: große Zahl, Anzeige (Lastenheft 3). */
   .wert {
-    min-width: 0;
     font-family: var(--schrift-serif);
     font-size: var(--fs-abschnitt);
     font-weight: var(--gw-titel);

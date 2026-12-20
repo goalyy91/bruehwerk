@@ -9,9 +9,9 @@
   // es ist eine einzelne Wahl, kein Wert, den man in Schritten einstellt.
   import { untrack } from 'svelte';
   import { bestand, schreiben } from '../bestand.svelte';
-  import { shotKorrigieren, shotLoeschen, sternUmschalten, sternGesperrt } from '../shotAktionen';
-  import { hatStern, urteilStufe } from '../../domain/tasting';
-  import SternKnopf from '../../muster/SternKnopf.svelte';
+  import { shotKorrigieren, shotLoeschen, sternSetzen } from '../shotAktionen';
+  import { hatStern } from '../../domain/tasting';
+  import Schalter from '../../muster/Schalter.svelte';
   import { mahlLabel, mahlStellen, mahlText } from '../../domain/rezept';
   import { mitEinheit } from '../../domain/zahl';
   import Sheet from '../../muster/Sheet.svelte';
@@ -54,6 +54,16 @@
     }
   }
 
+  async function sternAendern(an: boolean) {
+    if (!shot) return;
+    try {
+      if (an && shot.urteil !== 'okay') await schreiben('shot', { ...shot, urteil: 'okay', stern: true });
+      else await sternSetzen(shot.id, an);
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : String(e);
+    }
+  }
+
   function geaendert(a: ZielWerte, b: ZielWerte): boolean {
     const felder = ['input', 'mg', 'output', 'pre', 'zeit', 'kt', 'rpm'] as const;
     return felder.some((f) => a[f] !== b[f]);
@@ -74,23 +84,10 @@
     void shotLoeschen(id);
   }
 
-  /**
-   * E5c (Julian 20.12.: „Diagnose oder Verkostung führt zurück in die
-   * Historie“): erst das Sheet zu — samt seinem Verlaufseintrag —, dann
-   * navigieren. Vorher lief onDetails sofort, und das verspätete
-   * history.back() des Sheets nahm den neuen Bildschirm gleich wieder weg.
-   */
-  let blatt = $state<Sheet | undefined>();
-  let detailsVorgemerkt: string | undefined;
   function details() {
-    detailsVorgemerkt = shotId;
-    blatt?.schliessen();
-  }
-  function geschlossen() {
-    void beimSchliessen();
-    const id = detailsVorgemerkt;
-    detailsVorgemerkt = undefined;
-    if (id) onDetails(id);
+    const id = shotId;
+    offen = false;
+    onDetails(id);
   }
 
   function datumZeit(ts: number): string {
@@ -109,27 +106,18 @@
   const zeitLabel = $derived(bruehgeraet?.fuehrungswert === 'durchlaufzeit' ? 'Durchlaufzeit' : 'Zeit');
 </script>
 
-<Sheet bind:this={blatt} bind:offen titel="Shot" fertigText="Fertig" onGeschlossen={geschlossen}>
+<Sheet bind:offen titel="Shot" fertigText="Fertig" onGeschlossen={() => void beimSchliessen()}>
   {#if shot && entwurf}
     <div class="sheet-inhalt">
-      <!-- E5c: Stern wie im Shot-Blatt — Knopf oben rechts, Marke unter dem Titel. -->
-      <div class="kopf">
-        <div class="namen">
-          <p class="name">{bestand.kaffees.find((k) => k.id === shot.kaffeeId)?.name ?? 'Shot'}</p>
-          <p class="meta">{profil ? bestand.rezeptName(profil) : ''} · {datumZeit(shot.ts)}</p>
-          {#if hatStern(shot) && urteilStufe(shot.urteil) === 'okay'}<p class="marke">★ Bester bisher</p>{/if}
-        </div>
-        <SternKnopf
-          an={hatStern(shot) && urteilStufe(shot.urteil) === 'okay'}
-          gesperrt={urteilStufe(shot.urteil) !== 'okay'}
-          onWahl={(an) => void sternUmschalten(shot.id, an)}
-          onGesperrt={sternGesperrt}
-        />
-      </div>
+      <p class="name">{bestand.kaffees.find((k) => k.id === shot.kaffeeId)?.name ?? 'Shot'}</p>
+      <p class="meta">{profil ? bestand.rezeptName(profil) : ''} · {datumZeit(shot.ts)}</p>
 
       <div class="block">
         <h2>Urteil</h2>
         <Segment optionen={URTEILE} wert={urteilWert} onWahl={(w) => void urteilSetzen(w)} />
+        <Blattliste>
+          <Schalter label="☆ Bester bisher" an={hatStern(shot)} onWahl={(an) => void sternAendern(an)} />
+        </Blattliste>
       </div>
 
       <div class="block">
@@ -201,24 +189,7 @@
     font-family: var(--schrift-sans);
     font-size: var(--fs-meta);
     color: var(--gedaempft);
-    margin: var(--r1) 0 0;
-  }
-  .kopf {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--r3);
-  }
-  .namen {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .marke {
-    margin: var(--r1) 0 0;
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-neben);
-    font-weight: var(--gw-stark);
-    color: var(--akzent);
+    margin: calc(-1 * var(--r3)) 0 0;
   }
   h2 {
     margin: 0 0 var(--r-kachelabstand);

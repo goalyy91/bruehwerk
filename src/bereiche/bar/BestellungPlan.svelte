@@ -34,9 +34,6 @@
   import { durchgaengeSchreiben, durchgaengeVon, planen, positionenVon } from './bestellungPlanen';
   import { verschnittNehmer } from '../../domain/plan';
   import Auswahlchips from '../../muster/Auswahlchips.svelte';
-  import Zeile from '../../muster/Zeile.svelte';
-  import BezugErfassen from './BezugErfassen.svelte';
-  import { mitEinheit } from '../../domain/zahl';
   import type { Durchgang, Position } from '../../daten/schema';
 
   let { onZurueck, onFertig }: { onZurueck: () => void; onFertig: () => void } = $props();
@@ -216,26 +213,6 @@
     }
   }
 
-  /**
-   * E5c: Werte je Bezug. Die Zeile unter der Karte öffnet ein Blatt mit den
-   * Rezeptwerten; gespeichert wird am Shot des Bezugs.
-   */
-  let erfassen = $state<{ durchgang: Durchgang; titel: string } | undefined>(undefined);
-  let erfassenOffen = $state(false);
-  function erfassenOeffnen(d: Durchgang, i: number, k: Karte) {
-    erfassen = { durchgang: d, titel: k.durchgaenge.length > 1 ? `Bezug ${i + 1} · ${kaffeeName(k.kaffeeId)}` : `Bezug · ${kaffeeName(k.kaffeeId)}` };
-    erfassenOffen = true;
-  }
-  function bezugTitel(k: Karte, i: number): string {
-    return k.durchgaenge.length > 1 ? `Bezug ${i + 1} · Werte` : 'Werte erfassen';
-  }
-  function bezugMeta(d: Durchgang): string {
-    const shot = d.shotId ? bestand.shots.find((s) => s.id === d.shotId) : undefined;
-    const gemessen = shot && (shot.vorausgefuellt?.length ?? 3) < 3;
-    if (!shot || !gemessen) return 'aus dem Rezept · antippen zum Erfassen';
-    return `${mitEinheit(shot.ist.output, 'g', { stellen: 1 })} · ${mitEinheit(shot.ist.zeit, 's', { stellen: 0 })} erfasst`;
-  }
-
   async function verschnittWeglegen(k: Karte) {
     const b = bestellung;
     if (!b) return;
@@ -290,9 +267,6 @@
               <span class="fuer">{fuerZeile(k)}</span>
             </span>
           </button>
-          {#each k.durchgaenge as d, i (d.id)}
-            <Zeile titel={bezugTitel(k, i)} meta={bezugMeta(d)} onKlick={() => erfassenOeffnen(d, i, k)} />
-          {/each}
           {@const kandidaten = nehmer(k)}
           {#if kandidaten.length > 0}
             <div class="rest">
@@ -319,12 +293,6 @@
   {/if}
 
   {#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
-
-  {#if erfassen}
-    {#key erfassen.durchgang.id}
-      <BezugErfassen durchgang={erfassen.durchgang} titel={erfassen.titel} bind:offen={erfassenOffen} onGespeichert={(text) => melden({ text })} />
-    {/key}
-  {/if}
 
   <div class="unten" use:untereAktion>
     <Knopf stufe={allesFertig ? 'primaer' : 'sekundaer'} onKlick={() => void abschliessen()}>{allesFertig ? 'Fertig' : 'Später weitermachen'}</Knopf>

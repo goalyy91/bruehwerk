@@ -13,14 +13,8 @@
   //     „Was war los?“, dann „Vorschlag holen“) — derselbe Weg wie die
   //     Bewertungskarte nach einer Bestellung (E6, 5.4).
   //   - „Werte anpassen“ öffnet die Erfassung, wenn man gemessen hat.
-  // Darunter (E5c, Julian 20.12.) die Zeile „Anderes Getränk“, standardmäßig
-  // zugeklappt: aufgeklappt die üblichen Kandidaten als Chips (feste
-  // Reihenfolge, der gezeigte ist gewählt) und als letzter Chip „Alle
-  // Getränke …“ — ein Blatt mit allen aktiven Getränken, auch denen, die nie
-  // unter den Kandidaten auftauchen (Pour Over). Antippen macht das Getränk
-  // zur Karte, nichts wird dabei gebucht. Darunter „Für mehrere“, kleiner.
-  // Der Zwei-Tap-Pfad (App auf → „Passt“) bleibt unberührt: die Karte steht
-  // oben, alles Neue liegt darunter und ist zugeklappt.
+  // Darunter „Oder lieber …“: die nächsten Kandidaten; antippen macht sie
+  // zur Karte, nichts wird dabei gebucht.
   import { bestand } from '../bestand.svelte';
   import { rangiereGetraenke } from '../../domain/ranking';
   import { naechsteKandidaten, type NaechsterKandidat } from '../../domain/start';
@@ -30,21 +24,16 @@
   import { quittieren, shotMitRezeptwerten } from '../shotAktionen';
   import Urteil from '../../muster/Urteil.svelte';
   import Knopf from '../../muster/Knopf.svelte';
-  import Auswahlchips from '../../muster/Auswahlchips.svelte';
-  import Sheet from '../../muster/Sheet.svelte';
-  import Zeile from '../../muster/Zeile.svelte';
   import Schnellweg from './Schnellweg.svelte';
 
   let {
     onOeffnenShot,
     onOeffnenHistorieShot,
     onOeffnenKaffee,
-    onFuerMehrere,
   }: {
     onOeffnenShot: (kaffeeId: string, profilId: string) => void;
     onOeffnenHistorieShot: (shotId: string) => void;
     onOeffnenKaffee: (kaffeeId: string) => void;
-    onFuerMehrere: () => void;
   } = $props();
 
   let schnellweg = $state<Schnellweg | undefined>();
@@ -60,52 +49,9 @@
     return naechsteKandidaten(rangiert, eigene, new Set(bestand.kaffees.filter((k) => k.aktiv).map((k) => k.id)), 4);
   });
 
-  /** Alle aktiven Getränke, gerankt — für „Alle Getränke …“. */
-  const alleGetraenke = $derived.by(() => {
-    if (!standardPerson) return [];
-    const aktive = bestand.getraenke.filter((g) => g.aktiv);
-    return rangiereGetraenke(bestand.gezaehltePositionen(), aktive, standardPerson.id, Date.now());
-  });
-
   let gewaehltId = $state<string | undefined>(undefined);
-  /**
-   * Ein Getränk aus „Alle Getränke …“, das nicht unter den Kandidaten ist:
-   * Bohne wie beim Schnellweg (die zuletzt dafür genommene), sonst offen.
-   */
-  const extra = $derived.by((): NaechsterKandidat | undefined => {
-    if (!gewaehltId || kandidaten.some((k) => k.getraenkId === gewaehltId)) return undefined;
-    if (!bestand.getraenke.some((g) => g.id === gewaehltId && g.aktiv)) return undefined;
-    return { getraenkId: gewaehltId, kaffeeId: schnellweg?.bekannteBohne(gewaehltId), anzahl: 0, fenster: 0 };
-  });
-  const aktuell = $derived(extra ?? kandidaten.find((k) => k.getraenkId === gewaehltId) ?? kandidaten[0]);
-
-  let anderesOffen = $state(false);
-  let alleOffen = $state(false);
-  let alleBlatt = $state<Sheet | undefined>();
-  let vorgemerkt: string | undefined;
-  const ALLE = '__alle';
-  const chipOptionen = $derived([
-    ...kandidaten.map((k) => ({ wert: k.getraenkId, label: getraenkName(k.getraenkId) })),
-    ...(extra ? [{ wert: extra.getraenkId, label: getraenkName(extra.getraenkId) }] : []),
-    { wert: ALLE, label: 'Alle Getränke …' },
-  ]);
-  function chipWahl(w: string[]) {
-    const id = w[0];
-    if (id === ALLE) {
-      alleOffen = true;
-      return;
-    }
-    if (id) anderesWaehlen(id);
-  }
-  function ausAlle(id: string) {
-    vorgemerkt = id;
-    alleBlatt?.schliessen();
-  }
-  function alleZu() {
-    const id = vorgemerkt;
-    vorgemerkt = undefined;
-    if (id) anderesWaehlen(id);
-  }
+  const aktuell = $derived(kandidaten.find((k) => k.getraenkId === gewaehltId) ?? kandidaten[0]);
+  const andere = $derived(kandidaten.filter((k) => k !== aktuell));
 
   const getraenk = $derived(aktuell ? bestand.getraenke.find((g) => g.id === aktuell.getraenkId) : undefined);
   const kaffee = $derived(aktuell?.kaffeeId ? bestand.kaffees.find((k) => k.id === aktuell.kaffeeId) : undefined);
@@ -129,6 +75,10 @@
       : [],
   );
 
+  function kurz(k: NaechsterKandidat): string {
+    const name = k.kaffeeId ? bestand.kaffees.find((x) => x.id === k.kaffeeId)?.name : undefined;
+    return name ?? 'Bohne offen';
+  }
   function getraenkName(id: string): string {
     return bestand.getraenke.find((g) => g.id === id)?.name ?? '?';
   }
@@ -177,9 +127,6 @@
     </div>
 
     {#if werte.length > 0}
-      <!-- E5c: Werte in einer Zeile statt drei Kacheln — die Karte wird
-           kompakter, „Passt“ rückt nach oben. Reihenfolge K5: Input,
-           Mahlgrad, Output. -->
       <dl class="werte">
         {#each werte as w (w.label)}
           <div class="wert">
@@ -221,45 +168,18 @@
 
   <Schnellweg bind:this={schnellweg} {onOeffnenShot} />
 
+  {#if andere.length > 0}
+    <h2>Oder lieber …</h2>
+    <div class="andere">
+      {#each andere as k (k.getraenkId)}
+        <button type="button" class="anderes druck" onclick={() => anderesWaehlen(k.getraenkId)}>
+          <span class="anderes-name">{getraenkName(k.getraenkId)}</span>
+          <span class="anderes-bohne">{kurz(k)}</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
 {/if}
-
-{#if alleGetraenke.length > 0}
-  <section class="anderes">
-    <button
-      type="button"
-      class="aufklapper druck"
-      aria-expanded={anderesOffen}
-      aria-controls="anderes-getraenk"
-      onclick={() => (anderesOffen = !anderesOffen)}
-    >
-      <span>Anderes Getränk</span>
-      <svg class="pfeil" class:offen={anderesOffen} viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-    </button>
-    {#if anderesOffen}
-      <div class="chips" id="anderes-getraenk">
-        <Auswahlchips
-          name="Anderes Getränk"
-          optionen={chipOptionen}
-          gewaehlt={aktuell ? [aktuell.getraenkId] : []}
-          pflicht
-          onWahl={chipWahl}
-        />
-      </div>
-    {/if}
-  </section>
-{/if}
-
-<div class="mehrere">
-  <Knopf stufe="sekundaer" onKlick={onFuerMehrere}>Für mehrere</Knopf>
-</div>
-
-<Sheet bind:this={alleBlatt} bind:offen={alleOffen} titel="Alle Getränke" onGeschlossen={alleZu}>
-  <div class="liste">
-    {#each alleGetraenke as g (g.id)}
-      <Zeile titel={g.name} chevron={false} onKlick={() => ausAlle(g.id)} />
-    {/each}
-  </div>
-</Sheet>
 
 <style>
   .karte {
@@ -301,16 +221,15 @@
     padding: var(--r1) var(--r2);
   }
   .werte {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: var(--r4);
-    row-gap: var(--r1);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--r2);
     margin: 0;
   }
   .wert {
-    display: flex;
-    align-items: baseline;
-    gap: var(--r1);
+    background: var(--grund);
+    border-radius: var(--r-feld);
+    padding: var(--r2) var(--r3);
     min-width: 0;
   }
   dt {
@@ -320,7 +239,6 @@
   dd {
     margin: 0;
     font-size: var(--fs-text);
-    font-weight: var(--gw-stark);
     color: var(--tinte);
   }
   .frage {
@@ -359,53 +277,35 @@
     text-decoration: underline;
     cursor: pointer;
   }
-  .anderes {
-    margin-top: var(--r3);
-    background: var(--blatt);
-    border-radius: var(--r-karte);
-    box-shadow: var(--schatten-karte);
+  .andere {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: var(--r2);
   }
-  .aufklapper {
-    width: 100%;
+  .anderes {
     min-height: var(--zeile);
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--r3);
-    padding: 0 var(--r4);
-    border: none;
-    border-radius: var(--r-karte);
-    background: transparent;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: var(--r2) var(--r3);
+    border: 1px solid var(--linie);
+    border-radius: var(--r-feld);
+    background: var(--blatt);
     color: var(--tinte);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-text);
-    font-weight: var(--gw-stark);
     text-align: left;
     cursor: pointer;
   }
-  .aufklapper:active {
+  .anderes:active {
     background: var(--gedrueckt);
   }
-  .pfeil {
-    width: 20px;
-    height: 20px;
-    flex: none;
+  .anderes-name {
+    font-family: var(--schrift-serif);
+    font-size: var(--fs-text);
+    font-weight: var(--gw-name);
+  }
+  .anderes-bohne {
+    font-size: var(--fs-klein);
     color: var(--gedaempft);
-    transition: transform var(--t-auswahl) var(--e-rein);
-  }
-  .pfeil.offen {
-    transform: rotate(180deg);
-  }
-  .chips {
-    padding: 0 var(--r4) var(--r4);
-  }
-  .mehrere {
-    display: flex;
-    justify-content: center;
-    margin-top: var(--r3);
-  }
-  .liste {
-    display: flex;
-    flex-direction: column;
   }
 </style>

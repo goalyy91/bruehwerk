@@ -143,7 +143,7 @@
   {/if}
 </div>
 
-<Sheet bind:this={sheet} bind:offen titel={sheetTitel} hoch={suchbar} onGeschlossen={geschlossen}>
+<Sheet bind:this={sheet} bind:offen titel={sheetTitel} onGeschlossen={geschlossen}>
   {#if suchbar}
     <div class="suche">
       <input

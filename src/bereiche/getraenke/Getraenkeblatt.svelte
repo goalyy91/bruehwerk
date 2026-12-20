@@ -41,26 +41,6 @@
   const bestehend = $derived(getraenkId ? bestand.getraenke.find((g) => g.id === getraenkId) : undefined);
   const vorlage = $derived(vorlageId ? bestand.getraenke.find((g) => g.id === vorlageId) : undefined);
 
-  /**
-   * E5c: ein neues, leeres Getränk (vorlageId „leer“). Ausgangswerte wie die
-   * meisten der neun: ein ganzer Bezug am Siebträger, ohne Ausgleich, Extra
-   * Shot möglich, Frische „normal“. Name und Kategorie füllt man selbst.
-   */
-  function leeresGetraenk(): Getraenk {
-    const geraet = bestand.bruehgeraete.find((b) => b.typ === 'espresso') ?? bestand.bruehgeraete[0];
-    return {
-      id: neueId(),
-      name: '',
-      aktiv: true,
-      kategorie: '',
-      zubereitung: geraet?.typ ?? 'espresso',
-      basis: { bruehgeraetId: geraet?.id ?? '', anteilBezug: 'ganz', ausVorrat: false },
-      ausgleich: null,
-      extraShotMoeglich: true,
-      empfindlichkeit: 5,
-    };
-  }
-
   function ausVorlage(v: Getraenk): Getraenk {
     return { ...$state.snapshot(v), id: neueId(), name: `${v.name} Kopie` };
   }
@@ -72,7 +52,6 @@
     untrack(() => {
       if (bestehend) return $state.snapshot(bestehend);
       if (vorlage) return ausVorlage(vorlage);
-      if (vorlageId === 'leer') return leeresGetraenk();
       return undefined;
     }),
   );
@@ -133,18 +112,6 @@
   async function speichern() {
     if (!entwurf) return;
     fehler = undefined;
-    if (!entwurf.name.trim()) {
-      fehler = 'Gib dem Getränk einen Namen';
-      return;
-    }
-    if (!entwurf.kategorie.trim()) {
-      fehler = 'Gib eine Kategorie an, z. B. „Milchgetränk“';
-      return;
-    }
-    if (!entwurf.basis.bruehgeraetId) {
-      fehler = 'Wähle ein Brühgerät unter „Bezug“';
-      return;
-    }
     try {
       await schreiben('getraenk', entwurf);
       onGespeichert(entwurf.id);
