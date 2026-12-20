@@ -5,6 +5,7 @@
   import Rahmen from './bereiche/Rahmen.svelte';
   import { automatikStarten } from './daten/cloud';
   import { bestand } from './bereiche/bestand.svelte';
+  import Fehleranzeige from './bereiche/Fehleranzeige.svelte';
 
   // Cloud-Sicherung (14.11.2026): sichert verzögert nach jeder Änderung und
   // beim Wechsel in den Hintergrund; holt beim Start und bei jeder Rückkehr
@@ -12,4 +13,11 @@
   $effect(() => automatikStarten(undefined, () => void bestand.laden()));
 </script>
 
-<Rahmen />
+<!-- Ein Fehler beim Aufbau zeigt seine Meldung statt eines leeren
+     Bildschirms (20.12.2026, Fehleranzeige.svelte). -->
+<svelte:boundary onerror={(e) => console.error(e)}>
+  <Rahmen />
+  {#snippet failed(fehler)}
+    <Fehleranzeige {fehler} onNeuLaden={() => location.reload()} />
+  {/snippet}
+</svelte:boundary>
