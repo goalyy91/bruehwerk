@@ -8,6 +8,7 @@ import {
   anzahlUebungFaellig,
   kennzahlenPool,
   waehleKennzahlen,
+  startKennzahlen,
   meistgenutzteKaffeeId,
   type Meldungskandidat,
 } from './hinweise';
@@ -274,5 +275,55 @@ describe('waehleKennzahlen', () => {
     ];
     const ergebnis = waehleKennzahlen(pool, 2, () => 0.99);
     expect(ergebnis.map((k) => k.label)).toEqual(['C', 'B']);
+  });
+});
+
+describe('E5c · Kennzahlen am Startbildschirm', () => {
+  const jetzt = new Date(2026, 11, 20, 9).getTime();
+  const tag = 24 * 60 * 60 * 1000;
+  const kaffees = [
+    { id: 'a', name: 'Kenia', aktiv: true, entkoffeiniert: false },
+    { id: 'b', name: 'Nord', aktiv: true, entkoffeiniert: false },
+  ];
+  it('Ø Shotzeit nur aus gemessenen Espresso-Zeiten der Woche, ab drei', () => {
+    const zwei = kennzahlenPool(
+      [
+        { ts: jetzt - tag, kaffeeId: 'a', zubereitung: 'espresso', zeit: 28 },
+        { ts: jetzt - tag, kaffeeId: 'a', zubereitung: 'espresso', zeit: 30 },
+        { ts: jetzt - tag, kaffeeId: 'a', zubereitung: 'pourover', zeit: 200 },
+      ],
+      kaffees,
+      jetzt,
+    );
+    expect(zwei.find((k) => k.label.startsWith('Ø Shotzeit'))).toBeUndefined();
+    const drei = kennzahlenPool(
+      [27, 28, 32].map((zeit) => ({ ts: jetzt - tag, kaffeeId: 'a', zubereitung: 'espresso', zeit })),
+      kaffees,
+      jetzt,
+    );
+    expect(drei.find((k) => k.label === 'Ø Shotzeit diese Woche')?.wert).toBe('29\u00a0s');
+  });
+  it('Röstalter im Schnitt über 30 Tage', () => {
+    const pool = kennzahlenPool(
+      [10, 12, 14].map((t) => ({ ts: jetzt - 2 * tag, kaffeeId: 'a', roestalterTage: t })),
+      kaffees,
+      jetzt,
+    );
+    expect(pool.find((k) => k.label === 'Röstalter im Schnitt · 30 Tage')?.wert).toBe('12\u00a0Tage');
+  });
+  it('startKennzahlen: Bohne und Woche fest, eine wechselnde aus dem Rest', () => {
+    const pool = kennzahlenPool(
+      [0, 1, 2].map((i) => ({ ts: jetzt - i * tag, kaffeeId: 'a', zubereitung: 'espresso' })),
+      kaffees,
+      jetzt,
+    );
+    const k = startKennzahlen(pool, () => 0);
+    expect(k.bohne?.wert).toBe('Kenia');
+    expect(k.woche?.wert).toBe('3');
+    expect(k.wechselnd).toBeDefined();
+    expect([k.bohne?.label, k.woche?.label]).not.toContain(k.wechselnd?.label);
+  });
+  it('startKennzahlen ohne Daten: alles leer', () => {
+    expect(startKennzahlen([])).toEqual({ bohne: undefined, woche: undefined, wechselnd: undefined });
   });
 });

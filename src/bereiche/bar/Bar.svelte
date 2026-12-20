@@ -29,6 +29,7 @@
     anzahlUebungFaellig,
     kennzahlenPool,
     waehleKennzahlen,
+    startKennzahlen,
     meistgenutzteKaffeeId,
     type MeldungsArt,
     type Kennzahl,
@@ -291,6 +292,8 @@
    * Shot-Änderung.
    */
   let kennzahlenAuswahl = $state<readonly Kennzahl[]>([]);
+  /** E5c: „Mein nächster Kaffee“ — Bohne und Woche fest, eine wechselnd. */
+  let startZahlen = $state<ReturnType<typeof startKennzahlen>>({});
   $effect(() => {
     if (!bestand.geladen) return;
     untrack(() => {
@@ -298,12 +301,24 @@
         const profil = bestand.profile.find((p) => p.id === profilId);
         return profil ? bestand.bruehgeraetVonProfil(profil)?.typ : undefined;
       };
+      const chargeById = new Map(bestand.chargen.map((c) => [c.id, c]));
       const pool = kennzahlenPool(
-        bestand.shots.map((s) => ({ ts: s.ts, kaffeeId: s.kaffeeId, zubereitung: zubereitungVonShot(s.profilId) })),
+        bestand.shots.map((s) => {
+          const charge = chargeById.get(s.chargeId);
+          return {
+            ts: s.ts,
+            kaffeeId: s.kaffeeId,
+            zubereitung: zubereitungVonShot(s.profilId),
+            // E5c: nur gemessene Zeiten, nie die aus dem Rezept vorausgefüllte.
+            zeit: s.vorausgefuellt?.includes('zeit') ? undefined : s.ist.zeit,
+            roestalterTage: charge ? altersTage(charge.roestdatum, s.ts) : undefined,
+          };
+        }),
         bestand.kaffees.map((k) => ({ id: k.id, name: k.name, aktiv: k.aktiv, entkoffeiniert: k.entkoffeiniert })),
         Date.now(),
       );
       kennzahlenAuswahl = waehleKennzahlen(pool, 2);
+      startZahlen = startKennzahlen(pool);
     });
   });
 
@@ -418,8 +433,7 @@
 
 <div class="variante">
   {#if variante === 'naechster'}
-    <StartNaechster {onOeffnenShot} {onOeffnenHistorieShot} {onOeffnenKaffee} />
-    <Knopf stufe="sekundaer" onKlick={onOeffnenBestellung}>Für mehrere</Knopf>
+    <StartNaechster {onOeffnenShot} {onOeffnenHistorieShot} {onOeffnenKaffee} onFuerMehrere={onOeffnenBestellung} />
   {:else}
     <StartBar bind:this={startBar} {onOeffnenShot} />
     <div class="knopfreihe">
@@ -462,7 +476,20 @@
 
 <!-- Fuß: zwei Kennzahlen aus dem Fakten-Pool (Rückmeldung 2026-09-06), seit
      E5 als Wertkachel aus dem Baukasten. -->
-{#if kennzahlenAuswahl.length > 0}
+{#if variante === 'naechster'}
+  <!-- E5c (Julian 20.12.): ganz unten wieder Statistik — meistgenutzte
+       Bohne über die volle Breite (Namen sind lang), darunter Bezüge diese
+       Woche und eine wechselnde Kennzahl aus echten Daten. -->
+  {#if startZahlen.bohne || startZahlen.woche || startZahlen.wechselnd}
+    <div class="kennzahlen">
+      {#if startZahlen.bohne}
+        <div class="voll"><Wertkachel label={startZahlen.bohne.label} wert={startZahlen.bohne.wert} /></div>
+      {/if}
+      {#if startZahlen.woche}<Wertkachel label={startZahlen.woche.label} wert={startZahlen.woche.wert} />{/if}
+      {#if startZahlen.wechselnd}<Wertkachel label={startZahlen.wechselnd.label} wert={startZahlen.wechselnd.wert} />{/if}
+    </div>
+  {/if}
+{:else if kennzahlenAuswahl.length > 0}
   <div class="kennzahlen" class:einzeln={kennzahlenAuswahl.length === 1}>
     {#each kennzahlenAuswahl as fakt, i (i)}
       <Wertkachel label={fakt.label} wert={String(fakt.wert)} />
@@ -597,6 +624,11 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--r-kachelabstand);
+  }
+  .kennzahlen .voll {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
   }
   .kennzahlen.einzeln {
     grid-template-columns: 1fr;

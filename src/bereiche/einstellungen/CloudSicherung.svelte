@@ -249,7 +249,7 @@
     />
     <Blattzeile label="Token ersetzen" meta={zustand.letzterFehler?.includes('Token') ? 'abgelaufen? hier erneuern' : undefined} akzent chevron={false} onKlick={() => (tokenFeldOffen = !tokenFeldOffen)} />
     {#if commitsUrl}
-      <Blattzeile label="Versionen auf GitHub" meta={zustand.zugang.repo} onKlick={() => window.open(commitsUrl, '_blank', 'noopener')} />
+      <Blattzeile label="Versionen auf GitHub" meta={zustand.zugang.repo} akzent onKlick={() => window.open(commitsUrl, '_blank', 'noopener')} />
     {/if}
     <Blattzeile
       label={bestaetigen === 'trennen' ? 'wirklich trennen?' : 'trennen'}

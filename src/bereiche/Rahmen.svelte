@@ -230,6 +230,7 @@
     {:else if route.name === 'getraenke'}
       <GetraenkeListe
         onOeffnen={(id) => navigation.gehe({ name: 'getraenk', id })}
+        onNeu={() => navigation.gehe({ name: 'getraenkNeu', vorlageId: 'leer' })}
         onZurueck={() => navigation.zurueck()}
       />
     {:else if route.name === 'getraenk'}
@@ -512,7 +513,8 @@
     line-height: 1.1;
   }
   .eintrag.aktiv {
-    color: var(--tinte);
+    /* E5c: im Hellen Kupfer wie vor E5, im Dunkeln Tinte (tokens.css). */
+    color: var(--navigation-aktiv);
     font-weight: var(--gw-navigation-aktiv);
   }
   .eintrag.aktiv .symbol {

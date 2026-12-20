@@ -11,7 +11,11 @@
   import Blattliste from '../../muster/Blattliste.svelte';
   import AktivKnopf from '../../muster/AktivKnopf.svelte';
 
-  let { onOeffnen, onZurueck }: { onOeffnen: (getraenkId: string) => void; onZurueck: () => void } = $props();
+  let {
+    onOeffnen,
+    onNeu,
+    onZurueck,
+  }: { onOeffnen: (getraenkId: string) => void; onNeu: () => void; onZurueck: () => void } = $props();
 
   let nurAktive = $state(true);
 
@@ -25,7 +29,9 @@
   }
 </script>
 
-<Kopfzeile titel="Getränke" {onZurueck} />
+<!-- E5c (Julian 20.12.): ein neues Getränk anlegen — bis dahin ging nur
+     „Neu als Kopie“ aus einem bestehenden. -->
+<Kopfzeile titel="Getränke" {onZurueck} pille={{ label: '+ Getränk', onKlick: onNeu }} />
 
 <div class="metazeile">
   <p class="zaehlung">Getränk · {gefiltert.length} von {bestand.getraenke.length}</p>

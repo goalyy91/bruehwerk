@@ -27,6 +27,8 @@ const SRC = join(WURZEL, 'src');
 
 /** `datei::schluessel` → warum der Schlüssel eindeutig ist. */
 const GEPRUEFT: Record<string, string> = {
+  'bereiche/einstellungen/UebungsAuswertung.svelte::b.key':
+    'fester Wertebereich: die vier Tageszeiten aus TAGESZEITEN, je einmal (E5c).',
   'bereiche/einstellungen/Beobachtungen.svelte::b.begriff':
     'offeneBeobachtungen() baut die Liste aus einer Map je Begriff — eindeutig per Konstruktion',
   'bereiche/einstellungen/UebungsAuswertung.svelte::abschnitt.schluessel': 'feste Konstante ABSCHNITTE',

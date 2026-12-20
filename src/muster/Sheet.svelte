@@ -1,3 +1,16 @@
+<script lang="ts" module>
+  /**
+   * Stapel der offenen Sheets (E5c, Julian 20.12.: „Bohne antippen schließt
+   * das Blatt, aber es ist nichts ausgewählt“). Ein Sheet in einem Sheet —
+   * die Bohnenwahl im Positionsblatt der Bestellung — schließt per
+   * history.back(); das eine popstate erreichte beide Sheets, und das äußere
+   * ging mit zu und verwarf seinen Entwurf. Jetzt reagiert auf ein Zurück
+   * nur das oberste.
+   */
+  const stapel: symbol[] = [];
+  const behandelt = new WeakSet<Event>();
+</script>
+
 <script lang="ts">
   // Sheet — Ebene von unten für Bearbeiten und Auswählen (Lastenheft E1,
   // Abschnitt 4). Ersetzt aufklappende Formulare mitten in der Seite.
@@ -35,12 +48,18 @@
     offen = $bindable(false),
     titel,
     fertigText = 'Fertig',
+    hoch = false,
     onGeschlossen,
     children,
   }: {
     offen?: boolean;
     titel: string;
     fertigText?: string;
+    /**
+     * Volle Höhe von Anfang an (E5c): für Sheets mit Suchfeld. Sonst
+     * schrumpft das Sheet mit jeder Trefferzahl, und das Feld springt.
+     */
+    hoch?: boolean;
     /** Läuft, wenn das Sheet wirklich zu ist (Verlauf bereinigt). */
     onGeschlossen?: () => void;
     children: Snippet;
@@ -91,9 +110,17 @@
     inertGesetzt = [];
   }
 
-  function beiZurueck() {
+  const marke = Symbol('sheet');
+
+  function beiZurueck(e?: Event) {
     if (!eintragOffen) return;
+    if (e) {
+      if (behandelt.has(e) || stapel[stapel.length - 1] !== marke) return;
+      behandelt.add(e);
+    }
     eintragOffen = false;
+    const i = stapel.indexOf(marke);
+    if (i >= 0) stapel.splice(i, 1);
     window.removeEventListener('popstate', beiZurueck);
     clearTimeout(ausfallTimer);
     zumachen();
@@ -123,7 +150,7 @@
     if (eintragOffen) {
       navigation.ueberlagerungSchliessen();
       // Kommt kein popstate (Verlauf von außen verändert), schließt es trotzdem.
-      ausfallTimer = setTimeout(beiZurueck, 400);
+      ausfallTimer = setTimeout(() => beiZurueck(), 400);
     } else {
       zumachen();
     }
@@ -140,12 +167,15 @@
       zug = 0;
       navigation.ueberlagerungOeffnen();
       eintragOffen = true;
+      stapel.push(marke);
     });
     window.addEventListener('popstate', beiZurueck);
 
     return () => {
       window.removeEventListener('popstate', beiZurueck);
       clearTimeout(ausfallTimer);
+      const i = stapel.indexOf(marke);
+      if (i >= 0) stapel.splice(i, 1);
       // Von außen zugemacht (offen = false durch den Aufrufer) oder der
       // Bildschirm verschwindet: den eigenen Eintrag selbst abräumen.
       if (eintragOffen) {
@@ -156,6 +186,32 @@
       const ziel = ausloeser;
       ausloeser = null;
       if (ziel?.isConnected) ziel.focus({ preventScroll: true });
+    };
+  });
+
+  /**
+   * Sichtbarer Bereich (E5c, Julian 20.12.): Chrome auf Android verkleinert
+   * bei offener Tastatur nur den visuellen Viewport — ein `position: fixed`
+   * am unteren Rand läge darunter. Die Ebene folgt deshalb dem
+   * visualViewport: Suchfeld und Liste bleiben über der Tastatur, die Liste
+   * scrollt in sich.
+   */
+  let sichtOben = $state(0);
+  let sichtHoehe = $state<number | undefined>(undefined);
+  $effect(() => {
+    if (!offen) return;
+    const vv = globalThis.visualViewport;
+    if (!vv) return;
+    const messen = () => {
+      sichtOben = vv.offsetTop;
+      sichtHoehe = vv.height;
+    };
+    messen();
+    vv.addEventListener('resize', messen);
+    vv.addEventListener('scroll', messen);
+    return () => {
+      vv.removeEventListener('resize', messen);
+      vv.removeEventListener('scroll', messen);
     };
   });
 
@@ -223,12 +279,19 @@
 </script>
 
 {#if offen || ausfahrend}
-  <div class="ebene" class:schliesst use:anBody>
+  <div
+    class="ebene"
+    class:schliesst
+    use:anBody
+    style:top={sichtHoehe !== undefined ? `${sichtOben}px` : undefined}
+    style:height={sichtHoehe !== undefined ? `${sichtHoehe}px` : undefined}
+  >
     <button type="button" class="schleier" tabindex="-1" aria-label="schließen" onclick={schliessen}></button>
     <div
       bind:this={flaeche}
       class="flaeche"
       class:zieht={ziehtGerade}
+      class:hoch
       class:still={wenigerBewegung()}
       style:--zug="{zug}px"
       role="dialog"
@@ -288,7 +351,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    max-height: var(--sheet-max);
+    max-height: min(var(--sheet-max), calc(100% - var(--r7)));
     background: var(--blatt);
     color: var(--tinte);
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
@@ -300,6 +363,9 @@
   }
   .flaeche.zieht {
     transition: none;
+  }
+  .flaeche.hoch {
+    height: min(var(--sheet-max), calc(100% - var(--r7)));
   }
   .ebene.schliesst .flaeche {
     transform: translateY(100%);

@@ -653,6 +653,17 @@ Bündelungstabelle und die Decay-Werte stehen als Erwartungswerte in
 `plan.test.ts` und `ranking.test.ts`. Ändert sich das Konzept, schlagen sie an —
 und das ist der gewünschte Weg herum.
 
+**Zweiter Befehl, vor jedem PR, der Bildschirme anfasst** (seit E5c):
+
+```
+npm run pruefen:mobil
+```
+
+Playwright bei 360 × 780, hell und dunkel, mit Beispielbestand: meldet jeden
+Text, der aus seiner Karte, Kachel oder seinem Knopf läuft (auch mit „…“
+abgeschnitten), und fährt die Klickwege aus E5c ab (`werkzeuge/pruefen-mobil.cjs`).
+Bewusst nicht in `npm test` — braucht einen Browser und gut eine Minute.
+
 **Was `npm test` nicht prüft:** ob es am Telefon gut aussieht und ob es sich gut
 bedient. Dafür gibt es keinen Befehl. Das Musterblatt (Paket 01b) wird auf dem
 echten Gerät geöffnet, nicht im Desktop-Browser beurteilt.

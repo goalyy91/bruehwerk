@@ -58,15 +58,15 @@
 
 <div class="gruppen">
   <Blattliste titel="Bar & Bestand">
-    <Zeile titel="Getränke" wert={String(anzahlGetraenke)} onKlick={onOeffnenGetraenke} />
-    <Zeile titel="Personen" wert={String(anzahlPersonen)} onKlick={onOeffnenPersonen} />
-    <Zeile titel="Verhalten & Bestand" onKlick={onOeffnenVerhalten} />
-    <Zeile titel="Offene Beobachtungen" zaehler={anzahlBeobachtungen > 0 ? anzahlBeobachtungen : undefined} onKlick={onOeffnenBeobachtungen} />
+    <Zeile titel="Getränke" akzent wert={String(anzahlGetraenke)} onKlick={onOeffnenGetraenke} />
+    <Zeile titel="Personen" akzent wert={String(anzahlPersonen)} onKlick={onOeffnenPersonen} />
+    <Zeile titel="Verhalten & Bestand" akzent onKlick={onOeffnenVerhalten} />
+    <Zeile titel="Offene Beobachtungen" akzent zaehler={anzahlBeobachtungen > 0 ? anzahlBeobachtungen : undefined} onKlick={onOeffnenBeobachtungen} />
   </Blattliste>
 
   <Blattliste titel="Ausrüstung">
-    <Zeile titel="Zubereitungen" wert={String(anzahlZubereitungen)} onKlick={onOeffnenZubereitungen} />
-    <Zeile titel="Geräte" wert={String(anzahlGeraete)} onKlick={onOeffnenGeraete} />
+    <Zeile titel="Zubereitungen" akzent wert={String(anzahlZubereitungen)} onKlick={onOeffnenZubereitungen} />
+    <Zeile titel="Geräte" akzent wert={String(anzahlGeraete)} onKlick={onOeffnenGeraete} />
   </Blattliste>
 
   <Blattliste titel="Darstellung">
@@ -97,7 +97,7 @@
   </Blattliste>
 
   <Blattliste titel="KI">
-    <Zeile titel="Dial-in mit KI" onKlick={onOeffnenKi} />
+    <Zeile titel="Dial-in mit KI" akzent onKlick={onOeffnenKi} />
   </Blattliste>
 
   <section>
