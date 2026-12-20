@@ -117,6 +117,20 @@ export function planeBezuege(
   return { durchgaenge, verschnittGramm: runde(verschnittGramm) };
 }
 
+/**
+ * Wer den halben Shot übrig bekommen kann (E6-Nachzug, Julian 20.12.2026:
+ * „½ Shot übrig · als Extra Shot für …“). `gruppe` sind die noch offenen
+ * Positionen einer Bohne mit einem Rezept. Bei ungerader Zahl halber
+ * Getränke bleibt ein halber Bezug übrig; jeder dieser halben Positionen
+ * kann ihn als Extra Shot nehmen — sie wird ganz, die übrigen halben gehen
+ * paarweise auf, der Verschnitt ist weg. Bei gerader Zahl: niemand (ein
+ * Extra Shot erzeugte dort erst Verschnitt, siehe Tabelle oben).
+ */
+export function verschnittNehmer<P extends Position>(gruppe: readonly P[]): P[] {
+  const halbe = gruppe.filter((p) => effektiverAnteil(p) === 'halb');
+  return halbe.length % 2 === 1 ? halbe : [];
+}
+
 /** Steht am Fuss des Plans, solange etwas zu holen ist — sonst gar nicht. */
 export function verschnittAngebotSichtbar(plan: Bezugsplan): boolean {
   return plan.durchgaenge.some((d) => d.ungenutzterAnteil > 0);

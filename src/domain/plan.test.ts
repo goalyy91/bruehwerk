@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planeBezuege, effektiverAnteil, verschnittAngebotSichtbar, bohnenwechselKandidaten, type Position } from './plan';
+import { planeBezuege, effektiverAnteil, verschnittAngebotSichtbar, verschnittNehmer, bohnenwechselKandidaten, type Position } from './plan';
 
 const INPUT = new Map([['espresso-profil', 18]]);
 
@@ -189,5 +189,25 @@ describe('Buendelungs-Schluessel', () => {
     // Verschiedene Bohnen duerfen nie in einen Durchgang fallen.
     const plan = planeBezuege([eins, zwei], new Map());
     expect(plan.durchgaenge).toHaveLength(2);
+  });
+});
+
+// E6-Nachzug (Julian 20.12.2026): „½ Shot übrig · als Extra Shot für …“
+describe('verschnittNehmer — wer den halben Shot nehmen kann', () => {
+  it('drei Cappuccino: jeder der drei; mit Extra Shot verschwindet der Verschnitt', () => {
+    const drei = [cappuccino('k'), cappuccino('k'), cappuccino('k')];
+    expect(verschnittNehmer(drei)).toHaveLength(3);
+    for (const nehmer of verschnittNehmer(drei)) {
+      const danach = drei.map((p) => (p.id === nehmer.id ? { ...p, modifikatoren: ['extra-shot'] } : p));
+      expect(planeBezuege(danach, INPUT).verschnittGramm).toBe(0);
+    }
+  });
+  it('gerade Zahl halber Getränke: niemand', () => {
+    expect(verschnittNehmer([cappuccino('k'), cappuccino('k')])).toEqual([]);
+  });
+  it('ganze Getränke nehmen nichts', () => {
+    const e = espresso('k');
+    const c = cappuccino('k');
+    expect(verschnittNehmer([e, c])).toEqual([c]);
   });
 });

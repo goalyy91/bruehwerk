@@ -54,6 +54,20 @@
   const personen = $derived(bestand.personen.filter((p) => p.aktiv || p.standard));
   let wer = $state(untrack(() => bestand.personen.find((p) => p.standard)?.id ?? bestand.personen[0]?.id ?? ''));
 
+  // ---- Wer bist du? (Nachzug 20.12.2026, Julian) --------------------------
+  // Ohne „Ich“ gibt es nach der Bestellung keine Bewertungskarte (5.4). Beim
+  // ersten „Für mehrere“ fragt die App deshalb einmal; ändern lässt es sich
+  // unter Einstellungen → Personen („Das bin ich“).
+  const werBistDuOffen = $derived(!ich);
+
+  async function ichBin(personId: string) {
+    const person = bestand.personen.find((p) => p.id === personId);
+    if (!person) return;
+    tippen();
+    await schreiben('person', { ...person, standard: true });
+    wer = person.id;
+  }
+
   function personName(id: string | undefined): string {
     if (!id) return 'ohne Namen';
     if (id === ich?.id) return 'Ich';
@@ -76,7 +90,8 @@
       id: neueId(),
       vorname,
       aktiv: true,
-      standard: bestand.personen.length === 0,
+      // Neu angelegt, während „Wer bist du?“ offen ist: das ist man selbst.
+      standard: !bestand.personen.some((p) => p.standard),
       favoriten: [],
       koffeinAnteil: 0,
       extraShotAnteil: 0,
@@ -326,6 +341,16 @@
 
 <Kopfzeile titel="Bestellung" {onZurueck} pille={bestellung ? { label: 'Verwerfen', onKlick: () => void verwerfen() } : undefined} />
 
+{#if werBistDuOffen}
+<section class="abschnitt">
+  <h2>Wer bist du?</h2>
+  <p class="leer">Einmal, damit die App weiß, welches Getränk deins ist. Ändern geht unter Einstellungen → Personen.</p>
+  <div class="personen">
+    <Auswahlchips name="Wer bist du?" optionen={personen.map((p) => ({ wert: p.id, label: p.vorname }))} gewaehlt={[]} onWahl={(w) => { if (w[0]) void ichBin(w[0]); }} />
+    <button type="button" class="person-neu druck" onclick={() => (personBlattOffen = true)}>+ Person</button>
+  </div>
+</section>
+{:else}
 <section class="abschnitt">
   <h2>Für wen?</h2>
   <div class="personen">
@@ -373,9 +398,11 @@
   {/if}
 </section>
 
+
 <div class="unten" use:untereAktion>
   <Knopf stufe="primaer" deaktiviert={positionen.length === 0} onKlick={onWeiterZumPlan}>{planText}</Knopf>
 </div>
+{/if}
 
 <Sheet bind:this={personBlatt} bind:offen={personBlattOffen} titel="Person anlegen">
   <Feld label="Vorname" modus="formular" bind:wert={neuerName} autocapitalize="words" onEnter={() => void personAnlegen()} />

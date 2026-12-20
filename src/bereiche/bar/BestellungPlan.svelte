@@ -32,6 +32,8 @@
   import Blattliste from '../../muster/Blattliste.svelte';
   import Knopf from '../../muster/Knopf.svelte';
   import { durchgaengeSchreiben, durchgaengeVon, planen, positionenVon } from './bestellungPlanen';
+  import { verschnittNehmer } from '../../domain/plan';
+  import Auswahlchips from '../../muster/Auswahlchips.svelte';
   import type { Durchgang, Position } from '../../daten/schema';
 
   let { onZurueck, onFertig }: { onZurueck: () => void; onFertig: () => void } = $props();
@@ -151,6 +153,72 @@
     }
   }
 
+  // ---- „½ Shot übrig“ (Nachzug 20.12.2026, Julian) -------------------------
+  // Leise: eine Zeile in der Karte, keine Warnung, „×“ legt sie weg. Wer den
+  // halben Shot nehmen kann, rechnet domain/plan.ts::verschnittNehmer — nur
+  // halbe Getränke derselben Bohne mit demselben Rezept, die noch nicht
+  // abgehakt sind und einen Extra Shot zulassen.
+  function nehmer(k: Karte): Position[] {
+    if (!bestellung || istErledigt(k) || bestellung.verschnittVerworfen?.includes(k.schluessel)) return [];
+    const offen = k.durchgaenge
+      .filter((d) => !d.erledigt)
+      .flatMap((d) => d.positionIds.map((id) => bestand.positionen.find((p) => p.id === id)))
+      .filter((p): p is Position => !!p);
+    const plan = offen.map((p) => ({
+      id: p.id,
+      getraenkId: p.getraenkId,
+      kaffeeId: p.kaffeeId,
+      profilId: k.durchgaenge[0]!.profilId,
+      anteilBezug: bestand.getraenke.find((g) => g.id === p.getraenkId)?.basis.anteilBezug ?? 'ganz',
+      modifikatoren: p.modifikatoren,
+    }));
+    const ids = new Set(verschnittNehmer(plan).map((p) => p.id));
+    // Gleiche Person, gleiches Getränk: eine Wahl, nicht drei gleiche Chips.
+    const gesehen = new Set<string>();
+    return offen.filter((p) => {
+      if (!ids.has(p.id) || !bestand.getraenke.find((g) => g.id === p.getraenkId)?.extraShotMoeglich) return false;
+      const k = `${p.personId ?? ''}|${p.getraenkId}`;
+      if (gesehen.has(k)) return false;
+      gesehen.add(k);
+      return true;
+    });
+  }
+
+  function nehmerLabel(p: Position, alle: readonly Position[]): string {
+    const ich = bestand.personen.find((x) => x.standard);
+    const name = !p.personId ? getraenkName(p.getraenkId) : p.personId === ich?.id ? 'Mich' : (bestand.personen.find((x) => x.id === p.personId)?.vorname ?? 'Jemanden');
+    const doppelt = alle.filter((x) => x.personId === p.personId).length > 1;
+    return doppelt && p.personId ? `${name} (${getraenkName(p.getraenkId)})` : name;
+  }
+
+  async function extraShotFuer(pos: Position) {
+    const b = bestellung;
+    if (!b) return;
+    tippen();
+    try {
+      await schreiben('position', { ...pos, modifikatoren: [...pos.modifikatoren, 'extra-shot'] });
+      await durchgaengeSchreiben(bestand.offeneBestellung() ?? b);
+      melden({
+        text: `Extra Shot: ${fuer(pos)}`,
+        rueckgaengig: () =>
+          void (async () => {
+            const jetzt = bestand.positionen.find((p) => p.id === pos.id);
+            if (jetzt) await schreiben('position', { ...jetzt, modifikatoren: jetzt.modifikatoren.filter((m) => m !== 'extra-shot') });
+            const offen = bestand.offeneBestellung();
+            if (offen) await durchgaengeSchreiben(offen);
+          })(),
+      });
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async function verschnittWeglegen(k: Karte) {
+    const b = bestellung;
+    if (!b) return;
+    await schreiben('bestellung', { ...b, verschnittVerworfen: [...(b.verschnittVerworfen ?? []), k.schluessel] });
+  }
+
   async function abschliessen() {
     const b = bestellung;
     if (!b) return;
@@ -199,6 +267,26 @@
               <span class="fuer">{fuerZeile(k)}</span>
             </span>
           </button>
+          {@const kandidaten = nehmer(k)}
+          {#if kandidaten.length > 0}
+            <div class="rest">
+              <div class="rest-kopf">
+                <p class="rest-satz">½ Shot übrig · als Extra Shot für</p>
+                <button type="button" class="rest-weg druck" aria-label="½ Shot übrig weglegen" onclick={() => void verschnittWeglegen(k)}>
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" /></svg>
+                </button>
+              </div>
+              <Auswahlchips
+                name="Extra Shot für"
+                optionen={kandidaten.map((p) => ({ wert: p.id, label: nehmerLabel(p, kandidaten) }))}
+                gewaehlt={[]}
+                onWahl={(w) => {
+                  const pos = kandidaten.find((p) => p.id === w[0]);
+                  if (pos) void extraShotFuer(pos);
+                }}
+              />
+            </div>
+          {/if}
         </Blattliste>
       {/each}
     </div>
@@ -277,6 +365,42 @@
   .fertig .titel {
     text-decoration: line-through;
     color: var(--gedaempft);
+  }
+  /* ½ Shot übrig: leise, gedämpft, keine Warnfarbe. */
+  .rest {
+    display: flex;
+    flex-direction: column;
+    gap: var(--r2);
+    padding: var(--r2) 0 var(--r3);
+    border-top: 1px solid var(--linie);
+  }
+  .rest-kopf {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--r2);
+  }
+  .rest-satz {
+    margin: 0;
+    font-size: var(--fs-neben);
+    color: var(--gedaempft);
+  }
+  .rest-weg {
+    flex: none;
+    width: var(--tap);
+    height: var(--tap);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--gedaempft);
+    cursor: pointer;
+  }
+  .rest-weg svg {
+    width: 16px;
+    height: 16px;
   }
   .fehler {
     color: var(--kritisch);

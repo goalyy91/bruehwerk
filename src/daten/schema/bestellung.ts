@@ -80,5 +80,7 @@ export const Bestellung = z.object({
   abgeschlossenAm: z.number().int().nonnegative().optional(),
   /** E6: die Bewertungskarte mit „×“ weggelegt — der Shot bleibt „offen“ in der Historie. */
   bewertungVerworfen: z.boolean().optional(),
+  /** E6-Nachzug: „½ Shot übrig“ mit „×“ weggelegt — je Bohne und Rezept (`kaffeeId|profilId`). */
+  verschnittVerworfen: z.array(z.string()).optional(),
 });
 export type Bestellung = z.infer<typeof Bestellung>;

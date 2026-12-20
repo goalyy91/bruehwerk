@@ -238,17 +238,24 @@ Begründet offen:
 
 ---
 
-## Offene Fragen
+## Julians Antworten (20.12.2026), nachgezogen im selben PR
 
-1. **Standard-Person:** Wenn keine Person als „Ich“ markiert ist, gibt es
-   keine Bewertungskarte (5.4: „ohne Getränk für ihn keine Karte“). Soll die
-   App beim ersten „Für mehrere“ fragen, wer „Ich“ ist?
-2. **Karte je Bohne statt je Bezug** (A27): passt das, oder sollen zwei
-   Bezüge derselben Bohne einzeln abgehakt werden?
-3. **Verschnitt-Angebot** (A28) ist weg. Fehlt dir „Extra Shot für den
-   Rest“ als schneller Weg im Plan?
-
----
+1. **„Wer bist du?“** — beim ersten „Für mehrere“ fragt die Aufnahme einmal
+   mit Personen-Chips (+ Person legt einen selbst an). Gespeichert als
+   Standard-Person; ändern unter Einstellungen → Personen, der Schalter heißt
+   jetzt „Das bin ich“. Ersetzt A25.
+2. **Eine Karte je Bohne** (A27) bleibt.
+3. **Verschnitt leise zurück** (ersetzt A28): in der Karte einer Bohne steht
+   „½ Shot übrig · als Extra Shot für“ mit Chips der Getränke, die ihn nehmen
+   können — keine Warnfarbe, „×“ legt die Zeile für diese Bestellung weg
+   (`bestellung.verschnittVerworfen`). Wer infrage kommt, rechnet
+   `domain/plan.ts::verschnittNehmer`: bei ungerader Zahl halber Getränke
+   derselben Bohne und desselben Rezepts jedes davon, das einen Extra Shot
+   zulässt und noch nicht abgehakt ist (dann gehen die übrigen paarweise auf,
+   der Verschnitt ist weg; getestet). Gleiche Person mit gleichem Getränk
+   erscheint einmal. Antippen setzt den Extra Shot, plant neu, Snackbar mit
+   Rückgängig. Die frühere „Bohne wechseln“- und „Noch ein Getränk“-Wege
+   kommen nicht zurück.
 
 ## Neue und geänderte Texte (Barista-Sprache)
 
@@ -285,7 +292,7 @@ Bestellung: „Für wen?“ · „+ Person“ · „Person anlegen“ · „Was 
 du?“ / „Was trinkt Lena?“ · „Bestellt · 3 Getränke“ · „Noch nichts. Tipp eine
 Person und ein Getränk an.“ · „Cappuccino für Lena“ · „Cappuccino entfernt“ ·
 „Mit Koffein“ · „Entkoffeiniert“ · „Extra Shot“ · „Hinzufügen“ · „Schon
-abgehakt — der Bezug ist gemacht.“ · „Plan zeigen · 3 Getränke · ca. 5 Min“ ·
+abgehakt — der Bezug ist gemacht.“ · „Plan zeigen · 3 Getränke · ca. 5 Min“ · „Wer bist du?“ · „Einmal, damit die App weiß, welches Getränk deins ist. Ändern geht unter Einstellungen → Personen.“ · „Das bin ich“ · „½ Shot übrig · als Extra Shot für“ · „Mich“ · „Extra Shot: Cappuccino für Lena“ ·
 „Verwerfen“ · „Bestellung verworfen“ · „Plan“ · „2 Durchgänge · ca. 5 Min ·
 geht weiter, auch wenn du die App schließt“ · „2 Bezüge · Kenia Kiambu AA“ ·
 „… fertig“ · „Später weitermachen“ · „Fertig“ · „Noch nichts zu planen.“
