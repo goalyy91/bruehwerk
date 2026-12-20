@@ -1,618 +1,590 @@
 <script lang="ts">
-  // Bestellung aufnehmen — Paket 06, Etappe E. Reihenfolge Person -> Getraenk
-  // -> Koffein -> Bohne ist der Punkt (konzept.md:681) — jeder Schritt
-  // erscheint erst, wenn der vorherige beantwortet ist. Aufgenommene
-  // Positionen liegen in einer Falte oben und bleiben aenderbar
-  // (entfernen), K60.
+  // Bestellung aufnehmen — E6 (Lastenheft E5+E6, 5.1, Artboard
+  // `A-E6-Bestellung`). Ein Bildschirm, ein Nebenweg: Einstieg über „Für
+  // mehrere“ im Startbildschirm. Für mich allein gibt es den Schnellweg.
   //
-  // Koffein vor der Bohne (K45): erst entscheidet sich koffeinhaltig oder
-  // nicht, dann zeigt die Bohnenliste nur noch die Schnittmenge.
+  //   Für wen?          Personen als Chips (feste Reihenfolge, F-35), „Ich“
+  //                     vorausgewählt, „+ Person“ öffnet ein Blatt.
+  //   Was trinkt Lena?  Getränke als Chips. Antippen fügt sofort eine
+  //                     Position hinzu, Snackbar mit Rückgängig.
+  //   Bestellt · 3      je Position Getränk (Serif), „für Lena · Bohne“, ×.
+  //                     Antippen öffnet das Blatt mit Bohne, entkoffeiniert,
+  //                     Extra Shot — Änderungen gelten sofort.
+  //   unten fest        „Plan zeigen · 3 Getränke · ca. 5 Min“.
+  //
+  // Vorbelegung nach den bestehenden Regeln, nichts davon geändert (K12,
+  // K25, 60/40-Tabelle): Koffein aus den letzten 20 Positionen der Person,
+  // die Bohne ist die zuletzt für dieses Getränk genommene. Wo die Tabelle
+  // „fragen, ohne Vorbelegung“ sagt (40–60 %, oder noch nie bestellt), wird
+  // nicht geraten: dann öffnet sich das Blatt zuerst, und die Position
+  // entsteht erst mit der Antwort.
+  //
+  // Weggefallen (5.5): der Umschalter „Personen / Mengen“ und „für jemand
+  // anderen“ als eigener Schritt.
 
+  import { untrack } from 'svelte';
   import { bestand, schreiben, loeschen } from '../bestand.svelte';
   import { neueId } from '../../daten/id';
-  import { rangiereGetraenke, vorbelegung, begruendung, vorbelegteAntwort } from '../../domain/ranking';
+  import { rangiereGetraenke, vorbelegung, vorbelegteAntwort } from '../../domain/ranking';
   import { bohnenSchnittmenge } from '../../domain/getraenk';
   import { mitPositionen } from '../../domain/bestellung';
-  import { insBildRuecken } from '../../muster/insBildRuecken';
-  import Blattliste from '../../muster/Blattliste.svelte';
+  import { melden } from '../../muster/snackbar.svelte';
+  import { tippen } from '../../muster/haptik.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
-  import Einzelauswahl from '../../muster/Einzelauswahl.svelte';
-  import VorbelegteFrage from '../../muster/VorbelegteFrage.svelte';
+  import { untereAktion } from '../../muster/untereAktion';
+  import Blattliste from '../../muster/Blattliste.svelte';
+  import Auswahlchips from '../../muster/Auswahlchips.svelte';
+  import Auswahl from '../../muster/Auswahl.svelte';
   import Schalter from '../../muster/Schalter.svelte';
-  import Segment from '../../muster/Segment.svelte';
-  import Suchfeld from '../../muster/Suchfeld.svelte';
+  import Sheet from '../../muster/Sheet.svelte';
+  import Feld from '../../muster/Feld.svelte';
   import Knopf from '../../muster/Knopf.svelte';
+  import { planen, offenePositionen } from './bestellungPlanen';
   import type { Position } from '../../daten/schema';
 
   let { onZurueck, onWeiterZumPlan }: { onZurueck: () => void; onWeiterZumPlan: () => void } = $props();
 
-  // Redesign v2, Etappe 7 — zwei Aufnahme-Wege fuer dieselbe Bestellung.
-  // Rueckmeldung 2026-09-06 (Etappe 9): seit der Fastway (Bar.svelte springt
-  // bei einer Kachel jetzt direkt zu ShotErfassung, ohne Bestellung) ist
-  // dieser Screen nur noch ueber den allgemeinen "Getraenk waehlen"-Knopf
-  // erreichbar — eine Getraenk-Vorwahl gibt es dafuer nicht mehr.
-  // bestellungEntwurf.svelte.ts ist seitdem verwaist (kein Aufrufer schreibt
-  // noch hinein) — bewusst nicht geloescht, das ist eine eigene Entscheidung.
-  // Default "person": Rueckmeldung — "für mich/andere" ist der haeufigere
-  // Fall, nicht "Mengen".
-  let modus = $state<'person' | 'mengen'>('person');
-
   const bestellung = $derived(bestand.offeneBestellung());
-  const positionen = $derived(bestand.positionen.filter((p) => bestellung?.positionIds.includes(p.id)));
-
-  function personName(id: string): string {
-    const p = bestand.personen.find((x) => x.id === id);
-    return p ? `${p.vorname}${p.nachname ? ` ${p.nachname}` : ''}` : 'unbekannt';
-  }
-  function getraenkName(id: string): string {
-    return bestand.getraenke.find((g) => g.id === id)?.name ?? 'unbekannt';
-  }
-  function kaffeeName(id: string): string {
-    return bestand.kaffees.find((k) => k.id === id)?.name ?? 'unbekannt';
-  }
-
-  async function positionEntfernen(pos: Position) {
-    if (!bestellung) return;
-    fehler = '';
-    try {
-      await loeschen('position', pos.id);
-      const uebrig = bestellung.positionIds.filter((id) => id !== pos.id);
-      // Audit F-24, die Gegenrichtung: ohne Position und ohne Durchgang ist
-      // keine Bestellung mehr da — sonst bliebe ein „Fortsetzen ×“ für nichts.
-      if (uebrig.length === 0 && bestellung.durchgangIds.length === 0) await loeschen('bestellung', bestellung.id);
-      else await schreiben('bestellung', { ...bestellung, positionIds: uebrig });
-    } catch (e) {
-      fehler = e instanceof Error ? e.message : String(e);
-    }
-  }
-
-  // Person — Standard vorbelegt, "wechseln" zeigt bis zu vier + Suchzeile
-  // (konzept.md:683, :1042). Bleibt ueber mehrere hinzugefuegte Positionen
-  // hinweg stehen, damit mehrere Getraenke fuer dieselbe Person schnell
-  // hintereinander gehen.
-  let personId = $state(bestand.personen.find((p) => p.standard)?.id ?? bestand.personen[0]?.id ?? '');
-  // Fund 2026-09-06: bei komplett leerer Personenliste kollabierten beide
-  // Seiten des Vergleichs auf '' und "istStandardPerson" wurde faelschlich
-  // wahr — der Picker blieb dauerhaft verborgen, "Position hinzufuegen" liess
-  // sich nie aktivieren. personId muss selbst existieren, nicht nur zufaellig
-  // mit dem (nicht vorhandenen) Standard uebereinstimmen.
-  const istStandardPerson = $derived(personId !== '' && bestand.personen.some((p) => p.standard && p.id === personId));
-  let personWechselnOffen = $state(false);
-  let personSuchtext = $state('');
-  const personenKurzliste = $derived(bestand.personen.filter((p) => p.aktiv).slice(0, 4));
-  const personGefiltert = $derived(
-    bestand.personen.filter((p) => `${p.vorname} ${p.nachname ?? ''}`.toLowerCase().includes(personSuchtext.trim().toLowerCase())),
+  const positionen = $derived(
+    bestellung ? bestellung.positionIds.map((id) => bestand.positionen.find((p) => p.id === id)).filter((p): p is Position => !!p) : [],
   );
 
-  async function personAnlegenUndWaehlen() {
-    const vorname = personSuchtext.trim();
+  // ---- Für wen? -----------------------------------------------------------
+  const ich = $derived(bestand.personen.find((p) => p.standard));
+  const personen = $derived(bestand.personen.filter((p) => p.aktiv || p.standard));
+  let wer = $state(untrack(() => bestand.personen.find((p) => p.standard)?.id ?? bestand.personen[0]?.id ?? ''));
+
+  // ---- Wer bist du? (Nachzug 20.12.2026, Julian) --------------------------
+  // Ohne „Ich“ gibt es nach der Bestellung keine Bewertungskarte (5.4). Beim
+  // ersten „Für mehrere“ fragt die App deshalb einmal; ändern lässt es sich
+  // unter Einstellungen → Personen („Das bin ich“).
+  const werBistDuOffen = $derived(!ich);
+
+  async function ichBin(personId: string) {
+    const person = bestand.personen.find((p) => p.id === personId);
+    if (!person) return;
+    tippen();
+    await schreiben('person', { ...person, standard: true });
+    wer = person.id;
+  }
+
+  function personName(id: string | undefined): string {
+    if (!id) return 'ohne Namen';
+    if (id === ich?.id) return 'Ich';
+    return bestand.personen.find((p) => p.id === id)?.vorname ?? 'unbekannt';
+  }
+  function fuerText(id: string | undefined): string {
+    if (!id) return 'ohne Namen';
+    return id === ich?.id ? 'für dich' : `für ${personName(id)}`;
+  }
+  const wasFrage = $derived(wer && wer !== ich?.id ? `Was trinkt ${personName(wer)}?` : 'Was trinkst du?');
+
+  let personBlattOffen = $state(false);
+  let personBlatt = $state<Sheet | undefined>();
+  let neuerName = $state('');
+
+  async function personAnlegen() {
+    const vorname = neuerName.trim();
     if (!vorname) return;
     const neu = {
       id: neueId(),
       vorname,
       aktiv: true,
-      standard: bestand.personen.length === 0,
+      // Neu angelegt, während „Wer bist du?“ offen ist: das ist man selbst.
+      standard: !bestand.personen.some((p) => p.standard),
       favoriten: [],
       koffeinAnteil: 0,
       extraShotAnteil: 0,
     };
     await schreiben('person', neu);
-    personId = neu.id;
-    personWechselnOffen = false;
-    personSuchtext = '';
+    wer = neu.id;
+    neuerName = '';
+    personBlatt?.schliessen();
   }
 
-  // Getraenk — Rangliste ohne Score im Bild (konzept.md:684), Reihenfolge
-  // aus dem Decay-Zaehler ueber die Positionen dieser Person,
-  // geraetuebergreifend. Rechnung jetzt in domain/ranking.ts::rangiereGetraenke
-  // (Paket 07) — dieselbe Quelle, die auch die Zwei-Tap-Kacheln auf dem
-  // Bar-Screen nutzen, statt einer zweiten Kopie (ux-regeln.md Regel 6/12).
-  //
-  let getraenkId = $state('');
-  const getraenkeSortiert = $derived(rangiereGetraenke(bestand.gezaehltePositionen(), bestand.getraenke.filter((g) => g.aktiv), personId, Date.now()));
-  const getraenkGewaehlt = $derived(bestand.getraenke.find((g) => g.id === getraenkId));
-
-  // Koffein vor der Bohne (K45 K56) — 20-Positionen-Fenster dieser Person.
-  let koffein = $state<'normal' | 'entkoffeiniert' | undefined>(undefined);
-  const eigenePositionenChronologisch = $derived(
-    bestand.gezaehltePositionen().filter((p) => p.personId === personId).sort((a, b) => a.ts - b.ts),
-  );
-  const koffeinVorbelegung = $derived(vorbelegung(eigenePositionenChronologisch.map((p) => p.koffein === 'entkoffeiniert')));
-
-  // Rueckmeldung: eine Vorbelegung, die nur optisch markiert ist, aber einen
-  // Tap braucht, um wirklich zu gelten, ist keine Vorbelegung. Deckt jetzt
-  // alle drei Faelle der Tabelle ab (vorher nur den <=40%-Fall) — bei >=60%
-  // ist "koffein" von hier an sofort gesetzt, VorbelegteFrage.svelte zeigt
-  // die Frage trotzdem (mit "Ja" markiert), ein Tap aendert sie nur noch.
-  $effect(() => {
-    if (getraenkId && koffein === undefined) {
-      const antwort = vorbelegteAntwort(koffeinVorbelegung);
-      if (antwort !== undefined) koffein = antwort ? 'entkoffeiniert' : 'normal';
+  // ---- Was trinkt …? --------------------------------------------------------
+  // Reihenfolge je Person einmal festgehalten: die Chips springen nicht,
+  // während man bestellt (feste Position, F-35) — das Ranking zählt neue
+  // Positionen sonst sofort mit.
+  const reihenfolgeJePerson = new Map<string, string[]>();
+  const getraenkeChips = $derived.by(() => {
+    const aktive = bestand.getraenke.filter((g) => g.aktiv);
+    let ids = reihenfolgeJePerson.get(wer);
+    if (!ids || ids.length !== aktive.length) {
+      ids = rangiereGetraenke(untrack(() => bestand.gezaehltePositionen()), aktive, wer || undefined, Date.now()).map((g) => g.id);
+      reihenfolgeJePerson.set(wer, ids);
     }
+    return ids.map((id) => aktive.find((g) => g.id === id)).filter((g): g is NonNullable<typeof g> => !!g);
   });
 
-  // Bohne — Schnittmenge geeignetFuer x Koffein x aktiv (K45 K46).
-  let kaffeeId = $state('');
-  const bohnenOptionen = $derived(
-    getraenkGewaehlt && koffein ? bohnenSchnittmenge(bestand.kaffees, getraenkGewaehlt.zubereitung, koffein) : [],
-  );
-  const bohnenGesamt = $derived(bestand.kaffees.filter((k) => k.aktiv).length);
+  type Koffein = 'normal' | 'entkoffeiniert';
 
-  // Bei genau einer passenden Bohne direkt vorbelegen — bisher nur im Modus
-  // "Mengen" (Zeile weiter unten), obwohl es hier genauso keine echte Wahl
-  // gibt: eine Option ist keine Entscheidung, die einen Tap verdient.
-  $effect(() => {
-    if (bohnenOptionen.length === 1 && !kaffeeId) {
-      kaffeeId = bohnenOptionen[0]!.id;
-    }
-  });
+  function koffeinVorschlag(personId: string): Koffein | undefined {
+    const eigene = bestand
+      .gezaehltePositionen()
+      .filter((p) => p.personId === personId)
+      .sort((a, b) => a.ts - b.ts);
+    const antwort = vorbelegteAntwort(vorbelegung(eigene.map((p) => p.koffein === 'entkoffeiniert')));
+    return antwort === undefined ? undefined : antwort ? 'entkoffeiniert' : 'normal';
+  }
 
-  // Extra Shot — nur anbieten, wenn das Getraenk ihn zulaesst.
-  let extraShot = $state(false);
-  /**
-   * Das Getraenk sagt es jetzt selbst (2026-09-07). Vorher wurde es aus
-   * Fuellmenge, Profil-Output und Mindestmenge gerechnet — drei Felder, deren
-   * Zweck man der Beschriftung nicht ansah, fuer eine Entscheidung, die man
-   * am Getraenk direkt setzen kann. Siehe daten/schema/getraenk.ts.
-   */
-  const extraShotMoeglich = $derived(getraenkGewaehlt?.extraShotMoeglich ?? false);
+  function bohnenFuer(getraenkId: string, koffein: Koffein) {
+    const g = bestand.getraenke.find((x) => x.id === getraenkId);
+    return g ? bohnenSchnittmenge(bestand.kaffees, g.zubereitung, koffein) : [];
+  }
 
-  // Rueckmeldung 2026-09-11: der Reset liess die Zwischenfelder schlagartig
-  // verschwinden — der Scroll-Container schrumpft dabei mit, der Browser
-  // klemmt die Position auf die neue (kuerzere) Hoehe, und das sieht aus wie
-  // ein Sprung nach oben. Der Rueckweg zum Getraenke-Feld war schon immer
-  // richtig, er geschah nur unabsichtlich hart statt sanft.
-  let getraenkFeldPersonen: HTMLElement | undefined = $state();
-
-  function zuruecksetzenFuerNaechste() {
-    getraenkId = '';
-    koffein = undefined;
-    kaffeeId = '';
-    extraShot = false;
-    requestAnimationFrame(() => getraenkFeldPersonen?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  /** Die Bohne, die zuletzt für dieses Getränk genommen wurde — erst von dieser Person, dann überhaupt; sonst die einzige passende. */
+  function bohnenVorschlag(getraenkId: string, koffein: Koffein, personId: string): string | undefined {
+    const passend = new Set(bohnenFuer(getraenkId, koffein).map((k) => k.id));
+    const juengste = [...bestand.positionen].filter((p) => p.getraenkId === getraenkId && passend.has(p.kaffeeId)).sort((a, b) => b.ts - a.ts);
+    const eigene = juengste.find((p) => p.personId === personId);
+    if (eigene) return eigene.kaffeeId;
+    if (juengste[0]) return juengste[0].kaffeeId;
+    return passend.size === 1 ? [...passend][0] : undefined;
   }
 
   let fehler = $state('');
 
-  async function positionHinzufuegen() {
-    if (!getraenkId || !koffein || !kaffeeId) return;
+  async function positionSchreiben(neu: Position) {
+    await schreiben('position', neu);
+    // Audit F-24: die erste Position legt die Bestellung an.
+    await schreiben('bestellung', mitPositionen(bestand.offeneBestellung(), [neu.id], { id: neueId(), ts: Date.now() }));
+    const getraenk = bestand.getraenke.find((g) => g.id === neu.getraenkId)?.name ?? 'Getränk';
+    melden({ text: `${getraenk} ${fuerText(neu.personId)}`, rueckgaengig: () => void positionEntfernenOhneMeldung(neu.id) });
+  }
+
+  async function getraenkAntippen(getraenkId: string) {
     fehler = '';
-    const neu: Position = {
-      id: neueId(),
-      personId,
-      getraenkId,
-      kaffeeId,
-      koffein,
-      modifikatoren: extraShot ? ['extra-shot'] : [],
-      ts: Date.now(),
-    };
+    if (!wer) {
+      fehler = 'Erst eine Person anlegen.';
+      return;
+    }
+    const koffein = koffeinVorschlag(wer);
+    const kaffeeId = koffein ? bohnenVorschlag(getraenkId, koffein, wer) : undefined;
+    if (koffein && kaffeeId) {
+      try {
+        await positionSchreiben({ id: neueId(), personId: wer, getraenkId, kaffeeId, koffein, modifikatoren: [], ts: Date.now() });
+      } catch (e) {
+        fehler = e instanceof Error ? e.message : String(e);
+      }
+      return;
+    }
+    // Nicht raten (K25, mittlere Zeile): erst fragen, dann hinzufügen.
+    entwurf = { personId: wer, getraenkId, koffein, kaffeeId, extraShot: false };
+    blattPositionId = undefined;
+    blattOffen = true;
+  }
+
+  // ---- Bestellt -------------------------------------------------------------
+  async function positionEntfernenOhneMeldung(positionId: string) {
+    const b = bestand.offeneBestellung();
+    const pos = bestand.positionen.find((p) => p.id === positionId);
+    if (!pos) return;
+    await loeschen('position', positionId);
+    // Steckt die Position in einem noch nicht abgehakten Durchgang, verlässt
+    // sie ihn; ein leerer Durchgang fällt weg. „Plan zeigen“ plant danach neu.
+    const d = pos.durchgangId ? bestand.durchgaenge.find((x) => x.id === pos.durchgangId) : undefined;
+    let durchgangIds = b?.durchgangIds ?? [];
+    if (d && !d.erledigt) {
+      const rest = d.positionIds.filter((id) => id !== positionId);
+      if (rest.length === 0) {
+        await loeschen('durchgang', d.id);
+        durchgangIds = durchgangIds.filter((id) => id !== d.id);
+      } else {
+        await schreiben('durchgang', { ...d, positionIds: rest });
+      }
+    }
+    if (!b) return;
+    const uebrig = b.positionIds.filter((id) => id !== positionId);
+    // Audit F-24, Gegenrichtung: ohne Position und ohne Durchgang keine Bestellung.
+    if (uebrig.length === 0 && durchgangIds.length === 0) await loeschen('bestellung', b.id);
+    else await schreiben('bestellung', { ...b, positionIds: uebrig, durchgangIds });
+  }
+
+  async function positionEntfernen(pos: Position) {
+    fehler = '';
+    const kopie = { ...pos };
+    const b = bestellung ? { ...bestellung } : undefined;
     try {
-      await schreiben('position', neu);
-      // Audit F-24: die erste Position legt die Bestellung an.
-      await schreiben('bestellung', mitPositionen(bestellung, [neu.id], { id: neueId(), ts: Date.now() }));
-      zuruecksetzenFuerNaechste();
+      await positionEntfernenOhneMeldung(pos.id);
+      const name = bestand.getraenke.find((g) => g.id === pos.getraenkId)?.name ?? 'Getränk';
+      melden({
+        text: `${name} entfernt`,
+        rueckgaengig: () =>
+          void (async () => {
+            const { durchgangId: _d, ...ohne } = kopie;
+            await schreiben('position', ohne);
+            const offen = bestand.offeneBestellung();
+            if (offen) await schreiben('bestellung', { ...offen, positionIds: [...offen.positionIds, kopie.id] });
+            else if (b) await schreiben('bestellung', { ...b, positionIds: [kopie.id], durchgangIds: [] });
+          })(),
+      });
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
     }
   }
 
-  // Modus "Mengen" (Etappe 7, urspruenglich "Café-Style" genannt — Rueckmeldung
-  // 2026-09-06: die Bezeichnung wirkte schraeg, umbenannt): Getraenk + Menge +
-  // Koffein + Bohne, keine Person. Getraenke-Rangliste ungefiltert
-  // (rangiereGetraenke mit personId=undefined, siehe domain/ranking.ts) statt
-  // personenbezogen.
-  let mengenGetraenkId = $state('');
-  let mengenAnzahl = $state(1);
-  let mengenKoffein = $state<'normal' | 'entkoffeiniert'>('normal');
-  let mengenKaffeeId = $state('');
+  function istAbgehakt(pos: Position): boolean {
+    return !!pos.durchgangId && !!bestand.durchgaenge.find((d) => d.id === pos.durchgangId)?.erledigt;
+  }
 
-  const mengenGetraenkeSortiert = $derived(rangiereGetraenke(bestand.gezaehltePositionen(), bestand.getraenke.filter((g) => g.aktiv), undefined, Date.now()));
-  const mengenGetraenkGewaehlt = $derived(bestand.getraenke.find((g) => g.id === mengenGetraenkId));
-  const mengenBohnenOptionen = $derived(
-    mengenGetraenkGewaehlt ? bohnenSchnittmenge(bestand.kaffees, mengenGetraenkGewaehlt.zubereitung, mengenKoffein) : [],
-  );
-  const mengenBohnenGesamt = $derived(bestand.kaffees.filter((k) => k.aktiv).length);
+  // ---- Blatt einer Position ---------------------------------------------------
+  interface Entwurf {
+    personId: string;
+    getraenkId: string;
+    koffein?: Koffein;
+    kaffeeId?: string;
+    extraShot: boolean;
+  }
+  let blattOffen = $state(false);
+  let blatt = $state<Sheet | undefined>();
+  /** Bestehende Position (Änderungen gelten sofort) oder neue (Entwurf, erst mit „Hinzufügen“). */
+  let blattPositionId = $state<string | undefined>(undefined);
+  let entwurf = $state<Entwurf | undefined>(undefined);
 
-  // Bei genau einer passenden Bohne direkt vorbelegen — Modus "Mengen" soll
-  // schneller sein als der personenbezogene Weg, nicht nur anders.
-  $effect(() => {
-    if (mengenBohnenOptionen.length === 1 && !mengenKaffeeId) {
-      mengenKaffeeId = mengenBohnenOptionen[0]!.id;
+  const blattPosition = $derived(blattPositionId ? bestand.positionen.find((p) => p.id === blattPositionId) : undefined);
+  const blattDaten = $derived.by((): Entwurf | undefined => {
+    if (blattPosition)
+      return {
+        personId: blattPosition.personId ?? '',
+        getraenkId: blattPosition.getraenkId,
+        koffein: blattPosition.koffein,
+        kaffeeId: blattPosition.kaffeeId,
+        extraShot: blattPosition.modifikatoren.includes('extra-shot'),
+      };
+    return entwurf;
+  });
+  const blattGetraenk = $derived(blattDaten ? bestand.getraenke.find((g) => g.id === blattDaten.getraenkId) : undefined);
+  const blattTitel = $derived(blattGetraenk ? `${blattGetraenk.name} ${fuerText(blattDaten?.personId)}` : 'Getränk');
+  const blattBohnen = $derived(blattDaten?.koffein ? bohnenFuer(blattDaten.getraenkId, blattDaten.koffein) : []);
+  const blattGesperrt = $derived(blattPosition ? istAbgehakt(blattPosition) : false);
+
+  function positionOeffnen(pos: Position) {
+    entwurf = undefined;
+    blattPositionId = pos.id;
+    blattOffen = true;
+  }
+
+  async function blattAendern(aenderung: Partial<Entwurf>) {
+    if (blattGesperrt) return;
+    if (!blattPosition) {
+      if (entwurf) entwurf = { ...entwurf, ...aenderung };
+      return;
     }
+    const neu = { ...blattDaten!, ...aenderung };
+    if (!neu.koffein) return;
+    // Koffein gewechselt und die Bohne passt nicht mehr: die naheliegende.
+    if (!bohnenFuer(neu.getraenkId, neu.koffein).some((k) => k.id === neu.kaffeeId)) {
+      const vorschlag = bohnenVorschlag(neu.getraenkId, neu.koffein, neu.personId);
+      if (!vorschlag) {
+        fehler = 'Keine passende Bohne aktiv.';
+        return;
+      }
+      neu.kaffeeId = vorschlag;
+    }
+    await schreiben('position', {
+      ...blattPosition,
+      koffein: neu.koffein,
+      kaffeeId: neu.kaffeeId!,
+      modifikatoren: neu.extraShot ? ['extra-shot'] : [],
+    });
+  }
+
+  async function entwurfHinzufuegen() {
+    const e = entwurf;
+    if (!e?.koffein || !e.kaffeeId) return;
+    try {
+      await positionSchreiben({
+        id: neueId(),
+        personId: e.personId,
+        getraenkId: e.getraenkId,
+        kaffeeId: e.kaffeeId,
+        koffein: e.koffein,
+        modifikatoren: e.extraShot ? ['extra-shot'] : [],
+        ts: Date.now(),
+      });
+      entwurf = undefined;
+      blatt?.schliessen();
+    } catch (err) {
+      fehler = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  // ---- Unten fest: Plan zeigen ------------------------------------------------
+  const offen = $derived(bestellung ? offenePositionen(bestellung) : []);
+  const dauerMin = $derived.by(() => {
+    if (offen.length === 0) return 0;
+    const planung = planen(offen);
+    // Ohne planbaren Durchgang keine Dauer — „ca. 1 Min“ für nichts wäre falsch.
+    return planung.durchgaenge.length > 0 ? Math.max(1, Math.ceil(planung.dauerSekunden / 60)) : 0;
+  });
+  const planText = $derived.by(() => {
+    const n = positionen.length;
+    if (n === 0) return 'Plan zeigen';
+    const getraenke = n === 1 ? '1 Getränk' : `${n} Getränke`;
+    return dauerMin > 0 ? `Plan zeigen · ${getraenke} · ca. ${dauerMin} Min` : `Plan zeigen · ${getraenke}`;
   });
 
-  let getraenkFeldMengen: HTMLElement | undefined = $state();
-
-  function mengenZuruecksetzenFuerNaechste() {
-    mengenGetraenkId = '';
-    mengenAnzahl = 1;
-    mengenKoffein = 'normal';
-    mengenKaffeeId = '';
-    requestAnimationFrame(() => getraenkFeldMengen?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
-  }
-
-  async function mengenPositionenHinzufuegen() {
-    if (!mengenGetraenkId || !mengenKaffeeId) return;
-    fehler = '';
-    const neueIds: string[] = [];
-    try {
-      for (let i = 0; i < mengenAnzahl; i++) {
-        const neu: Position = {
-          id: neueId(),
-          getraenkId: mengenGetraenkId,
-          kaffeeId: mengenKaffeeId,
-          koffein: mengenKoffein,
-          modifikatoren: [],
-          ts: Date.now(),
-        };
-        await schreiben('position', neu);
-        neueIds.push(neu.id);
-      }
-      // Ein abschliessender Schreibvorgang statt einer pro Position —
-      // derselbe Zuschnitt wie BestellungPlan.svelte::abarbeitenStarten().
-      await schreiben('bestellung', mitPositionen(bestellung, neueIds, { id: neueId(), ts: Date.now() }));
-      mengenZuruecksetzenFuerNaechste();
-    } catch (e) {
-      fehler = e instanceof Error ? e.message : String(e);
+  // ---- Verwerfen mit Rückgängig (5.3) -----------------------------------------
+  async function verwerfen() {
+    const b = bestellung;
+    if (!b) {
+      onZurueck();
+      return;
     }
+    tippen();
+    await schreiben('bestellung', { ...b, status: 'abgebrochen' });
+    melden({ text: 'Bestellung verworfen', rueckgaengig: () => void schreiben('bestellung', b) });
+    onZurueck();
   }
 </script>
 
-<Kopfzeile titel="Bestellung" {onZurueck} />
+<Kopfzeile titel="Bestellung" {onZurueck} pille={bestellung ? { label: 'Verwerfen', onKlick: () => void verwerfen() } : undefined} />
 
-<!-- Audit F-24: ohne offene Bestellung ist das hier der Anfang einer neuen,
-     kein Fehlerzustand — sie entsteht mit der ersten Position. -->
-  {#if positionen.length > 0}
-    <div class="kartenblock">
-      <Blattliste>
+{#if werBistDuOffen}
+<section class="abschnitt">
+  <h2>Wer bist du?</h2>
+  <p class="leer">Einmal, damit die App weiß, welches Getränk deins ist. Ändern geht unter Einstellungen → Personen.</p>
+  <div class="personen">
+    <Auswahlchips name="Wer bist du?" optionen={personen.map((p) => ({ wert: p.id, label: p.vorname }))} gewaehlt={[]} onWahl={(w) => { if (w[0]) void ichBin(w[0]); }} />
+    <button type="button" class="person-neu druck" onclick={() => (personBlattOffen = true)}>+ Person</button>
+  </div>
+</section>
+{:else}
+<section class="abschnitt">
+  <h2>Für wen?</h2>
+  <div class="personen">
+    <Auswahlchips
+      name="Für wen?"
+      optionen={personen.map((p) => ({ wert: p.id, label: p.id === ich?.id ? 'Ich' : p.vorname }))}
+      gewaehlt={wer ? [wer] : []}
+      pflicht
+      onWahl={(w) => (wer = w[0] ?? wer)}
+    />
+    <button type="button" class="person-neu druck" onclick={() => (personBlattOffen = true)}>+ Person</button>
+  </div>
+</section>
+
+<section class="abschnitt">
+  <h2>{wasFrage}</h2>
+  <div class="getraenke" role="group" aria-label={wasFrage}>
+    {#each getraenkeChips as g (g.id)}
+      <button type="button" class="getraenk druck" onclick={() => void getraenkAntippen(g.id)}>{g.name}</button>
+    {/each}
+  </div>
+  {#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
+</section>
+
+<section class="abschnitt">
+  <h2>Bestellt · {positionen.length === 1 ? '1 Getränk' : `${positionen.length} Getränke`}</h2>
+  {#if positionen.length === 0}
+    <p class="leer">Noch nichts. Tipp eine Person und ein Getränk an.</p>
+  {:else}
+    <Blattliste>
       {#each positionen as pos (pos.id)}
-        <div class="position-zeile">
-          <span class="haupt">
-            <!-- Redesign v2, Etappe 7 — Positionen aus dem Mengen-Modus tragen
-                 keine personId (keine Personenzuordnung): dann faellt die
-                 Namens-Vorsilbe weg statt "unbekannt" zu zeigen. -->
-            <span class="name">{pos.personId ? `${personName(pos.personId)} · ` : ''}{getraenkName(pos.getraenkId)}</span>
-            <span class="meta">
-              {kaffeeName(pos.kaffeeId)}
-              {pos.koffein === 'entkoffeiniert' ? '· entkoffeiniert' : ''}
-              {pos.modifikatoren.includes('extra-shot') ? '· Extra Shot' : ''}
+        <div class="position">
+          <button type="button" class="position-haupt" onclick={() => positionOeffnen(pos)}>
+            <span class="position-name">{bestand.getraenke.find((g) => g.id === pos.getraenkId)?.name ?? 'Getränk'}</span>
+            <span class="position-meta">
+              {fuerText(pos.personId)} · {bestand.kaffees.find((k) => k.id === pos.kaffeeId)?.name ?? 'Bohne'}{pos.koffein === 'entkoffeiniert' ? ' · entkoffeiniert' : ''}{pos.modifikatoren.includes('extra-shot') ? ' · Extra Shot' : ''}{istAbgehakt(pos) ? ' · fertig' : ''}
             </span>
-          </span>
-          <button type="button" class="entfernen" onclick={() => positionEntfernen(pos)}>entfernen</button>
+          </button>
+          <button type="button" class="entfernen druck" aria-label="Entfernen" onclick={() => void positionEntfernen(pos)}>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" /></svg>
+          </button>
         </div>
       {/each}
     </Blattliste>
-    </div>
   {/if}
+</section>
 
-  <div class="block">
-    <!-- Redesign v2, Etappe 7 — zwei Aufnahme-Wege fuer dieselbe Bestellung
-         (docs/konzept.md "Die Bestellung"). "person" bleibt Default, damit
-         sich am bestehenden Zwei-Tap-Alltagspfad nichts aendert. -->
-    <Segment
-      optionen={[{ wert: 'person', label: 'Personen' }, { wert: 'mengen', label: 'Mengen' }]}
-      wert={modus}
-      onWahl={(w) => (modus = w === 'mengen' ? 'mengen' : 'person')}
-    />
+
+<div class="unten" use:untereAktion>
+  <Knopf stufe="primaer" deaktiviert={positionen.length === 0} onKlick={onWeiterZumPlan}>{planText}</Knopf>
+</div>
+{/if}
+
+<Sheet bind:this={personBlatt} bind:offen={personBlattOffen} titel="Person anlegen">
+  <Feld label="Vorname" modus="formular" bind:wert={neuerName} autocapitalize="words" onEnter={() => void personAnlegen()} />
+  <div class="blatt-knopf">
+    <Knopf stufe="primaer" deaktiviert={!neuerName.trim()} onKlick={() => void personAnlegen()}>Anlegen</Knopf>
   </div>
+</Sheet>
 
-  {#if modus === 'mengen'}
-    <div class="block" bind:this={getraenkFeldMengen}>
-      <h2>Getränk</h2>
-      <Einzelauswahl
-        optionen={mengenGetraenkeSortiert.map((g) => ({ wert: g.id, label: g.name }))}
-        wert={mengenGetraenkId}
-        onWahl={(w) => (mengenGetraenkId = w)}
-      />
-    </div>
-
-    {#if mengenGetraenkId}
-      <div class="block" use:insBildRuecken>
-        <h2>Menge</h2>
-        <div class="mengensteller">
-          <button type="button" class="mengenknopf" onclick={() => (mengenAnzahl = Math.max(1, mengenAnzahl - 1))} aria-label="weniger" disabled={mengenAnzahl <= 1}>−</button>
-          <span class="mengenwert">{mengenAnzahl}</span>
-          <button type="button" class="mengenknopf" onclick={() => (mengenAnzahl = Math.min(20, mengenAnzahl + 1))} aria-label="mehr" disabled={mengenAnzahl >= 20}>+</button>
-        </div>
-      </div>
-
-      <div class="block">
-        <h2>Koffein</h2>
-        <Segment
-          optionen={[{ wert: 'normal', label: 'normal' }, { wert: 'entkoffeiniert', label: 'entkoffeiniert' }]}
-          wert={mengenKoffein}
-          onWahl={(w) => {
-            mengenKoffein = w === 'entkoffeiniert' ? 'entkoffeiniert' : 'normal';
-            mengenKaffeeId = '';
-          }}
+<Sheet bind:this={blatt} bind:offen={blattOffen} titel={blattTitel} fertigText={blattPosition ? 'Fertig' : 'Abbrechen'} onGeschlossen={() => (entwurf = undefined)}>
+  {#if blattDaten && blattGetraenk}
+    {#if blattGesperrt}
+      <p class="hinweis">Schon abgehakt — der Bezug ist gemacht.</p>
+    {/if}
+    <div class="blatt-felder">
+      <Blattliste>
+        <Schalter
+          label="Entkoffeiniert"
+          an={blattDaten.koffein === 'entkoffeiniert'}
+          meta={blattDaten.koffein === undefined ? 'noch offen — bitte wählen' : undefined}
+          deaktiviert={blattGesperrt}
+          onWahl={(a) => void blattAendern({ koffein: a ? 'entkoffeiniert' : 'normal', ...(blattPosition ? {} : { kaffeeId: undefined }) })}
         />
-      </div>
-
-      <div class="block" use:insBildRuecken>
-        <h2>Bohne · {mengenBohnenOptionen.length} von {mengenBohnenGesamt}</h2>
-        {#if mengenBohnenOptionen.length === 0}
-          <p class="hinweis">Keine passende Bohne aktiv — bei einem Kaffee unter „bearbeiten" fehlt „Geeignet für" für diese Zubereitung, oder Koffein passt nicht.</p>
-        {:else}
-          <Einzelauswahl optionen={mengenBohnenOptionen.map((k) => ({ wert: k.id, label: k.name }))} wert={mengenKaffeeId} onWahl={(w) => (mengenKaffeeId = w)} />
+        {#if blattGetraenk.extraShotMoeglich}
+          <Schalter label="Extra Shot" an={blattDaten.extraShot} deaktiviert={blattGesperrt} onWahl={(a) => void blattAendern({ extraShot: a })} />
         {/if}
-      </div>
-    {/if}
-
-    {#if fehler}<p class="fehler">{fehler}</p>{/if}
-
-    <div class="knopfreihe">
-      <Knopf stufe="primaer" onKlick={mengenPositionenHinzufuegen} deaktiviert={!mengenGetraenkId || !mengenKaffeeId}>
-        {mengenAnzahl}× hinzufügen
-      </Knopf>
-    </div>
-
-    {#if positionen.length > 0}
-      <div class="knopfreihe">
-        <Knopf stufe="sekundaer" onKlick={onWeiterZumPlan}>weiter zum Plan</Knopf>
-      </div>
-    {/if}
-  {:else}
-    <div class="block">
-    <!-- De-emphasiert fuer den Alltagsfall "nur fuer mich" (Paket 07): die
-         volle Person-Zeile erscheint nur, wenn tatsaechlich gewechselt wird
-         oder schon fuer jemand anderen gilt — sonst nur ein kleiner Link,
-         statt bei jedem eigenen Kaffee erneut den eigenen Namen zu zeigen. -->
-    {#if personWechselnOffen || !istStandardPerson}
-      <h2>Person</h2>
-      <p class="person-zeile">
-        <!-- personName() liefert bei unbekannter Id "unbekannt" (truthy) zurueck,
-             nicht leer — die ||-Alternative griff deshalb nie. Explizit auf
-             personId pruefen statt auf den Rueckgabewert der Funktion. -->
-        <span class="name">{personId ? personName(personId) : 'wählen …'}</span>
-        <button type="button" class="wechseln" onclick={() => (personWechselnOffen = !personWechselnOffen)}>wechseln</button>
-      </p>
-    {:else}
-      <!-- Rueckmeldung 2026-09-08: der stille Link allein liess offen, fuer wen
-           die Bestellung eigentlich laeuft — man sah nur den Ausweg, nicht den
-           Zustand. Jetzt steht der Zustand da und der Ausweg daneben. Bewusst
-           "mich" statt des eigenen Namens: kuerzer, und den eigenen Namen bei
-           jedem Kaffee vorgesetzt zu bekommen war genau der Grund, aus dem die
-           Zeile damals verschwunden ist. -->
-      <p class="fuer-mich">
-        <span class="wer">Für mich</span>
-        <button type="button" class="fuer-andere" onclick={() => (personWechselnOffen = true)}>für jemand anderen</button>
-      </p>
-    {/if}
-    {#if personWechselnOffen}
-      <Einzelauswahl
-        optionen={personenKurzliste.map((p) => ({ wert: p.id, label: p.vorname }))}
-        wert={personId}
-        onWahl={(w) => {
-          personId = w;
-          personWechselnOffen = false;
-        }}
-      />
-      <div class="suchzeile">
-        <Suchfeld wert={personSuchtext} onWert={(w) => (personSuchtext = w)} platzhalter="jemand anders …" />
-      </div>
-      {#if personSuchtext.trim()}
-        {#each personGefiltert as p (p.id)}
-          <button
-            type="button"
-            class="anlegen-zeile"
-            onclick={() => {
-              personId = p.id;
-              personWechselnOffen = false;
-              personSuchtext = '';
+      </Blattliste>
+      {#if !blattPosition && blattDaten.koffein === undefined}
+        <div class="koffein-wahl">
+          <Auswahlchips
+            name="Koffein"
+            optionen={[{ wert: 'normal', label: 'Mit Koffein' }, { wert: 'entkoffeiniert', label: 'Entkoffeiniert' }]}
+            gewaehlt={[]}
+            onWahl={(w) => {
+              const k = w[0] as Koffein | undefined;
+              if (k) void blattAendern({ koffein: k, kaffeeId: bohnenVorschlag(blattDaten!.getraenkId, k, blattDaten!.personId) });
             }}
-          >
-            {p.vorname}
-          </button>
-        {/each}
-        {#if !personGefiltert.some((p) => p.vorname.toLowerCase() === personSuchtext.trim().toLowerCase())}
-          <button type="button" class="anlegen-zeile" onclick={personAnlegenUndWaehlen}>+ „{personSuchtext.trim()}“ anlegen</button>
-        {/if}
+          />
+        </div>
       {/if}
+      {#if blattDaten.koffein}
+        <Auswahl
+          label="Bohne"
+          titel="Bohne"
+          optionen={blattBohnen.map((k) => ({ wert: k.id, label: k.name }))}
+          wert={blattDaten.kaffeeId ?? ''}
+          deaktiviert={blattGesperrt}
+          fehler={blattBohnen.length === 0 ? 'Keine passende Bohne aktiv.' : undefined}
+          onWahl={(w) => void blattAendern({ kaffeeId: w })}
+        />
+      {/if}
+    </div>
+    {#if !blattPosition}
+      <div class="blatt-knopf">
+        <Knopf stufe="primaer" deaktiviert={!blattDaten.koffein || !blattDaten.kaffeeId} onKlick={() => void entwurfHinzufuegen()}>Hinzufügen</Knopf>
+      </div>
     {/if}
-  </div>
-
-  {#if personId}
-    <div class="block" bind:this={getraenkFeldPersonen}>
-      <h2>Getränk</h2>
-      <Einzelauswahl optionen={getraenkeSortiert.map((g) => ({ wert: g.id, label: g.name }))} wert={getraenkId} onWahl={(w) => (getraenkId = w)} />
-    </div>
   {/if}
-
-  {#if getraenkId && koffeinVorbelegung.frage}
-    <div class="block" use:insBildRuecken>
-      <VorbelegteFrage
-        frage="Entkoffeiniert?"
-        anteil={koffeinVorbelegung.anteil * 100}
-        begruendung={begruendung(koffeinVorbelegung) ?? undefined}
-        start={koffeinVorbelegung.vorbelegt ? true : undefined}
-        onWahl={(ja) => (koffein = ja ? 'entkoffeiniert' : 'normal')}
-      />
-    </div>
-  {:else if getraenkId && koffein !== undefined}
-    <!-- Rückmeldung 2026-09-06: bei ≤ 40 % fragt die App laut K56 bewusst gar
-         nicht erst (kein Alarmsignal ohne Inhalt) — koffein wird oben still
-         auf 'normal' gesetzt. Ohne diese Zeile gab es aber keinen Weg mehr,
-         es für eine einzelne Position doch zu ändern, sobald einmal eine
-         Historie besteht. Derselbe leise Ausnahme-Link wie "für jemand
-         anderen" oben — die stille Vorbelegung bleibt Regelfall, ein Tap
-         genügt für die Ausnahme. -->
-    <button type="button" class="fuer-andere koffein-umschalten" use:insBildRuecken onclick={() => (koffein = koffein === 'entkoffeiniert' ? 'normal' : 'entkoffeiniert')}>
-      {koffein === 'entkoffeiniert' ? 'stattdessen normal' : 'stattdessen entkoffeiniert'}
-    </button>
-  {/if}
-
-  {#if getraenkId && koffein}
-    <div class="block" use:insBildRuecken>
-      <h2>Bohne · {bohnenOptionen.length} von {bohnenGesamt}</h2>
-      {#if bohnenOptionen.length === 0}
-        <p class="hinweis">Keine passende Bohne aktiv.</p>
-      {:else}
-        <Einzelauswahl optionen={bohnenOptionen.map((k) => ({ wert: k.id, label: k.name }))} wert={kaffeeId} onWahl={(w) => (kaffeeId = w)} />
-      {/if}
-    </div>
-  {/if}
-
-  {#if kaffeeId && extraShotMoeglich}
-    <div class="block" use:insBildRuecken>
-      <Schalter label="Extra Shot" an={extraShot} onWahl={(a) => (extraShot = a)} />
-    </div>
-  {/if}
-
-  {#if fehler}<p class="fehler">{fehler}</p>{/if}
-
-  <div class="knopfreihe">
-    <Knopf stufe="primaer" onKlick={positionHinzufuegen} deaktiviert={!getraenkId || !koffein || !kaffeeId}>Getränk hinzufügen</Knopf>
-  </div>
-
-  {#if positionen.length > 0}
-    <div class="knopfreihe">
-      <Knopf stufe="sekundaer" onKlick={onWeiterZumPlan}>weiter zum Plan</Knopf>
-    </div>
-  {/if}
-  {/if}
+</Sheet>
 
 <style>
-  /* Nur noch der Abstand — Fläche, Radius, Schatten und die Haarlinien
-     zwischen den Zeilen kommen aus muster/Blattliste.svelte. Die lokale
-     .panel-Kopie ist entfallen (tests/bildsprache.test.ts). */
-  .kartenblock {
+  .abschnitt {
     margin-bottom: var(--r5);
   }
-  .position-zeile {
+  h2 {
+    margin-top: 0;
+  }
+  .personen {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--r3);
-    min-height: 60px;
+    gap: var(--chip-abstand);
   }
-  .haupt {
+  .person-neu,
+  .getraenk {
+    min-height: var(--chip-hoehe);
+    padding: 0 var(--r4);
+    border-radius: var(--r-pille);
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-text);
+    cursor: pointer;
+  }
+  .person-neu {
+    border: 1px dashed var(--feldrand);
+    background: transparent;
+    color: var(--akzent);
+  }
+  .getraenke {
     display: flex;
-    flex-direction: column;
-    min-width: 0;
+    flex-wrap: wrap;
+    gap: var(--chip-abstand);
   }
-  .name {
-    font-size: var(--fs-bedienwort);
+  .getraenk {
+    border: 1px solid var(--feldrand);
+    background: var(--blatt);
     color: var(--tinte);
   }
-  .meta {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
+  .getraenk:active,
+  .person-neu:active {
+    background: var(--gedrueckt);
+  }
+  .leer,
+  .hinweis {
+    font-size: var(--fs-neben);
+    color: var(--gedaempft);
+    margin: 0 0 var(--r3);
+  }
+  .fehler {
+    color: var(--kritisch);
+    font-size: var(--fs-neben);
+    margin: var(--r2) 0 0;
+  }
+  .position {
+    display: flex;
+    align-items: center;
+    gap: var(--r2);
+    min-height: var(--zeile);
+  }
+  .position-haupt {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--zeile);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: var(--r2) 0;
+    border: none;
+    background: transparent;
+    color: var(--tinte);
+    text-align: left;
+    cursor: pointer;
+  }
+  .position-name {
+    font-family: var(--schrift-serif);
+    font-size: var(--fs-name);
+    font-weight: var(--gw-name);
+    line-height: 1.25;
+  }
+  .position-meta {
+    overflow-wrap: anywhere;
+    font-size: var(--fs-neben);
     color: var(--gedaempft);
   }
   .entfernen {
     flex: none;
-    border: none;
-    background: none;
-    color: var(--kritisch);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    cursor: pointer;
-  }
-  .block {
-    margin-bottom: var(--r5);
-  }
-  .person-zeile {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 0 0 var(--r3);
-  }
-  .person-zeile .name {
-    font-size: var(--fs-objekt);
-    color: var(--tinte);
-  }
-  .wechseln {
-    border: none;
-    background: none;
-    color: var(--akzent);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    cursor: pointer;
-  }
-  .fuer-mich {
-    display: flex;
-    align-items: baseline;
-    gap: var(--r3);
-    margin: 0;
-  }
-  .fuer-mich .wer {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-satz);
-    color: var(--tinte);
-  }
-  .fuer-andere {
-    border: none;
-    background: none;
-    padding: 0;
-    color: var(--akzent);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    cursor: pointer;
-  }
-  .koffein-umschalten {
-    display: block;
-    margin-bottom: var(--r5);
-  }
-  .suchzeile {
-    margin: var(--r3) 0;
-  }
-  .anlegen-zeile {
-    display: flex;
-    width: 100%;
-    min-height: 48px;
-    border: none;
-    background: transparent;
-    color: var(--akzent);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-satz);
-    text-align: left;
-    cursor: pointer;
-  }
-  /* Menge-Steller (Redesign v2, Etappe 7, Modus "Mengen") — kein eigenes
-     Muster fuer einen einzigen Aufrufer, gleiche Kreisgroesse wie andere
-     runde Tapflaechen im Redesign (--r-knopf-rund). */
-  .mengensteller {
-    display: flex;
-    align-items: center;
-    gap: var(--r4);
-  }
-  .mengenknopf {
-    width: var(--r-knopf-rund);
-    height: var(--r-knopf-rund);
-    flex: none;
+    width: var(--tap);
+    height: var(--tap);
     display: flex;
     align-items: center;
     justify-content: center;
     border: none;
     border-radius: 50%;
-    background: var(--vertiefung);
-    color: var(--tinte);
-    font-size: var(--fs-abschnitt);
-    line-height: 1;
+    background: transparent;
+    color: var(--gedaempft);
     cursor: pointer;
   }
-  .mengenknopf:disabled {
-    color: var(--gedaempft);
-    cursor: default;
+  .entfernen svg {
+    width: 18px;
+    height: 18px;
   }
-  .mengenwert {
-    min-width: 2ch;
-    text-align: center;
-    font-size: var(--fs-wert);
-    font-weight: var(--gw-zahl);
-    font-variant-numeric: tabular-nums;
-    color: var(--tinte);
+  /* Unten fest: klebt an der Unterkante des Inhalts (Rahmen.svelte), wie die
+     Bestätigung im Übungsmodus — der Knopf ist immer im Daumenbereich. */
+  .unten {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    margin: 0 calc(-1 * var(--seitenrand));
+    padding: var(--r3) var(--seitenrand);
+    background: var(--grund);
   }
-  .hinweis {
-    color: var(--gedaempft);
-    font-size: var(--fs-satz);
+  .blatt-felder {
+    display: flex;
+    flex-direction: column;
+    gap: var(--r4);
   }
-  .fehler {
-    color: var(--kritisch);
-    font-size: var(--fs-satz);
-    margin-bottom: var(--r3);
+  .koffein-wahl {
+    padding: 0 var(--r1);
   }
-  .knopfreihe {
+  .blatt-knopf {
+    display: flex;
+    flex-direction: column;
     margin-top: var(--r4);
   }
 </style>

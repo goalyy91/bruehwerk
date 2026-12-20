@@ -1,29 +1,48 @@
 <script lang="ts">
-  import Feld from '../../muster/Feld.svelte';
-  import { zahl } from '../../domain/zahl';
-  // Gussplan-Editor — "Pour Over: der Gussplan" in docs/konzept.md.
-  // Die Summenzeile und die Lesart-Umrechnung sind reines TypeScript in
-  // domain/gussplan.ts (getestet dort). Diese Komponente verdrahtet nur.
+  // Gussplan-Editor — E5 (Lastenheft E5+E6, 4.3, Artboard `A-Gussplan`).
   //
-  // Vereinfachung gegenueber der Konzept-Skizze: echtes Ziehen zum
-  // Umsortieren ist hier noch nicht gebaut (nur Auf/Ab-Knoepfe) — das
-  // Muster 9 selbst nennt das echte Ziehen ausdruecklich als offenen
-  // Punkt fuer "den ersten Bildschirm, der dieses Muster traegt". Bearbeiten
-  // und Loeschen sitzen bewusst nicht hinter einer Wischgeste (K44):
-  // ein Tap auf die Zeile oeffnet ihr Formular direkt darunter.
+  // Julians Störpunkte vorher: Werte mussten bestätigt werden, Werte gingen
+  // verloren, Schritte ließen sich nicht verschieben, die Zeile passte nicht
+  // in die Breite. Jetzt:
   //
-  // Visueller Redesign-Reset, Paket 4: Bausteinliste als Blatt mit
-  // Haarlinien statt eckig umrandeter Zeilen, aufgeklapptes Formular in
-  // Vertiefung (offener Zustand), Textfelder ueber muster/Feld.
+  //   - Schritte als Liste (muster/Sortierliste): Antippen öffnet den Schritt
+  //     im Blatt, Ziehen am Griff sortiert um, jeder Platzwechsel vibriert.
+  //   - Im Blatt Stepper statt Textfelder; jede Änderung gilt sofort, kein
+  //     Bestätigen. „Fertig“ schließt nur — Abbrechen gibt es nicht, also
+  //     kann auch nichts verworfen werden, was schon gilt.
+  //   - Löschen nur über den Knopf im Blatt, mit Snackbar „Schritt gelöscht ·
+  //     Rückgängig“. Keine Wischgeste (K44).
+  //   - Kopf: Kaffee, Wasser, Verhältnis; darunter, wie die Mengen gelesen
+  //     werden („Gesamtmenge“ = kumulativ, „Je Guss“ = inkrementell, K73).
+  //
+  // Rechnen bleibt in domain/gussplan.ts (Summe, Lesart, Umsortieren).
 
+  import { untrack } from 'svelte';
   import { bestand, schreiben } from '../bestand.svelte';
   import { neueId } from '../../daten/id';
-  import { gesamtwasser, verhaeltnis, umrechnen, bausteinZeile, BAUSTEIN_LABEL, type Lesart } from '../../domain/gussplan';
-  import Blattliste from '../../muster/Blattliste.svelte';
-  import LesartUmschalter from '../../muster/LesartUmschalter.svelte';
+  import {
+    gesamtwasser,
+    verhaeltnis,
+    umrechnen,
+    bausteinZeile,
+    bausteinEntfernen,
+    nurUmgestellt,
+    BAUSTEIN_LABEL,
+    type Lesart,
+  } from '../../domain/gussplan';
+  import { melden } from '../../muster/snackbar.svelte';
+  import { tippen } from '../../muster/haptik.svelte';
+  import Sortierliste from '../../muster/Sortierliste.svelte';
+  import Wertkachel from '../../muster/Wertkachel.svelte';
+  import Segment from '../../muster/Segment.svelte';
+  import Sheet from '../../muster/Sheet.svelte';
+  import Stepper from '../../muster/Stepper.svelte';
   import Einzelauswahl from '../../muster/Einzelauswahl.svelte';
-  import AuswahlListe from '../../muster/AuswahlListe.svelte';
   import Schalter from '../../muster/Schalter.svelte';
+  import Blattliste from '../../muster/Blattliste.svelte';
+  import Feld from '../../muster/Feld.svelte';
+  import Knopf from '../../muster/Knopf.svelte';
+  import Zeile from '../../muster/Zeile.svelte';
   import type { Gussplan, GussBaustein } from '../../daten/schema';
 
   let { profilId }: { profilId: string } = $props();
@@ -32,30 +51,57 @@
   const gussplan = $derived(bestand.gusslpaene.find((g) => g.id === profil?.gussplanId));
 
   let speicherFehler = $state<string | undefined>(undefined);
-  let offeneZeile = $state<number | undefined>(undefined);
-  let loeschenBestaetigen = $state<number | undefined>(undefined);
-  let neuOffen = $state(false);
-
-  const NEU_OPTIONEN: { wert: GussBaustein['typ']; label: string }[] = [
-    { wert: 'bloom', label: 'Bloom' },
-    { wert: 'guss', label: 'Guss' },
-    { wert: 'agitation', label: 'Agitation' },
-    { wert: 'warten', label: 'Warten' },
-    { wert: 'bypass', label: 'Bypass' },
-  ];
-
-  const summe = $derived(
-    gussplan ? gesamtwasser(alsDomainBausteine(gussplan.bausteine), gussplan.lesart) : 0,
-  );
-  const verhaeltnisText = $derived(profil && gussplan ? verhaeltnis(profil.ziel.input, summe) : '—');
 
   /** Reduziert die Zod-Union auf die Felder, die domain/gussplan.ts braucht. */
-  function alsDomainBausteine(bausteine: readonly GussBaustein[]) {
-    return bausteine.map((b): { typ: string; menge?: number; zielmenge?: number } => {
-      if (b.typ === 'bloom' || b.typ === 'bypass' || b.typ === 'frei') return { typ: b.typ, menge: b.menge };
-      if (b.typ === 'guss') return { typ: 'guss', zielmenge: b.zielmenge };
-      return { typ: b.typ };
-    }) as never;
+  function alsDomain(bausteine: readonly GussBaustein[]) {
+    return bausteine as never[];
+  }
+
+  const summe = $derived(gussplan ? gesamtwasser(alsDomain(gussplan.bausteine), gussplan.lesart) : 0);
+  const verhaeltnisText = $derived(profil && gussplan ? verhaeltnis(profil.ziel.input, summe) : '—');
+
+  // ---- Schlüssel ----------------------------------------------------------
+  // Bausteine haben keine eigene ID (Schema), die Sortierliste braucht aber
+  // einen stabilen Schlüssel je Zeile. Er lebt nur hier und wandert beim
+  // Umsortieren mit; ändert sich der Plan von außen (anderes Gerät), werden
+  // die Schlüssel neu vergeben.
+  let schluessel = $state<string[]>([]);
+  // Abgeglichen wird nur, wenn sich der Plan ändert (nicht, wenn die
+  // Schlüssel vorauseilen, weil Hinzufügen/Löschen sie vor dem Schreiben setzt).
+  $effect(() => {
+    const n = gussplan?.bausteine.length ?? 0;
+    untrack(() => {
+      if (schluessel.length !== n) schluessel = Array.from({ length: n }, (_, i) => schluessel[i] ?? neueId());
+    });
+  });
+
+  interface Eintrag {
+    readonly k: string;
+    readonly index: number;
+    readonly baustein: GussBaustein;
+    readonly titel: string;
+    readonly detail: string;
+  }
+  const eintraege = $derived.by((): Eintrag[] => {
+    if (!gussplan) return [];
+    let gussNr = 0;
+    return gussplan.bausteine.map((b, i) => {
+      let titel: string = BAUSTEIN_LABEL[b.typ];
+      if (b.typ === 'guss') titel = `Guss ${++gussNr}`;
+      return { k: schluessel[i] ?? `stelle-${i}`, index: i, baustein: b, titel, detail: bausteinZeile(b as never, gussplan.lesart) };
+    });
+  });
+
+  // ---- Speichern ----------------------------------------------------------
+  async function planSpeichern(bausteine: GussBaustein[]) {
+    if (!gussplan) return;
+    speicherFehler = undefined;
+    const wasser = gesamtwasser(alsDomain(bausteine), gussplan.lesart);
+    try {
+      await schreiben('gussplan', { ...gussplan, bausteine, gesamtwasser: wasser > 0 ? wasser : gussplan.gesamtwasser });
+    } catch (fehler) {
+      speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
+    }
   }
 
   async function gussplanAnlegen() {
@@ -81,417 +127,320 @@
     }
   }
 
-  async function planSpeichern(bausteine: GussBaustein[]) {
+  async function lesartWechseln(wert: string) {
     if (!gussplan) return;
+    const ziel: Lesart = wert === 'inkrementell' ? 'inkrementell' : 'kumulativ';
+    if (ziel === gussplan.lesart) return;
+    const umgerechnet = umrechnen(alsDomain(gussplan.bausteine), gussplan.lesart, ziel) as unknown as GussBaustein[];
     speicherFehler = undefined;
-    const wasser = gesamtwasser(alsDomainBausteine(bausteine), gussplan.lesart);
     try {
-      await schreiben('gussplan', { ...gussplan, bausteine, gesamtwasser: wasser > 0 ? wasser : gussplan.gesamtwasser });
+      await schreiben('gussplan', { ...gussplan, lesart: ziel, bausteine: umgerechnet });
     } catch (fehler) {
       speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
     }
   }
 
-  async function lesartWechseln(neu: 'a' | 'b') {
+  function umsortieren(neu: Eintrag[]) {
     if (!gussplan) return;
-    const zielLesart: Lesart = neu === 'a' ? 'kumulativ' : 'inkrementell';
-    if (zielLesart === gussplan.lesart) return;
-    const umgerechnet = umrechnen(gussplan.bausteine as never[], gussplan.lesart, zielLesart) as GussBaustein[];
-    speicherFehler = undefined;
-    try {
-      await schreiben('gussplan', { ...gussplan, lesart: zielLesart, bausteine: umgerechnet });
-    } catch (fehler) {
-      speicherFehler = fehler instanceof Error ? fehler.message : String(fehler);
-    }
+    const bausteine = neu.map((e) => e.baustein);
+    // Sicherung gegen Datenverlust: nur speichern, was eine reine Umstellung ist.
+    if (!nurUmgestellt(gussplan.bausteine, bausteine)) return;
+    schluessel = neu.map((e) => e.k);
+    void planSpeichern(bausteine);
   }
 
-  function bausteinHinzufuegen(typ: GussBaustein['typ']) {
+  // ---- Blatt eines Schritts -----------------------------------------------
+  let blattOffen = $state(false);
+  let blatt = $state<Sheet | undefined>();
+  let offenerSchluessel = $state<string | undefined>(undefined);
+  const offen = $derived(eintraege.find((e) => e.k === offenerSchluessel));
+
+  function oeffnen(e: Eintrag) {
+    offenerSchluessel = e.k;
+    blattOffen = true;
+  }
+
+  function aendern(geaendert: GussBaustein) {
+    if (!gussplan || !offen) return;
+    const i = offen.index;
+    void planSpeichern(gussplan.bausteine.map((b, j) => (j === i ? geaendert : b)));
+  }
+
+  function loeschen() {
+    if (!gussplan || !offen) return;
+    tippen();
+    const { bausteine, wieder } = bausteinEntfernen(gussplan.bausteine, offen.index);
+    const schluesselVorher = [...schluessel];
+    schluessel = schluessel.filter((_, j) => j !== offen.index);
+    blatt?.schliessen();
+    void planSpeichern(bausteine);
+    melden({
+      text: 'Schritt gelöscht',
+      rueckgaengig: () => {
+        const aktuell = bestand.gusslpaene.find((g) => g.id === gussplan.id);
+        if (!aktuell) return;
+        schluessel = schluesselVorher;
+        void planSpeichern(wieder(aktuell.bausteine));
+      },
+    });
+  }
+
+  /** Mengen-Label im Guss-Blatt: in der Lesart, in der gerade gelesen wird. */
+  const gussLabel = $derived(gussplan?.lesart === 'inkrementell' ? 'Menge dieses Gusses' : 'Bis Gesamtmenge');
+
+  // ---- Hinzufügen ---------------------------------------------------------
+  let neuOffen = $state(false);
+  let neuBlatt = $state<Sheet | undefined>();
+  const NEU: { typ: GussBaustein['typ']; titel: string; meta: string }[] = [
+    { typ: 'bloom', titel: 'Bloom', meta: 'Vorquellen' },
+    { typ: 'guss', titel: 'Guss', meta: 'Wasser bis Zielmenge' },
+    { typ: 'agitation', titel: 'Agitation', meta: 'Schwenken, Rühren' },
+    { typ: 'warten', titel: 'Warten', meta: 'Durchlaufen lassen' },
+    { typ: 'bypass', titel: 'Bypass', meta: 'Wasser nachgießen' },
+    { typ: 'vorbereiten', titel: 'Vorbereiten', meta: 'Spülen, vorwärmen' },
+  ];
+
+  function hinzufuegen(typ: GussBaustein['typ']) {
     if (!gussplan) return;
-    neuOffen = false;
+    const naechsteZiel = gussplan.lesart === 'kumulativ' ? Math.round(summe + 50) : 50;
     const neu: GussBaustein =
       typ === 'vorbereiten'
         ? { typ, filterSpuelen: true, gefaessVorwaermen: false }
         : typ === 'bloom'
-          ? { typ, menge: 50, dauer: 30 }
+          ? { typ, menge: profil ? Math.round(profil.ziel.input * 2) : 40, dauer: 30 }
           : typ === 'guss'
-            ? { typ, zielmenge: 0 }
+            ? { typ, zielmenge: naechsteZiel }
             : typ === 'agitation'
               ? { typ, art: 'schwenken' }
               : typ === 'warten'
                 ? { typ, modus: 'bis-durchgelaufen' }
-                : typ === 'bypass'
-                  ? { typ, menge: 20 }
-                  : { typ: 'frei', menge: 0, rolle: 'Baustein' };
+                : { typ: 'bypass', menge: 20 };
+    const k = neueId();
+    schluessel = [...schluessel, k];
     void planSpeichern([...gussplan.bausteine, neu]);
-  }
-
-  function bausteinAendern(index: number, geaendert: GussBaustein) {
-    if (!gussplan) return;
-    const bausteine = gussplan.bausteine.map((b, i) => (i === index ? geaendert : b));
-    void planSpeichern(bausteine);
-  }
-
-  // Zweiter Tap bestaetigt (dieselbe Mechanik wie Kontextmenue.svelte fuer
-  // kritische Aktionen) — kein OS-confirm(), kein stilles Sofort-Loeschen.
-  function bausteinLoeschen(index: number) {
-    if (loeschenBestaetigen !== index) {
-      loeschenBestaetigen = index;
-      return;
-    }
-    if (!gussplan) return;
-    void planSpeichern(gussplan.bausteine.filter((_, i) => i !== index));
-    offeneZeile = undefined;
-    loeschenBestaetigen = undefined;
-  }
-
-  function bausteinVerschieben(index: number, richtung: -1 | 1) {
-    if (!gussplan) return;
-    const ziel = index + richtung;
-    if (ziel < 0 || ziel >= gussplan.bausteine.length) return;
-    const bausteine = [...gussplan.bausteine];
-    [bausteine[index], bausteine[ziel]] = [bausteine[ziel]!, bausteine[index]!];
-    void planSpeichern(bausteine);
-  }
-
-  // Formatierung geteilt mit der reinen Ansicht beim Shot-Loggen
-  // (Gussplanansicht.svelte) — domain/gussplan.ts::bausteinZeile().
-  function kopfzeile(b: GussBaustein): string {
-    return bausteinZeile(b, gussplan?.lesart ?? 'kumulativ');
+    neuBlatt?.schliessen();
+    // Gleich zum Einstellen öffnen — der neue Schritt steht am Ende.
+    offenerSchluessel = k;
+    blattOffen = true;
   }
 </script>
 
 {#if !profil}
-  <!-- Kaffeeblatt/Profilblatt haben schon geprueft, dass es ein Profil gibt -->
+  <!-- Kaffeeblatt/Profilblatt haben schon geprüft, dass es ein Profil gibt -->
 {:else if !gussplan}
-  <p class="hinweis">Kein Gussplan. <button type="button" class="link" onclick={gussplanAnlegen}>anlegen</button></p>
+  <h2>Gussplan</h2>
+  <Blattliste>
+    <Zeile titel="Gussplan anlegen" meta="Bloom, zwei Güsse, Warten — danach anpassen" akzent chevron={false} onKlick={() => void gussplanAnlegen()} />
+  </Blattliste>
 {:else}
   <h2>Gussplan</h2>
-  <div class="abschnittskopf">
-    <span class="summe zahl">{zahl(profil.ziel.input, { stellen: 1 })} g · {zahl(summe, { stellen: 1 })} g · {verhaeltnisText}</span>
-    <div class="lesart-wrapper">
-      <LesartUmschalter
-        optionA="auf X g"
-        optionB="+ X g"
-        start={gussplan.lesart === 'kumulativ' ? 'a' : 'b'}
-        onWahl={lesartWechseln}
-      />
-    </div>
+  <div class="kopf">
+    <Wertkachel label="Kaffee" wert={profil.ziel.input} einheit="g" stellen={1} />
+    <Wertkachel label="Wasser" wert={summe} einheit="g" stellen={0} />
+    <Wertkachel label="Verhältnis" wert={verhaeltnisText} />
+  </div>
+  <div class="lesart">
+    <Segment
+      name="Mengen anzeigen als"
+      optionen={[
+        { wert: 'kumulativ', label: 'Gesamtmenge' },
+        { wert: 'inkrementell', label: 'Je Guss' },
+      ]}
+      wert={gussplan.lesart}
+      onWahl={(w) => void lesartWechseln(w)}
+    />
   </div>
 
-  <div class="kartenblock">
-    <Blattliste>
-    {#each gussplan.bausteine as baustein, i (i)}
-      <div class="baustein" class:offen={offeneZeile === i}>
-        <button
-          type="button"
-          class="zeile"
-          aria-expanded={offeneZeile === i}
-          onclick={() => (offeneZeile = offeneZeile === i ? undefined : i)}
-        >
-          <span class="typ">{BAUSTEIN_LABEL[baustein.typ]}</span>
-          <span class="kopfwert zahl">{kopfzeile(baustein)}</span>
-          <span class="chevron" class:offen={offeneZeile === i} aria-hidden="true">▾</span>
-        </button>
-        {#if offeneZeile === i}
-          <div class="formular">
-            <!-- Rueckmeldung 2026-09-12: Umsortieren/Loeschen war ganz unten,
-                 hinter allen Feldern versteckt — fuer eine beim Ausprobieren
-                 eines Rezepts haeufige Aktion zu weit vom Zeilenkopf weg.
-                 Jetzt das Erste, was man nach dem Aufklappen sieht. -->
-            <div class="werkzeuge">
-              <button type="button" class="werkzeug" onclick={() => bausteinVerschieben(i, -1)} disabled={i === 0} aria-label="nach oben verschieben">↑</button>
-              <button type="button" class="werkzeug" onclick={() => bausteinVerschieben(i, 1)} disabled={i === gussplan.bausteine.length - 1} aria-label="nach unten verschieben">↓</button>
-              <button type="button" class="werkzeug loeschen" onclick={() => bausteinLoeschen(i)}>
-                {loeschenBestaetigen === i ? 'wirklich?' : 'löschen'}
-              </button>
-            </div>
-            {#if baustein.typ === 'bloom'}
-              <Feld
-                label="Menge"
-                typ="zahl"
-                modus="sofort"
-                anordnung="links"
-                stellen={1}
-                einheit="g"
-                wert={baustein.menge}
-                onSpeichern={(w) => { if (w !== null) bausteinAendern(i, { ...baustein, menge: w }); }}
-              />
-              <Feld
-                label="Dauer"
-                typ="zahl"
-                modus="sofort"
-                anordnung="links"
-                stellen={1}
-                einheit="s"
-                wert={baustein.dauer}
-                onSpeichern={(w) => { if (w !== null) bausteinAendern(i, { ...baustein, dauer: w }); }}
-              />
-            {:else if baustein.typ === 'guss'}
-              <Feld
-                label="Zielmenge"
-                typ="zahl"
-                modus="sofort"
-                anordnung="links"
-                stellen={1}
-                einheit="g"
-                wert={baustein.zielmenge}
-                onSpeichern={(w) => { if (w !== null) bausteinAendern(i, { ...baustein, zielmenge: w }); }}
-              />
-              <div class="auswahlzeile">
-                <span class="auswahllabel">Muster</span>
-                <Einzelauswahl
-                  optionen={[
-                    { wert: 'zentrum', label: 'Zentrum' },
-                    { wert: 'spirale', label: 'Spirale' },
-                    { wert: 'aussen', label: 'außen halten' },
-                  ]}
-                  wert={baustein.muster ?? ''}
-                  onWahl={(w) => bausteinAendern(i, { ...baustein, muster: w as never })}
-                />
-              </div>
-            {:else if baustein.typ === 'agitation'}
-              <div class="auswahlzeile">
-                <span class="auswahllabel">Art</span>
-                <Einzelauswahl
-                  optionen={[
-                    { wert: 'schwenken', label: 'Schwenken' },
-                    { wert: 'rao-spin', label: 'Rao Spin' },
-                    { wert: 'ruehren', label: 'Rühren' },
-                    { wert: 'klopfen', label: 'Klopfen' },
-                  ]}
-                  wert={baustein.art}
-                  onWahl={(w) => bausteinAendern(i, { ...baustein, art: w as never })}
-                />
-              </div>
-            {:else if baustein.typ === 'warten'}
-              <div class="auswahlzeile">
-                <span class="auswahllabel">Modus</span>
-                <Einzelauswahl
-                  optionen={[
-                    { wert: 'bis-durchgelaufen', label: 'bis durchgelaufen' },
-                    { wert: 'feste-dauer', label: 'feste Dauer' },
-                  ]}
-                  wert={baustein.modus}
-                  onWahl={(w) => bausteinAendern(i, { ...baustein, modus: w as never })}
-                />
-              </div>
-            {:else if baustein.typ === 'bypass'}
-              <Feld
-                label="Menge"
-                typ="zahl"
-                modus="sofort"
-                anordnung="links"
-                stellen={1}
-                einheit="g"
-                wert={baustein.menge}
-                onSpeichern={(w) => { if (w !== null) bausteinAendern(i, { ...baustein, menge: w }); }}
-              />
-            {:else if baustein.typ === 'vorbereiten'}
-              <Schalter label="Filter spülen" an={baustein.filterSpuelen}
-                onWahl={(a) => bausteinAendern(i, { ...baustein, filterSpuelen: a })} />
-              <Schalter label="Gefäß vorwärmen" an={baustein.gefaessVorwaermen}
-                onWahl={(a) => bausteinAendern(i, { ...baustein, gefaessVorwaermen: a })} />
-            {:else if baustein.typ === 'frei'}
-              <p class="hinweis-klein">Altbestand aus der Notion-Migration — nur ansehbar.</p>
-            {/if}
-            {#if baustein.typ !== 'frei'}
-              <!-- Beim Warten-Baustein ist die Notiz der eigentliche Wert der
-                   Zeile ("Warten bis der Rand trocken ist") — Label und
-                   Platzhalter sagen das, statt "Notiz" zu heissen wie ueberall
-                   sonst (bausteinZeile() in domain/gussplan.ts liest sie so). -->
-              <Feld
-                label={baustein.typ === 'warten' ? 'bis' : 'Notiz'}
-                modus="sofort"
-                anordnung="links"
-                platzhalter={baustein.typ === 'warten' ? 'durchgelaufen' : undefined}
-                wert={baustein.notiz ?? ''}
-                onSpeichern={(w) => bausteinAendern(i, { ...baustein, notiz: w || undefined })}
-              />
-            {/if}
-          </div>
-        {/if}
-      </div>
-    {/each}
-  </Blattliste>
-  </div>
+  <Sortierliste
+    eintraege={eintraege}
+    schluessel={(e) => e.k}
+    name={(e) => e.titel}
+    label="Schritte des Gussplans"
+    onUmsortieren={umsortieren}
+    onOeffnen={oeffnen}
+  >
+    {#snippet zeile(e)}
+      <span class="schritt">
+        <span class="nr zahl" aria-hidden="true">{e.index + 1}</span>
+        <span class="text">
+          <span class="titel">{e.titel}</span>
+          <span class="detail">{e.detail}</span>
+        </span>
+      </span>
+    {/snippet}
+  </Sortierliste>
+  <p class="hilfe">Antippen zum Bearbeiten · am Griff ziehen zum Umsortieren</p>
 
-  <!-- Regel 3/5: eine Auswahl statt eines Knopfteppichs aus fuenf
-       gleichrangigen "+ Typ"-Aktionen. -->
-  <div class="hinzufuegen">
-    {#if neuOffen}
-      <AuswahlListe optionen={NEU_OPTIONEN} wert="" onWahl={(w) => bausteinHinzufuegen(w as GussBaustein['typ'])} platzhalter="Baustein wählen …" />
-    {:else}
-      <button type="button" class="neu-oeffnen" onclick={() => (neuOffen = true)}>+ Baustein</button>
-    {/if}
+  <div class="neu">
+    <Knopf stufe="sekundaer" onKlick={() => (neuOffen = true)}>+ Schritt</Knopf>
   </div>
 
   {#if speicherFehler}
-    <p class="fehler">Nicht gespeichert: {speicherFehler} — nochmal versuchen.</p>
+    <p class="fehler" role="alert">Nicht gespeichert: {speicherFehler} — nochmal versuchen.</p>
   {/if}
+
+  <Sheet bind:this={blatt} bind:offen={blattOffen} titel={offen?.titel ?? 'Schritt'}>
+    {#if offen}
+      {@const b = offen.baustein}
+      <div class="blatt">
+        {#if b.typ === 'bloom'}
+          <div class="stepzeile"><span class="steplabel">Wasser</span><Stepper label="Wasser" groesse="gross" wert={b.menge} schritt={5} min={0} einheit="g" onAendern={(w) => aendern({ ...b, menge: w })} /></div>
+          <div class="stepzeile"><span class="steplabel">Dauer</span><Stepper label="Dauer" groesse="gross" wert={b.dauer ?? null} startwert={30} schritt={5} min={0} einheit="s" onAendern={(w) => aendern({ ...b, dauer: w })} /></div>
+        {:else if b.typ === 'guss'}
+          <div class="stepzeile"><span class="steplabel">{gussLabel}</span><Stepper label={gussLabel} groesse="gross" wert={b.zielmenge} schritt={10} min={0} einheit="g" onAendern={(w) => aendern({ ...b, zielmenge: w })} /></div>
+          <div class="wahl">
+            <span class="steplabel">Muster</span>
+            <Einzelauswahl
+              optionen={[
+                { wert: 'zentrum', label: 'Zentrum' },
+                { wert: 'spirale', label: 'Spirale' },
+                { wert: 'aussen', label: 'Außen halten' },
+              ]}
+              wert={b.muster ?? ''}
+              onWahl={(w) => aendern({ ...b, muster: w as never })}
+            />
+          </div>
+        {:else if b.typ === 'agitation'}
+          <div class="wahl">
+            <span class="steplabel">Art</span>
+            <Einzelauswahl
+              optionen={[
+                { wert: 'schwenken', label: 'Schwenken' },
+                { wert: 'rao-spin', label: 'Rao Spin' },
+                { wert: 'ruehren', label: 'Rühren' },
+                { wert: 'klopfen', label: 'Klopfen' },
+              ]}
+              wert={b.art}
+              onWahl={(w) => aendern({ ...b, art: w as never })}
+            />
+          </div>
+        {:else if b.typ === 'warten'}
+          <div class="wahl">
+            <span class="steplabel">Wie lange?</span>
+            <Einzelauswahl
+              optionen={[
+                { wert: 'bis-durchgelaufen', label: 'Bis durchgelaufen' },
+                { wert: 'feste-dauer', label: 'Feste Dauer' },
+              ]}
+              wert={b.modus}
+              onWahl={(w) => aendern({ ...b, modus: w as never })}
+            />
+          </div>
+          {#if b.modus === 'feste-dauer'}
+            <div class="stepzeile"><span class="steplabel">Dauer</span><Stepper label="Dauer" groesse="gross" wert={b.dauer ?? null} startwert={30} schritt={5} min={0} einheit="s" onAendern={(w) => aendern({ ...b, dauer: w })} /></div>
+          {/if}
+        {:else if b.typ === 'bypass'}
+          <div class="stepzeile"><span class="steplabel">Menge</span><Stepper label="Menge" groesse="gross" wert={b.menge} schritt={5} min={0} einheit="g" onAendern={(w) => aendern({ ...b, menge: w })} /></div>
+        {:else if b.typ === 'vorbereiten'}
+          <Blattliste>
+            <Schalter label="Filter spülen" an={b.filterSpuelen} onWahl={(a) => aendern({ ...b, filterSpuelen: a })} />
+            <Schalter label="Gefäß vorwärmen" an={b.gefaessVorwaermen} onWahl={(a) => aendern({ ...b, gefaessVorwaermen: a })} />
+          </Blattliste>
+        {:else if b.typ === 'frei'}
+          <p class="hilfe">Altbestand aus der Notion-Übernahme — nur ansehbar.</p>
+        {/if}
+        {#if b.typ !== 'frei' && b.typ !== 'vorbereiten'}
+          <Feld
+            label={b.typ === 'warten' ? 'Bis' : 'Notiz'}
+            modus="sofort"
+            platzhalter={b.typ === 'warten' ? 'durchgelaufen' : undefined}
+            wert={b.notiz ?? ''}
+            onSpeichern={(w) => aendern({ ...b, notiz: w || undefined })}
+          />
+        {/if}
+        <div class="loeschen">
+          <Knopf stufe="kritisch" onKlick={loeschen}>Schritt löschen</Knopf>
+        </div>
+      </div>
+    {/if}
+  </Sheet>
+
+  <Sheet bind:this={neuBlatt} bind:offen={neuOffen} titel="Schritt hinzufügen" fertigText="Abbrechen">
+    <Blattliste>
+      {#each NEU as n (n.typ)}
+        <Zeile titel={n.titel} meta={n.meta} chevron={false} onKlick={() => hinzufuegen(n.typ)} />
+      {/each}
+    </Blattliste>
+  </Sheet>
 {/if}
 
 <style>
-  .hinweis {
-    color: var(--gedaempft);
-    font-size: var(--fs-satz);
-  }
-  .hinweis-klein {
-    color: var(--gedaempft);
-    font-size: var(--fs-meta);
-    margin: 0;
-  }
-  .link {
-    background: none;
-    border: none;
-    color: var(--akzent);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-satz);
-    cursor: pointer;
-    padding: 0;
-  }
-  /* Kopf jetzt zweizeilig: h2 (global, wie "Ziel"/"Spielraum") traegt den
-     Abschnittsnamen allein, darunter Kennzahlen links / Lesart-Umschalter
-     rechts — vorher standen Titel und Kennzahlen in einer Zeile und der
-     Umschalter lief volle Breite (Befund 2026-09-11: wirkte dominanter als
-     die Rezeptschritte selbst, obwohl er nur die Sprache wechselt, K73). */
-  .abschnittskopf {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  /* Drei Kacheln nebeneinander, auch bei 360 px: jede darf schrumpfen. */
+  .kopf {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--r2);
     margin: var(--r2) 0 var(--r3);
   }
-  .summe {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
+  .lesart {
+    margin-bottom: var(--r3);
+  }
+  .schritt {
+    display: flex;
+    align-items: center;
+    gap: var(--r3);
+    min-width: 0;
+  }
+  .nr {
+    flex: none;
+    width: 1.5rem;
+    color: var(--gedaempft);
+    font-size: var(--fs-neben);
+    text-align: center;
+  }
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .titel {
+    font-size: var(--fs-text);
+    color: var(--tinte);
+  }
+  .detail {
+    font-size: var(--fs-neben);
+    color: var(--gedaempft);
+    overflow-wrap: anywhere;
+  }
+  .hilfe {
+    margin: var(--r2) 0 0;
+    font-size: var(--fs-neben);
     color: var(--gedaempft);
   }
-  /* Schrumpft den Umschalter auf seinen Inhalt statt der vollen Zeilenbreite
-     — LesartUmschalter.svelte selbst bleibt unveraendert, sie fuellt nur,
-     was der Wrapper vorgibt. */
-  .lesart-wrapper {
-    width: fit-content;
+  .neu {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--r3);
   }
-  /* Blatt mit Zeilen (Bausteine) + aufgeklapptem Formular in Vertiefung
-     (offener Zustand) — kein zentrales Muster fuer diese Form vorhanden.
-     Fläche, Radius, Schatten und die Haarlinien zwischen den Zeilen kommen
-     aus muster/Blattliste.svelte; die lokale .panel-Kopie ist entfallen
-     (tests/bildsprache.test.ts). */
-  .kartenblock {
-    margin-bottom: var(--r5);
+  .blatt {
+    display: flex;
+    flex-direction: column;
+    gap: var(--r4);
   }
-  /* Kopf+Formular liegen jetzt in EINEM Wrapper je Baustein (vorher zwei
-     Geschwister-Kinder von Blattliste — das zog deren generische
-     Haarlinie ungewollt auch zwischen eine Zeile und ihr eigenes
-     aufgeklapptes Formular, Befund 2026-09-11). Der Wrapper selbst bekommt
-     im offenen Zustand einen Rahmen um beide zusammen: eine erkennbare
-     Bearbeitungsflaeche statt Tan-Zeile/Creme-Formular/Tan-Feld. */
-  .baustein.offen {
-    border: 1px solid var(--linie);
-    border-radius: var(--r-karte);
-    overflow: hidden;
-  }
-  .zeile {
-    width: 100%;
+  .stepzeile {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: var(--treffer);
-    border: none;
-    background: transparent;
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-bedienwort);
+    gap: var(--r3);
+    flex-wrap: wrap;
+  }
+  .wahl {
+    display: flex;
+    flex-direction: column;
+    gap: var(--r2);
+  }
+  .steplabel {
+    font-size: var(--fs-text);
     color: var(--tinte);
-    text-align: left;
-    cursor: pointer;
   }
-  .zeile .chevron {
-    flex: none;
-    margin-left: var(--r2);
-    color: var(--spur);
-    transition: transform var(--t-auswahl) var(--e-rein);
-  }
-  .zeile .chevron.offen {
-    transform: rotate(180deg);
-  }
-  .zeile .typ {
-    width: var(--typspalte);
-    flex-shrink: 0;
-    font-family: var(--schrift-sans);
-    color: var(--gedaempft);
-    font-size: var(--fs-meta);
-    display: flex;
-    align-items: center;
-  }
-  /* Sans seit E1: Serif nur für Überschriften und große Zahlen
-     (Lastenheft E1, Abschnitt 3) — der Kopfwert ist Text in einer Zeile. */
-  .zeile .kopfwert {
-    font-family: var(--schrift-sans);
-    font-variant-numeric: var(--zahl-features);
-    display: flex;
-    align-items: center;
-    flex: 1;
-    justify-content: flex-end;
-  }
-  .formular {
+  .loeschen {
     display: flex;
     flex-direction: column;
-    gap: var(--r2);
-    padding: var(--r3) 0 var(--r4);
-  }
-  .auswahlzeile {
-    display: flex;
-    flex-direction: column;
-    gap: var(--r1);
-  }
-  .auswahllabel {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--satz);
-  }
-  .werkzeuge {
-    display: flex;
-    gap: var(--r2);
-    justify-content: flex-end;
-  }
-  .werkzeug {
-    min-height: var(--treffer);
-    min-width: var(--treffer);
-    background: none;
-    border: none;
-    color: var(--satz);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-bedienwort);
-    cursor: pointer;
-  }
-  .werkzeug:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-  .werkzeug.loeschen {
-    color: var(--kritisch);
-    font-size: var(--fs-meta);
-    font-family: var(--schrift-sans);
-  }
-  .hinzufuegen {
-    margin-top: var(--r3);
-  }
-  .neu-oeffnen {
-    display: block;
-    width: 100%;
-    min-height: var(--treffer);
-    padding: 0;
-    background: transparent;
-    border: none;
-    color: var(--akzent);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-bedienwort);
-    text-align: left;
-    cursor: pointer;
   }
   .fehler {
     color: var(--kritisch);
-    font-size: var(--fs-satz);
+    font-size: var(--fs-neben);
     margin-top: var(--r3);
   }
 </style>

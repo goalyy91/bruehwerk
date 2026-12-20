@@ -5,7 +5,6 @@ const ALLE_ROUTEN: Route[] = [
   { name: 'bar' },
   { name: 'bestellungAufnehmen' },
   { name: 'bestellungPlan' },
-  { name: 'bestellungAbarbeiten' },
   { name: 'historie' },
   { name: 'historieShot', shotId: 's1' },
   { name: 'verkostung', shotId: 's1' },
@@ -134,15 +133,17 @@ describe('route — elternVon', () => {
     expect(elternVon({ name: 'sicherungen' })).toEqual({ name: 'einstellungen' } satisfies Route);
   });
 
-  it('bestellungAbarbeiten -> bestellungPlan -> bestellungAufnehmen -> bar', () => {
-    const abarbeiten: Route = { name: 'bestellungAbarbeiten' };
-    const plan = elternVon(abarbeiten);
-    expect(plan).toEqual({ name: 'bestellungPlan' } satisfies Route);
+  it('bestellungPlan -> bestellungAufnehmen -> bar', () => {
+    const plan: Route = { name: 'bestellungPlan' };
     const aufnehmen = elternVon(plan!);
     expect(aufnehmen).toEqual({ name: 'bestellungAufnehmen' } satisfies Route);
     const bar = elternVon(aufnehmen!);
     expect(bar).toEqual({ name: 'bar' } satisfies Route);
     expect(elternVon(bar!)).toBeUndefined();
+  });
+
+  it('E6: ein alter Abarbeiten-Pfad landet im Plan', () => {
+    expect(ausPfad('/bar/bestellung/abarbeiten')).toEqual({ name: 'bestellungPlan' } satisfies Route);
   });
 
   it('getraenk und getraenkNeu -> getraenke', () => {

@@ -373,9 +373,9 @@
 
   <div class="knopfreihe">
     <Knopf stufe="primaer" onKlick={speichern} deaktiviert={!vollstaendig || speichert}>
-      {neu ? 'anlegen' : 'speichern'}
+      {neu ? 'Anlegen' : 'Speichern'}
     </Knopf>
-    <Knopf stufe="still" onKlick={onZurueck}>abbrechen</Knopf>
+    <Knopf stufe="still" onKlick={onZurueck}>Abbrechen</Knopf>
   </div>
 
   {#if fehler}

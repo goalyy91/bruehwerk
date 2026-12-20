@@ -183,7 +183,7 @@
       {/each}
       {#if gewaehltMitFarbe.length > grenze}
         <button type="button" class="mehr" onclick={() => (ausgeklappt = !ausgeklappt)}>
-          {ausgeklappt ? 'weniger' : `+ ${gewaehltMitFarbe.length - grenze}`}
+          {ausgeklappt ? 'Weniger' : `+ ${gewaehltMitFarbe.length - grenze}`}
         </button>
       {/if}
     </div>

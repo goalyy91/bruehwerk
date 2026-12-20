@@ -147,7 +147,7 @@
              Kontextmenü, jetzt mit nur noch einem Eintrag. -->
         <div class="kopf-aktionen">
           <AktivKnopf aktiv={bestehend.aktiv} onKlick={() => void sichtbarkeitUmschalten()} />
-          <Kontextmenue eintraege={[{ text: 'neu als Kopie', onWahl: () => onNeuAlsKopie(bestehend.id) }]} />
+          <Kontextmenue eintraege={[{ text: 'Neu als Kopie', onWahl: () => onNeuAlsKopie(bestehend.id) }]} />
         </div>
       {/if}
     {/snippet}
@@ -297,7 +297,7 @@
   {/if}
 
   <div class="knopfreihe">
-    <Knopf stufe="primaer" onKlick={speichern}>speichern</Knopf>
+    <Knopf stufe="primaer" onKlick={speichern}>Speichern</Knopf>
   </div>
 {/if}
 

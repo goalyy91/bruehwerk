@@ -20,7 +20,9 @@
   // unterschiedliche fachliche Bedeutung: eingestellt vs. gemessen).
 
   import { bestand, schreiben, chargeStatusAktualisieren } from '../bestand.svelte';
-  import { quittieren } from '../shotAktionen';
+  import { quittieren, sternUmschalten } from '../shotAktionen';
+  import SternKnopf from '../../muster/SternKnopf.svelte';
+  import { hatStern } from '../../domain/tasting';
   import { fuerMuehle, mahlLabel, mahlText } from '../../domain/rezept';
   import { neueId } from '../../daten/id';
   import { istAusErfassung } from '../../domain/erfassung';
@@ -270,6 +272,9 @@
     onFertig();
   }
 
+  /** Der eben geschriebene Shot, frisch aus dem Bestand (Stern, Befunde). */
+  const gespeichert = $derived(entwurf ? bestand.shots.find((x) => x.id === entwurf!.id) : undefined);
+
   async function urteilGewaehlt(stufe: 'daneben' | 'okay') {
     if (!profil || !kaffee) return;
     // Audit F-03: die Rotation VOR dem Buchen, nicht nur danach. Steht der
@@ -417,8 +422,17 @@
 <Kopfzeile titel={kaffee?.name ?? 'Shot loggen'} {onZurueck} gross={!!kaffee}>
   {#snippet aktion()}
     {#if profil?.chatLink}<ChatKnopf href={profil.chatLink} />{/if}
+    <!-- E5 (Lastenheft 3): nach „Passt“ der Stern oben rechts, solange
+         dieser Bildschirm noch eine Frage stellt. -->
+    {#if gespeichert && gespeichert.urteil === 'okay' && phase !== 'eingabe'}
+      <SternKnopf an={hatStern(gespeichert)} onWahl={(an) => void sternUmschalten(gespeichert!.id, an)} />
+    {/if}
   {/snippet}
 </Kopfzeile>
+
+{#if gespeichert && gespeichert.urteil === 'okay' && phase !== 'eingabe' && hatStern(gespeichert)}
+  <p class="marke">★ Bester bisher</p>
+{/if}
 
 {#if !profil || !kaffee}
   <p class="hinweis">Rezept nicht gefunden.</p>
@@ -426,7 +440,7 @@
   <p class="fehler-titel">Nicht gespeichert</p>
   <p class="hinweis">{schreibFehlerText}</p>
   <div class="knopfreihe">
-    <Knopf stufe="primaer" onKlick={nochmalSpeichern}>nochmal speichern</Knopf>
+    <Knopf stufe="primaer" onKlick={nochmalSpeichern}>Nochmal speichern</Knopf>
     <Knopf stufe="still" onKlick={shotVerwerfen}>Shot verwerfen</Knopf>
   </div>
 {:else if phase === 'keineCharge'}
@@ -585,6 +599,13 @@
   }
   .eingestellt {
     margin-bottom: var(--r4);
+  }
+  .marke {
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-neben);
+    font-weight: var(--gw-stark);
+    color: var(--akzent);
+    margin: calc(var(--r5) * -1 + var(--r2)) 0 var(--r4);
   }
   .urteil-block {
     margin-top: var(--r5);

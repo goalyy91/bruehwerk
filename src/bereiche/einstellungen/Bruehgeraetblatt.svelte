@@ -165,8 +165,8 @@
 
 {#if verwerfenBestaetigen}
   <p class="verwerfen-hinweis">
-    Ungespeicherte Änderungen. <button type="button" class="verwerfen-link" onclick={versuchZurueck}>wirklich verwerfen</button> ·
-    <button type="button" class="verwerfen-link" onclick={() => (verwerfenBestaetigen = false)}>weiter bearbeiten</button>
+    Ungespeicherte Änderungen. <button type="button" class="verwerfen-link" onclick={versuchZurueck}>Wirklich verwerfen</button> ·
+    <button type="button" class="verwerfen-link" onclick={() => (verwerfenBestaetigen = false)}>Weiter bearbeiten</button>
   </p>
 {/if}
 
@@ -271,7 +271,7 @@
 
 <div class="knopfreihe">
   <Knopf stufe="primaer" onKlick={speichern} deaktiviert={entwurf.name.trim() === ''}>
-    {bestehend ? 'speichern' : 'anlegen'}
+    {bestehend ? 'Speichern' : 'Anlegen'}
   </Knopf>
 </div>
 

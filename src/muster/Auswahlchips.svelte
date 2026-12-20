@@ -99,8 +99,8 @@
     color: var(--akzent);
   }
   .chip.gewaehlt.stark {
-    background: var(--akzent);
-    color: var(--auf-akzent);
+    background: var(--primaer);
+    color: var(--auf-primaer);
   }
   .chip:disabled {
     cursor: default;

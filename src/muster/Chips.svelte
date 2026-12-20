@@ -142,7 +142,7 @@
             {/each}
             {#if gewaehlt[offenerChip.id]}
               <button type="button" class="staerke entfernen druck" onclick={() => entfernen(offenerChip.id)}>
-                entfernen
+                Entfernen
               </button>
             {/if}
           </div>
@@ -231,9 +231,9 @@
     color: var(--akzent);
   }
   .chip.deutlich {
-    background: var(--akzent);
-    border-color: var(--akzent);
-    color: var(--auf-akzent);
+    background: var(--primaer);
+    border-color: var(--primaer);
+    color: var(--auf-primaer);
   }
 
   .marke {
@@ -279,9 +279,9 @@
     cursor: pointer;
   }
   .staerke.gewaehlt {
-    background: var(--akzent);
-    border-color: var(--akzent);
-    color: var(--auf-akzent);
+    background: var(--primaer);
+    border-color: var(--primaer);
+    color: var(--auf-primaer);
   }
   .staerke.entfernen {
     margin-left: auto;

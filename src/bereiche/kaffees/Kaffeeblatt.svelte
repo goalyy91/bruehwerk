@@ -460,8 +460,8 @@
                        in der App, und war dadurch schwer als Bedienelement
                        erkennbar. -->
                   <span class="bestand-aktionen">
-                    <Knopf stufe="still" onKlick={() => (korrekturOffen = true)}>korrigieren</Knopf>
-                    <Knopf stufe="still" onKlick={() => alsLeerMarkieren(charge)}>ist leer</Knopf>
+                    <Knopf stufe="still" onKlick={() => (korrekturOffen = true)}>Korrigieren</Knopf>
+                    <Knopf stufe="still" onKlick={() => alsLeerMarkieren(charge)}>Ist leer</Knopf>
                   </span>
                 {/if}
               </div>
@@ -488,7 +488,7 @@
             <Feld label="Portionsgröße" typ="zahl" modus="formular" stellen={1} einheit="g" hinweis="optional" bind:wert={neuePortionsgroesse} />
           {/if}
           <Knopf stufe="primaer" onKlick={chargeAnlegen} deaktiviert={neuesRoestdatum === ''}>
-            anlegen
+            Anlegen
           </Knopf>
         </div>
       {:else}
@@ -538,7 +538,7 @@
               onWahl={(w) => (varianteSetupId = w)}
             />
             <Knopf stufe="primaer" onKlick={varianteSpeichern} deaktiviert={varianteName.trim() === '' || varianteSetupId === ''}>
-              anlegen
+              Anlegen
             </Knopf>
           </div>
         </Blattliste>
@@ -579,9 +579,9 @@
               </div>
               <span class="meta">Rest {Math.round(ansatz.rest)} von {Math.round(ansatz.menge)} ml</span>
               {#if ansatz.status === 'ziehend'}
-                <button type="button" class="anlegen-zeile schmal" onclick={() => ansatzStatusSetzen(ansatz, 'fertig')}>ist fertig</button>
+                <button type="button" class="anlegen-zeile schmal" onclick={() => ansatzStatusSetzen(ansatz, 'fertig')}>Ist fertig</button>
               {:else if ansatz.status === 'fertig' && ansatz.rest <= 0}
-                <button type="button" class="anlegen-zeile schmal" onclick={() => ansatzStatusSetzen(ansatz, 'aufgebraucht')}>ist aufgebraucht</button>
+                <button type="button" class="anlegen-zeile schmal" onclick={() => ansatzStatusSetzen(ansatz, 'aufgebraucht')}>Ist aufgebraucht</button>
               {/if}
             </div>
           {/each}
@@ -603,7 +603,7 @@
               </p>
             {/if}
             <Knopf stufe="primaer" onKlick={ansatzAnlegen} deaktiviert={!neuerAnsatzProfilId || (neuerAnsatzInput ?? 0) <= 0}>
-              ansetzen
+              Ansetzen
             </Knopf>
           </div>
         {:else}

@@ -66,7 +66,7 @@
     {#snippet aktion()}
       <div class="kopf-aktionen">
         <BearbeitenKnopf onKlick={onBearbeiten} />
-        <Kontextmenue eintraege={[{ text: 'löschen', kritisch: true, onWahl: versuchLoeschen }]} />
+        <Kontextmenue eintraege={[{ text: 'Löschen', kritisch: true, onWahl: versuchLoeschen }]} />
       </div>
     {/snippet}
   </Kopfzeile>

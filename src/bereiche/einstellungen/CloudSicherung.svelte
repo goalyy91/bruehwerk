@@ -194,7 +194,7 @@
   </Blattliste>
   <div class="knopfreihe">
     <Knopf stufe="primaer" onKlick={verbinden} deaktiviert={beschaeftigt || !repo.trim() || !token.trim()}>
-      {beschaeftigt ? 'verbinde …' : 'verbinden'}
+      {beschaeftigt ? 'Verbinde …' : 'Verbinden'}
     </Knopf>
   </div>
   <p class="nachsatz">
@@ -216,10 +216,10 @@
   {/if}
   <div class="knopfreihe">
     <Knopf stufe="primaer" onKlick={zustand.konflikt ? konfliktLoesen : holen} deaktiviert={beschaeftigt}>
-      {zustand.konflikt ? 'zusammenführen' : 'auf dieses Gerät holen'}
+      {zustand.konflikt ? 'Zusammenführen' : 'Auf dieses Gerät holen'}
     </Knopf>
     <Knopf stufe="still" onKlick={cloudUeberschreiben} deaktiviert={beschaeftigt}>
-      {bestaetigen === 'ueberschreiben' ? 'wirklich überschreiben?' : 'Cloud mit diesem Gerät überschreiben'}
+      {bestaetigen === 'ueberschreiben' ? 'Wirklich überschreiben?' : 'Cloud mit diesem Gerät überschreiben'}
     </Knopf>
   </div>
   <p class="nachsatz">
@@ -240,7 +240,7 @@
     <p class="nachsatz">Zuletzt: {zustand.letzterFehler}</p>
   {/if}
   <Blattliste>
-    <Blattzeile label="jetzt sichern" akzent chevron={false} onKlick={() => void ausfuehren(() => sichern(), 'Gesichert.')} />
+    <Blattzeile label="Jetzt sichern" akzent chevron={false} onKlick={() => void ausfuehren(() => sichern(), 'Gesichert.')} />
     <Blattzeile
       label={bestaetigen === 'zurueckholen' ? 'wirklich zurückholen?' : 'aus der Cloud zurückholen'}
       akzent
@@ -249,7 +249,7 @@
     />
     <Blattzeile label="Token ersetzen" meta={zustand.letzterFehler?.includes('Token') ? 'abgelaufen? hier erneuern' : undefined} akzent chevron={false} onKlick={() => (tokenFeldOffen = !tokenFeldOffen)} />
     {#if commitsUrl}
-      <Blattzeile label="Versionen auf GitHub" meta={zustand.zugang.repo} akzent onKlick={() => window.open(commitsUrl, '_blank', 'noopener')} />
+      <Blattzeile label="Versionen auf GitHub" meta={zustand.zugang.repo} onKlick={() => window.open(commitsUrl, '_blank', 'noopener')} />
     {/if}
     <Blattzeile
       label={bestaetigen === 'trennen' ? 'wirklich trennen?' : 'trennen'}
@@ -274,7 +274,7 @@
       </div>
     </Blattliste>
     <div class="knopfreihe">
-      <Knopf stufe="primaer" onKlick={neuenTokenUebernehmen} deaktiviert={beschaeftigt || !neuerToken.trim()}>übernehmen</Knopf>
+      <Knopf stufe="primaer" onKlick={neuenTokenUebernehmen} deaktiviert={beschaeftigt || !neuerToken.trim()}>Übernehmen</Knopf>
     </div>
   {/if}
 {/if}

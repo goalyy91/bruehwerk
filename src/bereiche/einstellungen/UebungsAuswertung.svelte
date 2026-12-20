@@ -347,7 +347,7 @@
       {/each}
     </Blattliste>
     <div class="knopfreihe">
-      <Knopf stufe="primaer" onKlick={() => (bearbeiten = false)}>fertig</Knopf>
+      <Knopf stufe="primaer" onKlick={() => (bearbeiten = false)}>Fertig</Knopf>
     </div>
   {:else if antworten.length === 0}
     <p class="satz">Noch kein Übungsdurchgang — die Statistik füllt sich mit dem ersten.</p>
@@ -386,7 +386,7 @@
       </Blattliste>
       {#if onKontrastUeben}
         <div class="knopfreihe">
-          <Knopf onKlick={onKontrastUeben}>als Kontrast üben</Knopf>
+          <Knopf onKlick={onKontrastUeben}>Als Kontrast üben</Knopf>
         </div>
       {/if}
     {/if}

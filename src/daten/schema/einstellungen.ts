@@ -44,6 +44,13 @@ export const AppEinstellungen = z.object({
    */
   thema: z.enum(['system', 'hell', 'dunkel']).default('system'),
   /**
+   * E5 (Lastenheft E5+E6, 4.1) — welcher Startbildschirm: „Mein nächster
+   * Kaffee“ (`naechster`, Standard) oder die Bar wie bisher (`bar`).
+   * Optional statt mit Default: ältere Dateien und Datensätze kennen das
+   * Feld nicht, und „nicht gesetzt“ heißt „Standard“ (domain/start.ts).
+   */
+  startbildschirm: z.enum(['naechster', 'bar']).optional(),
+  /**
    * Aromapaket, Etappe 8 — Zielfrequenz fürs Aroma-Training in Durchgängen
    * je Woche. Steuert ausschließlich den Abgleich-Hinweis auf der
    * Übungsmodus-Übersicht ("Ziel 4×/Woche, faktisch 1,8× — Ziel anpassen?"),

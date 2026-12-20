@@ -51,6 +51,17 @@ export const REGELN: readonly Regel[] = [
     },
   },
   {
+    /**
+     * E5 (Lastenheft E5+E6, Abschnitt 2): weniger Kupfer. Eine Zeile, die
+     * nur woandershin fuehrt (Chevron), schreibt ihr Label in Tinte; Kupfer
+     * bleibt echten Aktionen wie „+ Packung“ — die tragen keinen Chevron.
+     */
+    gilt: 'bereiche',
+    name: 'Navigationszeile (mit Chevron) im Akzent statt in Tinte',
+    pruefen: (s: string) =>
+      [...s.matchAll(/<(?:Blattzeile|Zeile)\b(?:=>|[^>])*>/g)].some((m) => /\sakzent[\s/>=]/.test(m[0]) && !/chevron=\{false\}/.test(m[0])),
+  },
+  {
     gilt: 'bereiche',
     name: 'eigener Gruppenkopf statt des globalen h2 aus tokens.css',
     pruefen: (s: string) => /^\s*\.gruppenkopf\s*\{/m.test(s),
@@ -67,40 +78,18 @@ export const REGELN: readonly Regel[] = [
   },
   {
     /**
-     * Knopfwoerter schreiben sich klein — ausser sie beginnen mit einem
-     * Hauptwort (Wording-Runde 2026-09-08).
-     *
-     * Vorher stand dieselbe Handlung in zwei Schreibungen im Bild: "Als leer
-     * markieren" neben "als fertig markieren", "Shot verwerfen" neben
-     * "verwerfen"; "uebernehmen" gab es sogar in beiden Fassungen. Ein Knopf
-     * soll wie eine Handlung klingen, nicht wie eine Ueberschrift.
-     *
-     * HAUPTWOERTER ist die Ausnahmeliste: sie nennt, womit ein Knopf gross
-     * beginnen darf. Wer ein neues braucht, traegt es dort ein — und merkt
-     * dabei, dass er eine Ausnahme macht.
+     * Knopfwoerter beginnen gross (Lastenheft E5+E6, Abschnitt 2, Julian
+     * 19.12.2026): „Speichern“, „Abbrechen“, „Durchgang starten“. Die
+     * Wording-Regel vom 08.09.2026 („Handlungen klein“) und ihre
+     * Ausnahmeliste aus E4 sind damit entfallen — jetzt gilt eine Schreibung
+     * fuer alle Knoepfe, ohne Liste. Geprueft wird der sichtbare Text
+     * zwischen <Knopf>/<button> und dem Ende-Tag, auch ueber Zeilen.
      */
-    gilt: 'bereiche',
-    name: 'Knopfwort gross geschrieben, ohne mit einem Hauptwort zu beginnen',
-    pruefen: (s: string) =>
-      [...s.matchAll(/>([A-ZÄÖÜ][^<>{}]{0,40})<\/(?:Knopf|button)>/g)].some(
-        (m) => !HAUPTWOERTER.some((w) => m[1]!.startsWith(w)),
-      ),
+    gilt: 'beide',
+    name: 'Knopfwort klein geschrieben (Knöpfe beginnen gross)',
+    pruefen: (s: string) => /<(?:Knopf|button)\b(?:=>|[^>])*>\s*[a-zäöü][^<>{}]{0,40}<\/(?:Knopf|button)>/.test(s),
   },
 ];
-
-/** Womit ein Knopf gross beginnen darf — siehe die Regel darueber. */
-const HAUPTWOERTER = [
-  'Shot', 'Verkostung', 'Bericht', 'Bestellung', 'Datenblatt', 'Regel',
-  'Zeile', 'Getränk', 'Extra', 'Bohne', 'Profil', 'Charge', 'Setup',
-  'Mühle', 'Brühgerät', 'Person', 'Import', 'Ja', 'Nein',
-  'Komponente', 'Rezept', 'Variante', 'Zubereitung', 'Packung',
-  'Vorschlag', 'Schlüssel',
-  // E4 (Lastenheft E4, 4.1 und 2): Knopfwoerter, die das Lastenheft
-  // woertlich und gross vorgibt — wie „Fertig“ im Sheet seit E1. Bewusste
-  // Ausnahme, steht in docs/umbau/annahmen-e4.md zum Gegenlesen.
-  'Nicht jetzt', 'Übernehmen', 'Verstanden', 'Fertig', 'Weiter einstellen', 'Eingestellt',
-  'In Worte fassen', 'Dial-in',
-] as const;
 
 /**
  * E1 · Schriftgrößen in rem (Lastenheft E1, Abschnitt 3 und 6; Audit F-20).

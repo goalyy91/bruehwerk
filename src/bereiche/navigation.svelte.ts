@@ -105,6 +105,23 @@ class Navigation {
   }
 
   /**
+   * Ganz zurück auf den Anfang des Verlaufs — für Abläufe, die auf dem
+   * Startbildschirm beginnen und dort enden (Bestellung: Aufnahme → Plan →
+   * „Fertig“). Zurück vom Startbildschirm führt danach nicht in den
+   * abgeschlossenen Plan.
+   */
+  zurueckZumStart(): void {
+    this.richtung = 'zurueck';
+    this.#merkeScroll();
+    if (this.#tiefe > 0) {
+      history.go(-this.#tiefe);
+      return;
+    }
+    this.ersetze(START);
+    this.#stelleScrollWieder();
+  }
+
+  /**
    * Ein Overlay wie das Aromadatenblatt in einer laufenden Übung
    * (Uebungsmodus.svelte) liegt ÜBER der aktuellen Route, nicht als eigene
    * Route (dort bewusst: kein neuer Screen je Phase). Ohne eigenen

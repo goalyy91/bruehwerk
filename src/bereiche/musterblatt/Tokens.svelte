@@ -83,7 +83,7 @@
         </div>
       {/each}
     </div>
-    <div class="auf-akzent">Text auf Akzent</div>
+    <div class="auf-akzent">Text auf Primärfläche</div>
     <div class="snackbar-probe">
       <span>Shot gespeichert</span>
       <span class="snackbar-aktion">Rückgängig</span>
@@ -131,7 +131,7 @@
   <h2>Druck, Haptik, Fokus</h2>
   <div class="thema stapel">
     <button type="button" class="probeknopf druck" onclick={tippen}>
-      drücken und halten
+      Drücken und halten
     </button>
     <p class="hinweis">
       Gedrückt wird der Knopf auf 96 % kleiner (120 ms).
@@ -187,8 +187,8 @@
     color: var(--gedaempft);
   }
   .auf-akzent {
-    background: var(--akzent);
-    color: var(--auf-akzent);
+    background: var(--primaer);
+    color: var(--auf-primaer);
     border-radius: var(--r-feld);
     padding: var(--r3) var(--r4);
     font-weight: var(--gw-stark);
@@ -250,8 +250,8 @@
     min-height: var(--primaer-hoehe);
     border: none;
     border-radius: var(--r-feld);
-    background: var(--akzent);
-    color: var(--auf-akzent);
+    background: var(--primaer);
+    color: var(--auf-primaer);
     font-family: var(--schrift-sans);
     font-size: var(--fs-text);
     font-weight: var(--gw-stark);

@@ -55,7 +55,7 @@
     <div class="abgelehnt-zeile">
       <p class="meta">{nurHandgriff ? 'gesehen' : 'abgelehnt'}{#if anzeige.datum}{' · '}{anzeige.datum}{/if}</p>
       {#if !nurHandgriff}
-        <Knopf stufe="still" onKlick={onUebernehmen}>doch übernehmen</Knopf>
+        <Knopf stufe="still" onKlick={onUebernehmen}>Doch übernehmen</Knopf>
       {/if}
     </div>
   {/if}

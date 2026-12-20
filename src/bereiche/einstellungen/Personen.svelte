@@ -93,7 +93,7 @@
       <button type="button" class="zeile" onclick={() => (bearbeiteId = bearbeiteId === person.id ? undefined : person.id)}>
         <span class="haupt">
           <span class="name" class:gedaempft={!person.aktiv}>{person.vorname}{person.nachname ? ` ${person.nachname}` : ''}</span>
-          {#if person.standard}<span class="meta">Standard</span>{/if}
+          {#if person.standard}<span class="meta">Das bin ich</span>{/if}
         </span>
         <span class="chevron" class:offen={bearbeiteId === person.id} aria-hidden="true">›</span>
       </button>
@@ -118,7 +118,7 @@
             />
           </div>
           <div class="formularzeile">
-            <Schalter label="Standard" an={person.standard} onWahl={(a) => (a ? standardSetzen(person) : undefined)} />
+            <Schalter label="Das bin ich" an={person.standard} onWahl={(a) => (a ? standardSetzen(person) : undefined)} />
           </div>
           <div class="formularzeile">
             <Schalter label="aktiv" an={person.aktiv} onWahl={(a) => feldAendern(person, 'aktiv', a)} />

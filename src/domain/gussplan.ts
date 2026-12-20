@@ -135,3 +135,41 @@ export function umrechnen<T extends GussplanBaustein>(bausteine: readonly T[], v
     return { ...b, zielmenge: laufsumme };
   });
 }
+
+/**
+ * Umsortieren im Gussplan-Editor (E5, Lastenheft 4.3: „Nichts geht
+ * verloren“). Verschiebt einen Baustein von `von` nach `nach`; jeder
+ * Baustein bleibt mit allen Feldern erhalten, nur die Reihenfolge ändert
+ * sich. Gespeichert wird in der Lesart des Plans — „auf 150 g“ bleibt
+ * „auf 150 g“, auch wenn der Guss jetzt woanders steht.
+ */
+export function bausteinVerschieben<T>(bausteine: readonly T[], von: number, nach: number): T[] {
+  if (von < 0 || von >= bausteine.length) return [...bausteine];
+  const ziel = Math.max(0, Math.min(bausteine.length - 1, nach));
+  const neu = [...bausteine];
+  const [weg] = neu.splice(von, 1);
+  neu.splice(ziel, 0, weg!);
+  return neu;
+}
+
+/** Prüft, dass `neu` dieselben Bausteine enthält wie `alt` — nur umgestellt, keiner verloren oder doppelt. */
+export function nurUmgestellt<T>(alt: readonly T[], neu: readonly T[]): boolean {
+  if (alt.length !== neu.length) return false;
+  const rest = [...alt];
+  for (const b of neu) {
+    const i = rest.indexOf(b);
+    if (i < 0) return false;
+    rest.splice(i, 1);
+  }
+  return true;
+}
+
+/** Löschen mit Rückgängig: entfernt den Baustein und liefert, was zum Wiedereinsetzen nötig ist. */
+export function bausteinEntfernen<T>(bausteine: readonly T[], index: number): { bausteine: T[]; wieder: (aktuell: readonly T[]) => T[] } {
+  const weg = bausteine[index];
+  const neu = bausteine.filter((_, i) => i !== index);
+  return {
+    bausteine: neu,
+    wieder: (aktuell) => (weg === undefined ? [...aktuell] : [...aktuell.slice(0, index), weg, ...aktuell.slice(index)]),
+  };
+}

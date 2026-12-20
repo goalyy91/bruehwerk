@@ -15,7 +15,6 @@ export type Route =
   | { name: 'bar' }
   | { name: 'bestellungAufnehmen' }
   | { name: 'bestellungPlan' }
-  | { name: 'bestellungAbarbeiten' }
   | { name: 'historie' }
   | { name: 'historieShot'; shotId: string }
   | { name: 'verkostung'; shotId: string }
@@ -70,8 +69,6 @@ export function zuPfad(route: Route): string {
       return '/bar/bestellung/aufnehmen';
     case 'bestellungPlan':
       return '/bar/bestellung/plan';
-    case 'bestellungAbarbeiten':
-      return '/bar/bestellung/abarbeiten';
     case 'historie':
       return '/historie';
     case 'historieShot':
@@ -157,7 +154,8 @@ export function ausPfad(pfad: string): Route {
   if (t[0] === 'bar' && t[1] === 'bestellung') {
     if (t[2] === 'aufnehmen') return { name: 'bestellungAufnehmen' };
     if (t[2] === 'plan') return { name: 'bestellungPlan' };
-    if (t[2] === 'abarbeiten') return { name: 'bestellungAbarbeiten' };
+    // E6: die Abarbeitung ist im Plan aufgegangen — ein alter Verlaufseintrag landet dort.
+    if (t[2] === 'abarbeiten') return { name: 'bestellungPlan' };
   }
 
   if (t[0] === 'getraenke') {
@@ -245,8 +243,6 @@ export function elternVon(route: Route): Route | undefined {
       return { name: 'bar' };
     case 'bestellungPlan':
       return { name: 'bestellungAufnehmen' };
-    case 'bestellungAbarbeiten':
-      return { name: 'bestellungPlan' };
     case 'historieShot':
       return { name: 'historie' };
     case 'getraenke':
@@ -312,7 +308,6 @@ export function tabVon(route: Route): Bereich {
     case 'bar':
     case 'bestellungAufnehmen':
     case 'bestellungPlan':
-    case 'bestellungAbarbeiten':
       return 'bar';
     case 'historie':
     case 'historieShot':

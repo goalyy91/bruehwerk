@@ -49,7 +49,7 @@
   <span aria-hidden="true">⋯</span>
 </button>
 
-<Sheet bind:this={sheet} bind:offen {titel} fertigText="abbrechen" onGeschlossen={geschlossen}>
+<Sheet bind:this={sheet} bind:offen {titel} fertigText="Abbrechen" onGeschlossen={geschlossen}>
   <div class="liste">
     {#each eintraege as eintrag, index (eintrag.text)}
       <button type="button" class="zeile" class:kritisch={eintrag.kritisch} class:bestaetigen={bestaetigen === index} onclick={() => waehlen(index, eintrag)}>

@@ -1,29 +1,27 @@
 <script lang="ts">
-  // Die Bar — Start. Paket 07: Begruessung + Zwei-Tap-Kacheln nach
-  // Decay-Ranking (domain/ranking.ts::rangiereGetraenke), kein Anheften —
-  // reine Reihenfolge, wie besprochen und in domain/ranking.test.ts geprueft.
+  // Der Startbildschirm — E5 (Lastenheft E5+E6, 4.1) mit zwei Varianten:
+  // „Mein nächster Kaffee“ (StartNaechster.svelte, Standard) und „Bar“
+  // (StartBar.svelte, wie bisher). Welche, steht in den Einstellungen
+  // unter Darstellung. Bis Julian nach vier Wochen entscheidet, bleiben die
+  // zwei Varianten sauber getrennt; hier steht nur, was beide teilen:
   //
-  // Kopfzeile "Bar" ist bewusst entfernt — Abweichung von der pauschalen
-  // Root-Tab-Regel (siehe Kommentar in muster/Kopfzeile.svelte). Die
-  // Begruessung uebernimmt die Headline-Rolle, die Tab-Leiste zeigt "Bar"
-  // ohnehin schon aktiv an — ein dritter Hinweis waere Redundanz.
+  //   - Begrüßung bzw. Tageszeit-Zeile,
+  //   - oben die Karte „Bestellung läuft · Fortsetzen“ (E6, 5.3) und die
+  //     Bewertungskarte „Dein Cappuccino von eben“ (E6, 5.4),
+  //   - der Knopf „Für mehrere“ (Einstieg Bestellung, E6),
+  //   - Hinweise (Bestand, Dial-in, Aroma-Training, Sicherung) und die
+  //     zwei Kennzahlen am Fuß.
   //
-  // "Getraenk waehlen" statt "Bestellung aufnehmen": der alte Text war
-  // Personal-/Gastro-Sprache ("eine Bestellung entgegennehmen"), falsch fuer
-  // den Fall "ich will einen dritten Kaffee, nur fuer mich". Die Technik
-  // dahinter aendert sich kaum — BestellungAufnehmen.svelte waehlt die
-  // Standardperson schon heute automatisch vor.
+  // Kopfzeile „Bar“ bleibt bewusst weg: die Begrüßung übernimmt die Rolle,
+  // die Leiste zeigt „Bar“ ohnehin aktiv.
 
   import { untrack } from 'svelte';
   import { zahl } from '../../domain/zahl';
   import { bestand, schreiben } from '../bestand.svelte';
-  import { rangiereGetraenke, vorbelegung } from '../../domain/ranking';
   import { begruessung } from '../../domain/begruessung';
   import { zustandLesen, zustandBeobachten, wartetSeit, type CloudZustand } from '../../daten/cloud';
-  import { bohnenSchnittmenge } from '../../domain/getraenk';
   import { restGramm, geschaetzteBezuege, benoetigtProBezug, altersTage, brauchtAufmerksamkeit } from '../../domain/vorrat';
   import { offeneBeobachtungen } from '../../domain/beobachtungen';
-  import { insBildRuecken } from '../../muster/insBildRuecken';
   import {
     sortiereUndDeckeln,
     restmengeUnbekannt,
@@ -37,32 +35,40 @@
   } from '../../domain/hinweise';
   import { effektiverZustand } from '../../domain/uebung';
   import { wochenfortschritt } from '../../domain/uebungsauswertung';
+  import { fortsetzenBei, bestellFortschritt, bewertungsKarte } from '../../domain/bestellung';
+  import { startbildschirmVon } from '../../domain/start';
+  import { melden } from '../../muster/snackbar.svelte';
+  import { sternSetzen } from '../shotAktionen';
   import Knopf from '../../muster/Knopf.svelte';
-  import VorbelegteFrage from '../../muster/VorbelegteFrage.svelte';
-  import Einzelauswahl from '../../muster/Einzelauswahl.svelte';
-  import { fortsetzenBei } from '../../domain/bestellung';
+  import Blattliste from '../../muster/Blattliste.svelte';
+  import Zeile from '../../muster/Zeile.svelte';
+  import Urteil from '../../muster/Urteil.svelte';
+  import Wertkachel from '../../muster/Wertkachel.svelte';
+  import StartNaechster from './StartNaechster.svelte';
+  import StartBar from './StartBar.svelte';
 
   let {
     onOeffnenBestellung,
-    onOeffnenAbarbeiten,
+    onOeffnenPlan,
     onOeffnenKaffee,
     onOeffnenProfil,
     onOeffnenBeobachtungen,
     onOeffnenShot,
+    onOeffnenHistorieShot,
     onOeffnenUebung,
     onOeffnenCloud,
   }: {
     onOeffnenBestellung: () => void;
-    /** Audit F-13: eine Bestellung mit Durchgängen setzt in der Abarbeitung fort. */
-    onOeffnenAbarbeiten: () => void;
+    /** E6: eine Bestellung mit Durchgängen setzt im Plan fort (F-13). */
+    onOeffnenPlan: () => void;
     onOeffnenKaffee: (kaffeeId: string) => void;
     onOeffnenProfil: (kaffeeId: string, profilId: string) => void;
     onOeffnenBeobachtungen: () => void;
-    /** Fastway (Etappe 9, Block A) — Kachel antippen springt direkt zum Shot. */
+    /** Schnellweg — Getränk antippen springt direkt zur Erfassung. */
     onOeffnenShot: (kaffeeId: string, profilId: string) => void;
-    /** Aromapaket, Etappe 8 — Prio-A-Meldung "uebungFaellig" öffnet den Übungsmodus. */
+    /** „Daneben“ aus einer Karte: in den Dial-in am gebuchten Shot. */
+    onOeffnenHistorieShot: (shotId: string) => void;
     onOeffnenUebung: () => void;
-    /** Cloud-Sicherung, 14.11.2026 — die Meldung "sicherungWartet" öffnet ihren Bildschirm. */
     onOeffnenCloud: () => void;
   } = $props();
 
@@ -88,52 +94,8 @@
   // Compiler explizit (gleiches Muster wie Chips.svelte fuer `start`).
   const begruessungsText = begruessung(new Date(), { offeneBestellung: untrack(() => !!offeneBestellung) });
 
-  /**
-   * Eine liegengebliebene Bestellung abbrechen. Der Status wird auf
-   * 'abgebrochen' gesetzt, nicht auf 'abgeschlossen' — sie wurde ja nicht
-   * gemacht. Bereits geloggte Shots bleiben unberuehrt: die sind passiert.
-   */
-  /** Zweiter Tap bestaetigt — dieselbe Mechanik wie Kontextmenue.svelte. */
-  let abbrechenBestaetigen = $state(false);
-
-  async function bestellungAbbrechen() {
-    const b = offeneBestellung;
-    if (!b) return;
-    if (!abbrechenBestaetigen) {
-      abbrechenBestaetigen = true;
-      return;
-    }
-    abbrechenBestaetigen = false;
-    fehler = '';
-    try {
-      await schreiben('bestellung', { ...b, status: 'abgebrochen' });
-    } catch (e) {
-      fehler = e instanceof Error ? e.message : String(e);
-    }
-  }
 
   const standardPerson = $derived(bestand.personen.find((p) => p.standard));
-
-  /** Bis zu zwei Kacheln — kein Karussell, kein Ranking-Wert im Bild. */
-  const eigeneKacheln = $derived.by(() => {
-    if (!standardPerson) return [];
-    const aktive = bestand.getraenke.filter((g) => g.aktiv);
-    if (aktive.length === 0) return [];
-    return rangiereGetraenke(bestand.gezaehltePositionen(), aktive, standardPerson.id, Date.now()).slice(0, 2);
-  });
-
-  /** Zuletzt verwendete Bohne fuer dieses Getraenk — reine Anzeige, keine Vorbelegung. */
-  function bohneFuerGetraenk(getraenkId: string): string | undefined {
-    const juengste = [...bestand.positionen]
-      .filter((p) => p.getraenkId === getraenkId)
-      .sort((a, b) => b.ts - a.ts)[0];
-    return juengste ? bestand.kaffees.find((k) => k.id === juengste.kaffeeId)?.name : undefined;
-  }
-
-  /** Dieselbe Suche wie bohneFuerGetraenk(), aber die Id statt des Namens — fuer den Fastway (unten). */
-  function juengsteBohneIdFuerGetraenk(getraenkId: string): string | undefined {
-    return [...bestand.positionen].filter((p) => p.getraenkId === getraenkId).sort((a, b) => b.ts - a.ts)[0]?.kaffeeId;
-  }
 
   const alleShotsAlsVerbrauch = $derived(
     bestand.shots.map((s) => ({ chargeId: s.chargeId, ts: s.ts, inputGramm: s.ist.input })),
@@ -345,366 +307,182 @@
     });
   });
 
-  let fehler = $state('');
+  const variante = $derived(startbildschirmVon(bestand.einstellungen));
+  let startBar = $state<StartBar | undefined>();
 
-  // Audit F-24: hier entsteht keine Bestellung mehr — erst die erste
-  // Position legt sie an (BestellungAufnehmen.svelte, domain/bestellung.ts).
-  // Vorher erzeugte schon das blosse Ansehen ein „Fortsetzen ×“.
-  // Audit F-13: mit Durchgaengen geht es in die Abarbeitung, nicht in die
-  // Aufnahme und von dort in einen leeren Plan.
-  function getraenkWaehlen(): void {
-    fehler = '';
-    if (offeneBestellung && fortsetzenBei(offeneBestellung) === 'abarbeiten') onOeffnenAbarbeiten();
+  // ---- E6 · Bestellung läuft (Lastenheft 5.3) ---------------------------
+  const fortschritt = $derived(offeneBestellung ? bestellFortschritt(offeneBestellung, bestand.durchgaenge) : undefined);
+  const bestellText = $derived.by(() => {
+    if (!offeneBestellung || !fortschritt) return '';
+    if (fortschritt.gesamt > 0) return `${fortschritt.fertig} von ${fortschritt.gesamt} fertig`;
+    const n = offeneBestellung.positionIds.length;
+    return n === 1 ? '1 Getränk aufgenommen' : `${n} Getränke aufgenommen`;
+  });
+  function fortsetzen() {
+    if (!offeneBestellung) return;
+    if (fortsetzenBei(offeneBestellung) === 'plan') onOeffnenPlan();
     else onOeffnenBestellung();
   }
 
-  // ---------------------------------------------------------------------
-  // Fastway (Etappe 9, Block A) — Kachel antippen springt direkt zu
-  // ShotErfassung, ohne Bestellung/Plan/Abarbeiten. Vorher legte kachelWaehlen()
-  // eine Bestellung an und oeffnete BestellungAufnehmen — das war seit dem
-  // Umbau des Mengen-Modus (Etappe 7, damals "Café-Style" genannt) ein Umweg von Person/Getraenk/Koffein/Bohne/
-  // hinzufuegen/Plan/Abarbeiten statt des in CLAUDE.md versprochenen
-  // Zwei-Tap-Wegs. Profilblatt.svelte springt schon heute direkt zu
-  // ShotErfassung (navigation.gehe({name:'shot', kaffeeId, profilId})) —
-  // der Fastway macht denselben Sprung, nur mit automatisch aufgeloester
-  // Bohne/Profil statt manueller Navigation ueber Kaffees -> Profil.
-  //
-  // Backlog 2026-09-14, Nutzer-Entscheidung: die Kachel zeigt bereits die
-  // zuletzt fuer dieses Getraenk verwendete Bohne an (bohneFuerGetraenk()) —
-  // Fastway nimmt jetzt genau die, ohne jede Rueckfrage. Bewusster
-  // Konzeptbruch zu K45/K46 (Koffein wird vor der Bohne gefragt und filtert
-  // die Bohnenliste) fuer diesen einen Spezialfall. Koffein-/Bohnenfrage
-  // sind kein Normalfall mehr, sondern **Fallback**: sie greifen nur, wenn
-  // fuer dieses Getraenk noch nie eine Bohne verwendet wurde (Kachel zeigt
-  // keine) — dann fehlt die Grundlage fuer den direkten Sprung tatsaechlich.
-  type FastwayPhase = 'koffein' | 'bohne';
-  interface FastwayZustand {
-    readonly getraenkId: string;
-    readonly phase: FastwayPhase;
-    readonly koffeinVorbelegung?: ReturnType<typeof vorbelegung>;
-    readonly bohnenOptionen?: readonly { id: string; name: string }[];
-  }
-  let fastway = $state<FastwayZustand | undefined>(undefined);
+  // ---- E6 · Bewertung danach (Lastenheft 5.4) ----------------------------
+  // Einmal beim Öffnen gerechnet, wie der Rest dieses Bildschirms: nach
+  // 12 Stunden ist die Karte beim nächsten Öffnen weg, ohne Uhr im Bild.
+  const jetzt = Date.now();
+  const bewertung = $derived(
+    bewertungsKarte({
+      bestellungen: bestand.bestellungen,
+      positionen: bestand.positionen,
+      durchgaenge: bestand.durchgaenge,
+      shots: bestand.shots,
+      eigenePersonId: standardPerson?.id,
+      jetzt,
+    }),
+  );
+  const bewertungGetraenk = $derived(bewertung ? (bestand.getraenke.find((g) => g.id === bewertung.getraenkId)?.name ?? 'Getränk') : '');
 
-  async function kachelWaehlen(getraenkId: string): Promise<void> {
-    fehler = '';
-    fastway = undefined;
-    const bekannteBohneId = juengsteBohneIdFuerGetraenk(getraenkId);
-    if (bekannteBohneId) {
-      fastwaySpringen(getraenkId, bekannteBohneId);
-      return;
+  async function bewerten(stufe: 'daneben' | 'okay') {
+    const karte = bewertung;
+    const shot = karte ? bestand.shots.find((x) => x.id === karte.shotId) : undefined;
+    if (!karte || !shot) return;
+    try {
+      await schreiben('shot', { ...shot, urteil: stufe });
+      if (stufe === 'daneben') {
+        onOeffnenHistorieShot(shot.id);
+        return;
+      }
+      melden({
+        text: 'Gespeichert',
+        zweite: { text: '☆ Bester bisher', aktion: () => void sternSetzen(shot.id, true) },
+        rueckgaengig: () => void schreiben('shot', shot),
+      });
+    } catch (e) {
+      melden({ text: e instanceof Error ? e.message : String(e) });
     }
-    // Fallback: noch nie mit diesem Getraenk verwendet, keine Bohne auf der
-    // Kachel bekannt — hier braucht es wirklich eine Entscheidung.
-    if (!standardPerson) return; // Kacheln erscheinen nur, wenn standardPerson existiert
-    const eigenePositionenChronologisch = bestand
-      .gezaehltePositionen()
-      .filter((p) => p.personId === standardPerson.id)
-      .sort((a, b) => a.ts - b.ts);
-    const koffeinVorbelegung = vorbelegung(eigenePositionenChronologisch.map((p) => p.koffein === 'entkoffeiniert'));
-    if (koffeinVorbelegung.frage) {
-      fastway = { getraenkId, phase: 'koffein', koffeinVorbelegung };
-      return;
-    }
-    await fastwayBohneUndWeiter(getraenkId, 'normal');
   }
 
-  async function fastwayKoffeinBeantwortet(entkoffeiniert: boolean): Promise<void> {
-    if (!fastway) return;
-    const getraenkId = fastway.getraenkId;
-    fastway = undefined;
-    await fastwayBohneUndWeiter(getraenkId, entkoffeiniert ? 'entkoffeiniert' : 'normal');
+  async function bewertungWeglegen() {
+    const karte = bewertung;
+    const b = karte ? bestand.bestellungen.find((x) => x.id === karte.bestellungId) : undefined;
+    if (!b) return;
+    await schreiben('bestellung', { ...b, bewertungVerworfen: true });
+    melden({ text: 'Bleibt offen in der Historie', rueckgaengig: () => void schreiben('bestellung', b) });
   }
 
-  async function fastwayBohneUndWeiter(getraenkId: string, koffein: 'normal' | 'entkoffeiniert'): Promise<void> {
-    const getraenk = bestand.getraenke.find((g) => g.id === getraenkId);
-    if (!getraenk) return;
-    const optionen = bohnenSchnittmenge(bestand.kaffees, getraenk.zubereitung, koffein);
-    if (optionen.length === 0) {
-      fehler = 'Keine passende Bohne aktiv.';
-      return;
-    }
-    // Nur im Fallback erreicht (kachelWaehlen hat bereits geprueft, dass
-    // keine Bohne fuer dieses Getraenk bekannt ist) — die einzig verbleibende
-    // Frage ist, ob genau eine Bohne passt.
-    if (optionen.length === 1) {
-      fastwaySpringen(getraenkId, optionen[0]!.id);
-      return;
-    }
-    fastway = { getraenkId, phase: 'bohne', bohnenOptionen: optionen.map((k) => ({ id: k.id, name: k.name })) };
-  }
-
-  function fastwayBohneBeantwortet(kaffeeId: string): void {
-    if (!fastway) return;
-    const getraenkId = fastway.getraenkId;
-    fastway = undefined;
-    fastwaySpringen(getraenkId, kaffeeId);
-  }
-
-  /**
-   * E1b: das Kachel-Label bricht, wenn überhaupt, vor dem Zeitraum um
-   * („Häufigste Zubereitung / · 30 Tage“), nie mitten darin. Geschützte
-   * Leerzeichen halten „· 30 Tage“ zusammen; passt alles in eine Zeile,
-   * bleibt es eine.
-   */
-  function etikettZeilen(label: string): string {
-    return label.replace(/ · (.+)$/, (_, zeitraum: string) => ` ·\u00a0${zeitraum.replace(/ /g, '\u00a0')}`);
-  }
-
-  function fastwaySpringen(getraenkId: string, kaffeeId: string): void {
-    const getraenk = bestand.getraenke.find((g) => g.id === getraenkId);
-    if (!getraenk) return;
-    const profil = bestand.profilFuerZubereitung(kaffeeId, getraenk.zubereitung);
-    if (!profil) {
-      fehler = 'Kein Rezept für diese Bohne und Zubereitung.';
-      return;
-    }
-    onOeffnenShot(kaffeeId, profil.id);
-  }
+  const STATUS_JE_ART: Partial<Record<MeldungsArt, { art: 'achtung' | 'kritisch'; text: string }>> = {
+    knapp: { art: 'kritisch', text: 'knapp' },
+    alt: { art: 'achtung', text: 'sollte bald raus' },
+    sicherungWartet: { art: 'achtung', text: 'Sicherung wartet' },
+  };
 </script>
 
-<header class="begruessungsblock">
-  {#if begruessungsText.label}<p class="tageszeit-label">{begruessungsText.label}</p>{/if}
-  <p class="begruessung">{begruessungsText.satz}</p>
+<header class="kopf">
+  {#if begruessungsText.label}<p class="tageszeit">{begruessungsText.label}</p>{/if}
+  {#if variante === 'naechster'}
+    <h1 class="titel">Dein nächster Kaffee</h1>
+  {:else}
+    <h1 class="titel">{begruessungsText.satz}</h1>
+  {/if}
 </header>
 
-{#if !(letzterShot && kaffeeName)}
-  <!-- K4 aufgehoben (Livebetrieb-Rueckmeldung 2026-09-11): die Quittungszeile
-       ("Kaffeename · Urteil") ist raus, der Einstiegs-Hinweis fuer einen
-       Nutzer ganz ohne Shots bleibt — das ist Einstieg, keine Quittung. -->
-  <!-- Audit F-11: die Charge gehört in den Satz — ohne sie scheitert der erste Shot. -->
-  <p class="hinweis">Noch kein Shot geloggt. Loggen geht ab einem Kaffee mit Rezept und Packung — unter „Kaffees".</p>
+{#if offeneBestellung}
+  <button type="button" class="laufend druck" onclick={fortsetzen}>
+    <span class="laufend-text">
+      <span class="laufend-titel">Bestellung läuft</span>
+      <span class="laufend-stand">{bestellText}</span>
+    </span>
+    <span class="laufend-aktion">Fortsetzen ›</span>
+  </button>
 {/if}
 
-<!-- Zone "Jetzt" — Kacheln + Primäraktion als ein zusammenhängender Block,
-     enger Abstand statt eines Kartenrahmens (eine vierte Flächenebene wäre
-     dafür nötig gewesen — siehe Mockup-Anmerkung, Etappe 8 Block A). -->
-<div class="jetzt-zone">
-  {#if eigeneKacheln.length > 0}
-    <h2>Dein Espresso</h2>
-    <div class="kachelreihe">
-      {#each eigeneKacheln as getraenk, i (getraenk.id)}
-        <button type="button" class="kachel" class:primaer={i === 0} onclick={() => kachelWaehlen(getraenk.id)}>
-          <span class="kachel-name">{getraenk.name}</span>
-          {#if bohneFuerGetraenk(getraenk.id)}<span class="kachel-meta">{bohneFuerGetraenk(getraenk.id)}</span>{/if}
-        </button>
-      {/each}
-    </div>
-  {/if}
-
-  <!-- Fastway-Rückfrage (Etappe 9, Block A) — Ausnahme, keine Regel: nur
-       wenn die Koffein-Vorbelegung selbst unsicher ist oder mehrere Bohnen
-       gleichzeitig passen und die zuletzt verwendete nicht mehr dazugehört. -->
-  {#if fastway?.phase === 'koffein' && fastway.koffeinVorbelegung?.frage}
-    <div class="fastway-frage" use:insBildRuecken>
-      <VorbelegteFrage
-        frage="Entkoffeiniert?"
-        anteil={fastway.koffeinVorbelegung.anteil * 100}
-        start={fastway.koffeinVorbelegung.vorbelegt ? true : undefined}
-        onWahl={(ja) => fastwayKoffeinBeantwortet(ja)}
-      />
-    </div>
-  {:else if fastway?.phase === 'bohne' && fastway.bohnenOptionen}
-    <div class="fastway-frage" use:insBildRuecken>
-      <h2>Bohne</h2>
-      <Einzelauswahl
-        optionen={fastway.bohnenOptionen.map((k) => ({ wert: k.id, label: k.name }))}
-        wert=""
-        onWahl={(w) => fastwayBohneBeantwortet(w)}
-      />
-    </div>
-  {/if}
-
-  {#if fehler}<p class="fehler">{fehler}</p>{/if}
-
-  <!-- Rückmeldung 2026-09-08: eine liegengebliebene Bestellung war nur
-       loszuwerden, indem man sie abschloss — was behauptet hätte, sie sei
-       gemacht worden. Das Abbrechen steht hier klein neben „Fortsetzen“,
-       weil hier auffällt, dass etwas liegen geblieben ist. Als Zeichen statt
-       als Wort, damit es die Primäraktion nicht bedrängt. -->
-  <div class="bestellzeile" class:geteilt={!!offeneBestellung}>
-    <div class="hauptknopf">
-      <Knopf stufe="primaer" onKlick={getraenkWaehlen}>
-        {offeneBestellung ? 'Fortsetzen' : 'Getränk wählen'}
-      </Knopf>
-    </div>
-    {#if offeneBestellung}
-      <div class="abbrechen-feld">
-        <button
-          type="button"
-          class="abbrechen"
-          class:bestaetigen={abbrechenBestaetigen}
-          onclick={() => void bestellungAbbrechen()}
-          aria-label={abbrechenBestaetigen ? 'Bestellung wirklich verwerfen' : 'Bestellung verwerfen'}
-        >
-          {abbrechenBestaetigen ? 'wirklich?' : '×'}
-        </button>
+{#if bewertung}
+  <section class="bewertung" aria-labelledby="bewertung-titel">
+    <div class="bewertung-kopf">
+      <div>
+        <p class="bewertung-titel" id="bewertung-titel">Dein {bewertungGetraenk} von eben</p>
+        <p class="bewertung-frage">Wie war er?</p>
       </div>
-    {/if}
-  </div>
+      <button type="button" class="weg druck" aria-label="Später in der Historie bewerten" onclick={() => void bewertungWeglegen()}>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" /></svg>
+      </button>
+    </div>
+    {#key bewertung.shotId}
+      <Urteil onWahl={(s) => void bewerten(s)} />
+    {/key}
+  </section>
+{/if}
+
+{#if !(letzterShot && kaffeeName)}
+  <!-- Einstieg für jemanden ganz ohne Shots (Audit F-11: die Packung gehört in den Satz). -->
+  <p class="hinweis">Noch kein Shot geloggt. Loggen geht ab einem Kaffee mit Rezept und Packung — unter „Kaffees“.</p>
+{/if}
+
+<div class="variante">
+  {#if variante === 'naechster'}
+    <StartNaechster {onOeffnenShot} {onOeffnenHistorieShot} {onOeffnenKaffee} />
+    <Knopf stufe="sekundaer" onKlick={onOeffnenBestellung}>Für mehrere</Knopf>
+  {:else}
+    <StartBar bind:this={startBar} {onOeffnenShot} />
+    <div class="knopfreihe">
+      <Knopf stufe="primaer" onKlick={() => startBar?.getraenkWaehlen()}>Getränk wählen</Knopf>
+      <Knopf stufe="sekundaer" onKlick={onOeffnenBestellung}>Für mehrere</Knopf>
+    </div>
+  {/if}
 </div>
 
-<!-- Zone "Meldungen" (Rückmeldung 2026-09-17: hieß "Bestand", passte nicht
-     mehr zu allem, was hier erscheinen kann — Dial-in offen, Beobachtungen,
-     Aroma-Training, nicht nur Bohnenbestand) — feste Zone statt
-     Alles-oder-nichts (Etappe 8 Block A):
-     1-2 Meldungen wenn vorhanden, sonst die Bohne, mit der gerade gearbeitet
-     wird. Ganz ohne Daten (frische Installation) bleibt die Zone weg.
-
-     Rückmeldung 2026-09-19: ohne echte Meldung hieß die Überschrift trotzdem
-     "Meldungen" — die Ruhezustands-Karte hat keine Dringlichkeit (keine
-     "kritisch"/"achtung"-Kante), sah unter dieser Überschrift aber wie eine
-     aus. Eigene, neutrale Überschrift statt eigener Optik. -->
+<!-- Hinweise: 1–2 echte Meldungen, sonst die Bohne, mit der gerade
+     gearbeitet wird (Etappe 8 Block A). Im neuen Look als Zeilen einer
+     Karte, Dringlichkeit als Statuspunkt (mit Text für Screenreader). -->
 {#if meldungen.sichtbar.length > 0 || ruhezustandBohne}
   <div class="abschnitt">
-    <h2>{meldungen.sichtbar.length > 0 ? 'Meldungen' : 'Im Einsatz'}</h2>
-    <div class="bestandliste">
+    <Blattliste titel={meldungen.sichtbar.length > 0 ? 'Hinweise' : 'Im Einsatz'}>
       {#if meldungen.sichtbar.length > 0}
         {#each meldungen.sichtbar as eintrag (eintrag.id)}
-          <button
-            type="button"
-            class="bestandkarte"
-            class:kritisch={eintrag.art === 'knapp'}
-            class:achtung={eintrag.art === 'alt'}
-            class:info={
-              eintrag.art === 'restUnbekannt' ||
-              eintrag.art === 'dialinOffen' ||
-              eintrag.art === 'beobachtung' ||
-              eintrag.art === 'uebungFaellig' ||
-              eintrag.art === 'sicherungWartet'
-            }
-            onclick={eintrag.onKlick}
-          >
-            <div class="bestandkarte-text">
-              <span class="bestandkarte-name">{eintrag.name}</span>
-              <span class="bestandkarte-meta">{eintrag.meta}</span>
-            </div>
-            {#if eintrag.wert !== undefined}
-              <div class="bestandkarte-wert">
-                <span class="zahl zahl-buehne">{eintrag.wert}</span><span class="bestandkarte-einheit">{eintrag.einheit}</span>
-              </div>
-            {/if}
-          </button>
+          <Zeile
+            titel={eintrag.name}
+            meta={eintrag.meta}
+            wert={eintrag.wert !== undefined ? `${eintrag.wert} ${eintrag.einheit ?? ''}`.trim() : undefined}
+            status={STATUS_JE_ART[eintrag.art]}
+            onKlick={eintrag.onKlick}
+          />
         {/each}
-        {#if meldungen.weitere > 0}
-          <p class="weitere-zeile">und {meldungen.weitere} weitere</p>
-        {/if}
       {:else if ruhezustandBohne}
-        <button type="button" class="bestandkarte" onclick={() => onOeffnenKaffee(ruhezustandBohne.kaffeeId)}>
-          <div class="bestandkarte-text">
-            <span class="bestandkarte-name">{ruhezustandBohne.name}</span>
-            <span class="bestandkarte-meta">{ruhezustandBohne.meta}</span>
-          </div>
-          {#if ruhezustandBohne.bezuege !== undefined}
-            <div class="bestandkarte-wert">
-              <span class="zahl zahl-buehne">{ruhezustandBohne.bezuege}</span><span class="bestandkarte-einheit">Bezüge</span>
-            </div>
-          {/if}
-        </button>
+        <Zeile
+          titel={ruhezustandBohne.name}
+          meta={ruhezustandBohne.meta}
+          wert={ruhezustandBohne.bezuege !== undefined ? `${ruhezustandBohne.bezuege} Bezüge` : undefined}
+          onKlick={() => onOeffnenKaffee(ruhezustandBohne.kaffeeId)}
+        />
       {/if}
-    </div>
+    </Blattliste>
+    {#if meldungen.weitere > 0}
+      <p class="weitere">und {meldungen.weitere} weitere</p>
+    {/if}
   </div>
 {/if}
 
-<!-- Fuß: zwei Kennzahl-Kacheln aus dem Fakten-Pool (Rückmeldung 2026-09-06),
-     Bauform 1:1 aus Parameterkachel.svelte — Label oben, große Zahl darunter. -->
+<!-- Fuß: zwei Kennzahlen aus dem Fakten-Pool (Rückmeldung 2026-09-06), seit
+     E5 als Wertkachel aus dem Baukasten. -->
 {#if kennzahlenAuswahl.length > 0}
-  <div class="kennzahl-raster" class:einzeln={kennzahlenAuswahl.length === 1}>
+  <div class="kennzahlen" class:einzeln={kennzahlenAuswahl.length === 1}>
     {#each kennzahlenAuswahl as fakt, i (i)}
-      <div class="kennzahl-kachel">
-        <span class="kennzahl-label">{etikettZeilen(fakt.label)}</span>
-        <span class="zahl kennzahl-zahl">{fakt.wert}</span>
-      </div>
+      <Wertkachel label={fakt.label} wert={String(fakt.wert)} />
     {/each}
   </div>
 {/if}
 
 <style>
-  /* Luft nach oben, damit der Satz auf der Fläche steht statt an ihr zu
-     hängen — der eigentliche Grund für "sieht oben hängend aus". */
-  .bestellzeile {
-    display: flex;
-    align-items: center;
+  .kopf {
+    padding: var(--r3) 0 var(--r4);
   }
-  /* Spalte statt Zeile: darin streckt sich der Knopf von selbst auf die
-     volle Breite des Felds — genau das, was er vorher als direktes Kind der
-     Spalte .jetzt-zone tat. Ohne das schrumpft er auf die Wortbreite. */
-  .hauptknopf {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
+  /* Tageszeit klein und gedämpft — weniger Kupfer (Lastenheft E5, 2). */
+  .tageszeit {
+    font-size: var(--fs-neben);
+    font-weight: var(--gw-stark);
+    color: var(--gedaempft);
+    margin: 0 0 var(--r1);
   }
-  /* Rueckmeldung 2026-09-08: ohne Abbrechen bleibt der Knopf so breit wie
-     vorher — volle Blattbreite. Erst wenn abgebrochen werden kann, teilt sich
-     die Zeile, und zwar in genau demselben Verhaeltnis wie die zwei
-     Getraenkekacheln darueber (1.7 : 1, gleicher Abstand): der Hauptknopf
-     steht unter der ersten Kachel, das Abbrechen mittig unter der zweiten.
-     Zwei Kanten uebereinander statt vier. */
-  .bestellzeile.geteilt {
-    gap: var(--r-kachelabstand);
-  }
-  .bestellzeile.geteilt .hauptknopf {
-    flex: 1.7;
-  }
-  .abbrechen-feld {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-  }
-  /* Nahezu quadratisch, nur ein Zeichen — die Primaeraktion daneben soll die
-     Zeile fuehren, nicht der Rueckzug. Trefferflaeche trotzdem 48 px. */
-  .abbrechen {
-    width: var(--treffer);
-    height: var(--treffer);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: var(--r-kachel);
-    background: var(--vertiefung);
-    color: var(--gedaempft-tief);
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-abschnitt);
-    line-height: 1;
-    cursor: pointer;
-  }
-  /* Der zweite Tap braucht ein Wort — ein Zeichen allein sagt nicht, dass
-     jetzt scharf geschaltet ist. Nur dafuer wird der Knopf breiter. */
-  .abbrechen.bestaetigen {
-    width: auto;
-    padding: 0 var(--r3);
-    color: var(--kritisch);
-    font-size: var(--fs-meta);
-  }
-  /* Rueckmeldung 2026-09-08 aus dem Livebetrieb: das Dashboard passte nicht
-     mehr aufs Bild. Gespart wird an den Abstaenden zwischen den Zonen, nicht
-     an den Zonen selbst — vier Gruppenabstaende von 24 auf 18 und der Kopf
-     dichter an die Oberkante ("den Kopf bisschen hoeher nehmen") ergeben
-     zusammen rund 50 px, und genau so viel fehlte bei zwei Bestandsmeldungen.
-     Schriftgroessen und Trefferflaechen bleiben unangetastet. */
-  .begruessungsblock {
-    padding: var(--r3) 0 var(--r3);
-  }
-  .tageszeit-label {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-label);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
-    color: var(--akzent);
-    margin: 0 0 6px;
-  }
-  /* Rückmeldung 2026-09-08: "sieht bisschen oben hängend aus … etwas
-     präsenter gestalten ohne größer zu machen". Der Satz klebte ohne Luft am
-     oberen Rand und lief auf 26 px ins Nichts.
-     Präsenz kommt hier aus Raum und Umbruch, nicht aus Punkten: Abstand
-     darüber, damit er auf der Fläche steht statt an ihr zu hängen; engere
-     Zeilen, damit er als ein Block liest; `text-wrap: balance`, damit zwei
-     Zeilen etwa gleich lang brechen statt als lange Zeile plus Rest. Die
-     Schriftgröße bleibt unverändert. */
-  /* E1b (Julian, 18.12.2026): der Satz ist Inhalt und trägt wieder Serif,
-     in der Größe von vor E1 (26 px). In Sans las er sich wie eine
-     Systemmeldung. */
-  .begruessung {
+  /* E1b: der Satz ist Inhalt und trägt Serif (Begrüßung, 26 px). */
+  .titel {
     font-family: var(--schrift-serif);
     font-size: var(--fs-titel);
     font-weight: var(--gw-titel);
@@ -714,222 +492,116 @@
     max-width: 22ch;
     margin: 0;
   }
-  .hinweis {
-    font-size: var(--fs-meta);
-    color: var(--gedaempft);
-    margin: var(--r3) 0 0;
-  }
-  .fehler {
-    color: var(--kritisch);
-    font-size: var(--fs-satz);
-  }
-  .abschnitt {
-    margin-top: var(--r4);
-  }
-  /* Einzige erlaubte Abweichung vom globalen h2 (tokens.css): dieser
-     Gruppenkopf steht direkt unter der Kopfzeile und braucht deshalb
-     keinen Abstand nach oben. Die uebrigen sechs Eigenschaften waren
-     eine wortgleiche Kopie und sind entfallen. */
-  h2 {
-    margin-top: 0;
-  }
-  .kachelreihe {
+  .laufend {
+    width: 100%;
+    min-height: var(--zeile);
     display: flex;
-    gap: var(--r-kachelabstand);
-    align-items: stretch;
-  }
-  .kachel {
-    flex: 1;
-    min-height: 72px;
+    align-items: center;
+    gap: var(--r3);
     padding: var(--r3) var(--r4);
-    border: none;
+    margin-bottom: var(--r3);
+    border: 1px solid var(--akzent);
     border-radius: var(--r-karte);
-    background: var(--vertiefung);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
+    background: var(--akzent-flaeche);
+    color: var(--tinte);
     text-align: left;
     cursor: pointer;
-    /* Serif bewusst: die Kachel traegt einen Getraenkenamen, keinen
-       Bedienbegriff — Namen bleiben in der Anzeigenschrift. */
-    font-family: var(--schrift);
   }
-  .kachel.primaer {
-    flex: 1.7;
-    background: var(--blatt);
+  .laufend-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
-  /* E1b: Objektname in einer Karte — Serif 18 px, 500, in beiden Kacheln
-     gleich. Den Vorrang trägt die Fläche (Blatt, breiter), nicht die Schrift. */
-  .kachel-name {
-    font-size: var(--fs-name);
-    font-weight: var(--gw-name);
-    line-height: 1.25;
-    color: var(--tinte);
+  .laufend-titel {
+    font-weight: var(--gw-stark);
   }
-  .kachel-meta {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
+  .laufend-stand {
+    font-size: var(--fs-neben);
     color: var(--gedaempft);
-    margin-top: 3px;
   }
-  .jetzt-zone {
-    margin-top: var(--r4);
+  .laufend-aktion {
+    color: var(--akzent);
+    font-weight: var(--gw-stark);
+  }
+  .bewertung {
+    background: var(--blatt);
+    border-radius: var(--r-karte);
+    box-shadow: var(--schatten-karte);
+    padding: var(--r4);
+    margin-bottom: var(--r3);
     display: flex;
     flex-direction: column;
     gap: var(--r3);
   }
-  .fastway-frage {
-    background: var(--blatt);
-    border-radius: var(--r-karte);
-    padding: var(--r4);
-  }
-  .bestandliste {
+  .bewertung-kopf {
     display: flex;
-    flex-direction: column;
-    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--r2);
   }
-  .bestandkarte {
+  .bewertung-titel {
+    font-family: var(--schrift-serif);
+    font-size: var(--fs-name);
+    font-weight: var(--gw-name);
+    margin: 0;
+  }
+  .bewertung-frage {
+    font-size: var(--fs-neben);
+    color: var(--gedaempft);
+    margin: 0;
+  }
+  .weg {
+    flex: none;
+    width: var(--tap);
+    height: var(--tap);
+    margin: calc(var(--r2) * -1) calc(var(--r2) * -1) 0 0;
     display: flex;
     align-items: center;
-    gap: 14px;
-    width: 100%;
-    padding: 12px 18px;
+    justify-content: center;
     border: none;
-    border-radius: 18px;
-    background: var(--blatt);
-    box-shadow: 0 6px 16px -10px var(--schatten-weich);
-    border-left: 3px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--gedaempft);
     cursor: pointer;
-    text-align: left;
-    /* Serif bewusst: die Karte traegt einen Kaffeenamen und eine Menge. */
-    font-family: var(--schrift);
   }
-  .bestandkarte.achtung {
-    border-left-color: var(--achtung);
+  .weg svg {
+    width: 18px;
+    height: 18px;
   }
-  .bestandkarte.kritisch {
-    border-left-color: var(--kritisch);
+  .hinweis {
+    font-size: var(--fs-meta);
+    color: var(--gedaempft);
+    margin: 0 0 var(--r3);
   }
-  /* Restmenge unbekannt / Dial-in offen / offene Beobachtungen — keine
-     Dringlichkeit, nur eine Wissenslücke bzw. Erinnerung, deshalb Spurfarbe
-     statt Kritisch-/Achtung-Ton (Mockup-Rückfrage, unwidersprochen). */
-  .bestandkarte.info {
-    border-left-color: var(--spur);
+  .variante {
+    display: flex;
+    flex-direction: column;
+    gap: var(--r3);
   }
-  .weitere-zeile {
-    font-family: var(--schrift-sans);
+  .knopfreihe {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--r2);
+  }
+  .abschnitt {
+    margin-top: var(--r5);
+  }
+  .weitere {
     font-size: var(--fs-meta);
     color: var(--gedaempft);
     text-align: center;
-    margin: 2px 0 0;
+    margin: var(--r2) 0 0;
   }
-  .bestandkarte-text {
-    flex: 1;
-    min-width: 0;
-  }
-  .bestandkarte-name {
-    font-size: var(--fs-name);
-    font-weight: var(--gw-name);
-    line-height: 1.25;
-    color: var(--tinte);
-    display: block;
-  }
-  .bestandkarte-meta {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-meta);
-    color: var(--gedaempft);
-    display: block;
-    margin-top: 3px;
-  }
-  .bestandkarte-wert {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-  }
-  .bestandkarte-einheit {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-klein);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--gedaempft);
-  }
-  /* Kennzahl-Kacheln — Bauform 1:1 aus Parameterkachel.svelte (Label oben,
-     Wert darunter), nur ohne Symbol-Kopf (kein festes Icon-Set für beliebige
-     Fakten) und mit der größeren Bühnen-Zahl (26px, wie in der Bestandkarte)
-     statt der normalen 19px-Wertgröße — Rückmeldung 2026-09-06: "höher,
-     dafür nicht so breit" statt einer einzelnen breiten Zeile. */
-  .kennzahl-raster {
+  .kennzahlen {
     margin-top: var(--r4);
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--r-kachelabstand);
   }
-  .kennzahl-raster.einzeln {
+  .kennzahlen.einzeln {
     grid-template-columns: 1fr;
   }
-  .kennzahl-kachel {
-    background: var(--blatt);
-    border-radius: var(--r-kachel);
-    padding: 12px 16px 11px;
-    /* War 68px. Livebetrieb-Rueckmeldung 2026-09-11: die Quittungszeile
-       ("Kaffeename · Urteil", K4) ist aufgehoben — die frei werdende Hoehe
-       (~34px im Regelfall) steckt jetzt hier, damit Label auf drei statt
-       zwei Zeilen und der Wert notfalls zweizeilig statt abgeschnitten
-       passen (siehe .kennzahl-label/.kennzahl-zahl unten). */
-    min-height: 100px;
-    /* Regression aus dem vorigen Fix: Grid-Zellen sind standardmaessig
-       min-width:auto — ein "white-space: nowrap"-Kind (.kennzahl-zahl,
-       unten) zwingt die Spalte dann auf die volle Textbreite statt zu
-       kuerzen, und die ganze Seite bekam horizontales Scrollen. min-width:0
-       erlaubt der Zelle, unter ihren Inhalt zu schrumpfen — text-overflow:
-       ellipsis auf .kennzahl-zahl greift erst dadurch ueberhaupt. */
+  .kennzahlen > :global(*) {
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  /* Befund 2026-09-08 (Livebetrieb, S25): lange Labels im Fakten-Pool
-     (domain/hinweise.ts::kennzahlenPool) liessen eine Kachel auf drei Zeilen
-     Label + zwei Zeilen Wert wachsen — mehr als das Doppelte der anderen
-     Kennzahlen, und genug, um das Dashboard übers Bild hinauszuschieben.
-     Zeilenklammerung auf beiden Zeilen macht jede Kachel unabhängig vom
-     Inhalt gleich hoch.
-     Livebetrieb-Rückmeldung 2026-09-11: die Klammerung allein loeste die
-     "…"-Kuerzung nicht — das war ein Breitenproblem (zwei Spalten auf einem
-     360-px-Telefon), keine Hoehenfrage. Behoben durch kuerzere Labels
-     ("Meistgenutzte Bohne · 30 Tage" statt "…, letzte 30 Tage") UND mehr
-     Zeilen, seit die Quittungszeile (K4) aufgehoben ist. */
-  .kennzahl-label {
-    font-family: var(--schrift-sans);
-    font-size: var(--fs-gruppenkopf);
-    color: var(--gedaempft);
-    line-height: 1.35;
-    text-wrap: balance;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    font-weight: var(--gw-stark);
-  }
-  /* Rückmeldung 2026-09-08: „finde die KPIs noch arg plakativ". 26 px war
-     größer als jede andere Zahl der App (--fs-wert ist 19). Die zwei Kacheln
-     sind Beiwerk am Fuß des Bildschirms, nicht seine Aussage — sie stehen
-     jetzt auf derselben Zahlengröße wie überall sonst.
-     Zweizeilig statt einzeilig abgeschnitten (2026-09-11) — derselbe Grund
-     wie beim Label: ein freier Kaffeename passt selten in eine 153-px-Spalte. */
-  .kennzahl-zahl {
-    font-size: var(--fs-wert);
-    line-height: 1.15;
-    color: var(--tinte);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    overflow-wrap: break-word;
   }
 </style>

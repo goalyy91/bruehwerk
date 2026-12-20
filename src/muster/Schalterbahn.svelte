@@ -21,7 +21,7 @@
     transition: background var(--t-auswahl) var(--e-rein);
   }
   .bahn.an {
-    background: var(--akzent);
+    background: var(--schalter-an);
   }
   .griff {
     position: absolute;

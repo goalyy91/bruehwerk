@@ -42,6 +42,12 @@ const PAARE: [string, string, number][] = [
   ['tinte', 'akzent-flaeche', 4.5],
   ['akzent', 'akzent-flaeche', 4.5],
   ['auf-akzent', 'akzent', 4.5],
+  // E5 (Lastenheft E5+E6, Abschnitt 2): Primärfläche als eigene Rolle —
+  // im Dunkeln #9C5A33 mit #FFF3E8, im Hellen gleich dem Akzent.
+  ['auf-primaer', 'primaer', 4.5],
+  // Schalter an (= Primärfläche) grenzt sich gegen Blatt und Grund ab.
+  ['primaer', 'blatt', 3],
+  ['primaer', 'grund', 3],
   ['gut', 'gut-flaeche', 4.5],
   ['kritisch', 'kritisch-flaeche', 4.5],
   ['snackbar-text', 'snackbar', 4.5],

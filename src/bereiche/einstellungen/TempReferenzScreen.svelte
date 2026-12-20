@@ -24,7 +24,7 @@
 {:else}
   <TempReferenz werte={entwurf.tempReferenz} onAendern={(werte) => (entwurf.tempReferenz = werte)} />
   <div class="knopfreihe">
-    <Knopf stufe="primaer" onKlick={onZurueck}>fertig</Knopf>
+    <Knopf stufe="primaer" onKlick={onZurueck}>Fertig</Knopf>
   </div>
 {/if}
 
