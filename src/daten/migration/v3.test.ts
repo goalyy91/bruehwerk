@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { stelleAufV3, DATENSTAND_V3, DATENSTAND_AKTUELL } from './v3';
+import { stelleAufV3, DATENSTAND_V3 } from './v3';
+import { DATENSTAND_AKTUELL } from './v4';
 import { exportiere, importiere, EXPORT_SCHEMA_VERSION } from '../export';
 import { lesen, schreiben } from '../ablage';
 import { _datenbankZuruecksetzen } from '../db';
@@ -112,6 +113,6 @@ describe('Datenbank: Umstellung von Stand 2 auf 3 beim Start', () => {
   it('der Export traegt die neue Version', async () => {
     await seedFallsLeer();
     expect((await exportiere()).schemaVersion).toBe(EXPORT_SCHEMA_VERSION);
-    expect(EXPORT_SCHEMA_VERSION).toBe(3);
+    expect(EXPORT_SCHEMA_VERSION).toBe(4);
   });
 });

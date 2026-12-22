@@ -32,7 +32,8 @@ export type Route =
   | { name: 'kaffeeBearbeiten'; kaffeeId: string }
   | { name: 'profil'; kaffeeId: string; profilId: string }
   | { name: 'profilBearbeiten'; kaffeeId: string; profilId: string }
-  | { name: 'shot'; kaffeeId: string; profilId: string }
+  /** `getraenkId` (E7): aus dem Start oder Schnellweg weiss die Erfassung, welches Getraenk es wird. */
+  | { name: 'shot'; kaffeeId: string; profilId: string; getraenkId?: string }
   | { name: 'einstellungen' }
   | { name: 'geraete' }
   /** E2 — Zubereitungen zentral (intern: Setups). */
@@ -96,7 +97,7 @@ export function zuPfad(route: Route): string {
     case 'profilBearbeiten':
       return `/kaffees/${route.kaffeeId}/profil/${route.profilId}/bearbeiten`;
     case 'shot':
-      return `/kaffees/${route.kaffeeId}/profil/${route.profilId}/shot`;
+      return `/kaffees/${route.kaffeeId}/profil/${route.profilId}/shot${route.getraenkId ? `/${route.getraenkId}` : ''}`;
     case 'einstellungen':
       return '/einstellungen';
     case 'geraete':
@@ -185,6 +186,9 @@ export function ausPfad(pfad: string): Route {
     }
     if (t.length === 5 && t[2] === 'profil' && t[4] === 'shot') {
       return { name: 'shot', kaffeeId: t[1]!, profilId: t[3]! };
+    }
+    if (t.length === 6 && t[2] === 'profil' && t[4] === 'shot') {
+      return { name: 'shot', kaffeeId: t[1]!, profilId: t[3]!, getraenkId: t[5]! };
     }
   }
 

@@ -22,6 +22,7 @@
   import Segment from '../../muster/Segment.svelte';
   import Schalter from '../../muster/Schalter.svelte';
   import Knopf from '../../muster/Knopf.svelte';
+  import { kategorieName, kategorien } from '../../domain/kategorie';
   import type { Getraenk } from '../../daten/schema';
 
   let {
@@ -85,6 +86,16 @@
     { wert: 'coldbrew', label: 'Cold Brew' },
   ];
 
+  // Kategorie (E7, Punkt 7): aus den vorhandenen wählen, „Neu anlegen“ zuletzt.
+  const NEU = '__neu';
+  const vorhandene = $derived(kategorien(bestand.getraenke));
+  let kategorieNeu = $state(false);
+  function kategorieWaehlen(wahl: string) {
+    if (!entwurf) return;
+    kategorieNeu = wahl === NEU;
+    entwurf.kategorie = kategorieNeu ? '' : wahl;
+  }
+
   function ausgleichWahl(entwurf: Getraenk): 'keiner' | 'milch' | 'heisswasser' {
     return entwurf.ausgleich ?? 'keiner';
   }
@@ -138,13 +149,14 @@
       return;
     }
     if (!entwurf.kategorie.trim()) {
-      fehler = 'Gib eine Kategorie an, z. B. „Milchgetränk“';
+      fehler = kategorieNeu ? 'Gib der neuen Kategorie einen Namen' : 'Wähle eine Kategorie';
       return;
     }
     if (!entwurf.basis.bruehgeraetId) {
       fehler = 'Wähle ein Brühgerät unter „Bezug“';
       return;
     }
+    entwurf.kategorie = kategorieName(entwurf.kategorie, vorhandene);
     try {
       await schreiben('getraenk', entwurf);
       onGespeichert(entwurf.id);
@@ -203,8 +215,19 @@
         <Feld label="Name" modus="formular" anordnung="links" bind:wert={entwurf.name} />
       </div>
       <div class="formularzeile">
-        <Feld label="Kategorie" modus="formular" anordnung="links" bind:wert={entwurf.kategorie} />
+        <span class="formularzeile-label">Kategorie</span>
+        <AuswahlListe
+          titel="Kategorie"
+          optionen={[...vorhandene.map((k) => ({ wert: k, label: k })), { wert: NEU, label: 'Neu anlegen' }]}
+          wert={kategorieNeu ? NEU : entwurf.kategorie && kategorieName(entwurf.kategorie, vorhandene)}
+          onWahl={kategorieWaehlen}
+        />
       </div>
+      {#if kategorieNeu}
+        <div class="formularzeile">
+          <Feld label="Name der Kategorie" modus="formular" anordnung="links" autocapitalize="words" bind:wert={entwurf.kategorie} />
+        </div>
+      {/if}
       <div class="formularzeile spalte">
         <span class="formularzeile-label">Zubereitung</span>
         <AuswahlListe optionen={ZUBEREITUNG_OPTIONEN} wert={entwurf.zubereitung} onWahl={(w) => (entwurf!.zubereitung = w)} />

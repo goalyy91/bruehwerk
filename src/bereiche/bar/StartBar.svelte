@@ -9,28 +9,23 @@
   // mich, Schnellweg). Für andere gibt es daneben „Für mehrere“ — die
   // Bestellung ist ein Nebenweg (Lastenheft 5).
   import { bestand } from '../bestand.svelte';
-  import { rangiereGetraenke } from '../../domain/ranking';
+  import { bohneFuer, rangierteGetraenke } from '../vorschlag';
   import Sheet from '../../muster/Sheet.svelte';
   import Zeile from '../../muster/Zeile.svelte';
   import Schnellweg from './Schnellweg.svelte';
 
-  let { onOeffnenShot }: { onOeffnenShot: (kaffeeId: string, profilId: string) => void } = $props();
+  let { onOeffnenShot }: { onOeffnenShot: (kaffeeId: string, profilId: string, getraenkId: string) => void } = $props();
 
   let schnellweg = $state<Schnellweg | undefined>();
   let blatt = $state<Sheet | undefined>();
   let alleOffen = $state(false);
   let vorgemerkt: string | undefined;
 
-  const standardPerson = $derived(bestand.personen.find((p) => p.standard));
-  const rangiert = $derived.by(() => {
-    const aktive = bestand.getraenke.filter((g) => g.aktiv);
-    if (!standardPerson || aktive.length === 0) return [];
-    return rangiereGetraenke(bestand.gezaehltePositionen(), aktive, standardPerson.id, Date.now());
-  });
+  const rangiert = $derived(rangierteGetraenke());
   const kacheln = $derived(rangiert.slice(0, 4));
 
   function bohneName(getraenkId: string): string | undefined {
-    const id = schnellweg?.bekannteBohne(getraenkId);
+    const id = bohneFuer(getraenkId);
     return id ? bestand.kaffees.find((k) => k.id === id)?.name : undefined;
   }
 
@@ -91,6 +86,7 @@
     align-items: flex-start;
     text-align: left;
     color: var(--tinte);
+    font-family: var(--schrift-sans);
     cursor: pointer;
   }
   .kachel:active {

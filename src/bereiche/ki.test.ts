@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { _datenbankZuruecksetzen } from '../daten/db';
 import { alle } from '../daten/ablage';
 import { _kiUmgebungSetzen } from '../daten/ki';
@@ -196,10 +196,9 @@ describe('KI im Dial-in (E4)', () => {
     expect(uebernommenerVorschlag('p1')?.vorschlag.aenderungen[0]?.neu).toBe(2.5);
     expect(snackbar.aktuell?.text).toBe('Übernommen');
     rueckgaengigAusloesen();
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
+    // Erst das Rezept, dann der Shot: der Shot ist der letzte Schritt.
+    await vi.waitFor(() => expect(uebernommenerVorschlag('p1')).toBeUndefined(), { timeout: 4000 });
     expect(bestand.profile[0]!.ziel.mg).toBe(2.6);
-    expect(uebernommenerVorschlag('p1')).toBeUndefined();
   });
 
   it('Historie (E4b): abgelehnter KI-Vorschlag bleibt wie gespeichert, „doch übernehmen“ schreibt genau seine Werte', async () => {

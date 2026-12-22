@@ -1,35 +1,34 @@
 <script lang="ts">
-  // Startbildschirm „Mein nächster Kaffee“ (E5, Lastenheft 4.1, Artboard
-  // `A-Bar-neu`). Standard seit E5; umschaltbar in den Einstellungen.
+  // Startbildschirm „Mein nächster Kaffee“ (E5, Lastenheft 4.1; Kachel in E7
+  // kompakter). Standard seit E5; umschaltbar in den Einstellungen.
   //
-  // Schlägt das wahrscheinlichste Getränk mit Bohne vor — nichts Neues
-  // erfunden: Reihenfolge aus dem Decay-Ranking (K12/K25), Bohne wie beim
-  // Schnellweg (domain/start.ts::naechsteKandidaten). Die Karte zeigt die
-  // eingestellten Werte des Rezepts und fragt „Gemacht? Wie war er?“:
+  // Schlägt das wahrscheinlichste Getränk mit Bohne vor: Reihenfolge aus dem
+  // Decay-Ranking (K12/K25), Bohne nach der einen Regel aus vorschlag.ts.
+  // Die Karte zeigt die eingestellten Werte des Rezepts und fragt „Gemacht?
+  // Wie war er?“:
   //   - „Passt“ bucht den Shot direkt mit den Rezeptwerten (vorausgefüllt,
-  //     keine Messung) — App auf, „Passt“, fertig. Quittung mit Stern und
-  //     Rückgängig wie überall (shotAktionen.quittieren).
-  //   - „Daneben“ bucht ihn ebenso und führt in den Dial-in (Historie:
-  //     „Was war los?“, dann „Vorschlag holen“) — derselbe Weg wie die
-  //     Bewertungskarte nach einer Bestellung (E6, 5.4).
-  //   - „Werte anpassen“ öffnet die Erfassung, wenn man gemessen hat.
-  // Darunter (E5c, Julian 20.12.) die Zeile „Anderes Getränk“, standardmäßig
-  // zugeklappt: aufgeklappt die üblichen Kandidaten als Chips (feste
-  // Reihenfolge, der gezeigte ist gewählt) und als letzter Chip „Alle
-  // Getränke …“ — ein Blatt mit allen aktiven Getränken, auch denen, die nie
-  // unter den Kandidaten auftauchen (Pour Over). Antippen macht das Getränk
-  // zur Karte, nichts wird dabei gebucht. Darunter „Für mehrere“, kleiner.
-  // Der Zwei-Tap-Pfad (App auf → „Passt“) bleibt unberührt: die Karte steht
-  // oben, alles Neue liegt darunter und ist zugeklappt.
+  //     keine Messung) — App auf, „Passt“, fertig. Quittung, Stern und
+  //     Rückgängig stehen in der Kachel, ohne Snackbar (E7).
+  //   - „Daneben“ bucht ihn ebenso und führt in den Dial-in (Historie) —
+  //     dort ist die Kachel nicht mehr zu sehen, deshalb quittiert die Snackbar.
+  //   - Der Stift oben rechts öffnet die Erfassung, wenn man gemessen hat.
+  //   - Die Bohnenzeile öffnet die passenden Bohnen. Eine Wahl ändert nur,
+  //     was die Kachel zeigt; gebucht wird erst mit dem Urteil.
+  // Darunter „Anderes Getränk“ (zugeklappt) und „Für mehrere“ in einer
+  // Zeile, die aufgeklappten Chips in voller Breite. Die Reihenfolge wird
+  // beim Aufklappen festgehalten — unter dem Finger sortiert sich nichts um.
+  // Der Zwei-Tap-Pfad (App auf → „Passt“) bleibt unberührt.
   import { bestand } from '../bestand.svelte';
-  import { rangiereGetraenke } from '../../domain/ranking';
+  import { bohneFuer, neuePackungHinweis, offenePackung, passendeBohnen, rangierteGetraenke } from '../vorschlag';
   import { naechsteKandidaten, type NaechsterKandidat } from '../../domain/start';
   import { altersTage } from '../../domain/vorrat';
   import { mahlLabel, mahlText } from '../../domain/rezept';
+  import { hatStern } from '../../domain/tasting';
   import { zahl } from '../../domain/zahl';
-  import { quittieren, shotMitRezeptwerten } from '../shotAktionen';
+  import { quittieren, shotEntfernen, shotMitRezeptwerten, sternSetzen } from '../shotAktionen';
   import Urteil from '../../muster/Urteil.svelte';
   import Knopf from '../../muster/Knopf.svelte';
+  import BearbeitenKnopf from '../../muster/BearbeitenKnopf.svelte';
   import Auswahlchips from '../../muster/Auswahlchips.svelte';
   import Sheet from '../../muster/Sheet.svelte';
   import Zeile from '../../muster/Zeile.svelte';
@@ -41,7 +40,7 @@
     onOeffnenKaffee,
     onFuerMehrere,
   }: {
-    onOeffnenShot: (kaffeeId: string, profilId: string) => void;
+    onOeffnenShot: (kaffeeId: string, profilId: string, getraenkId: string) => void;
     onOeffnenHistorieShot: (shotId: string) => void;
     onOeffnenKaffee: (kaffeeId: string) => void;
     onFuerMehrere: () => void;
@@ -49,49 +48,36 @@
 
   let schnellweg = $state<Schnellweg | undefined>();
 
-  const standardPerson = $derived(bestand.personen.find((p) => p.standard));
-  const kandidaten = $derived.by((): NaechsterKandidat[] => {
-    if (!standardPerson) return [];
-    const aktive = bestand.getraenke.filter((g) => g.aktiv);
-    if (aktive.length === 0) return [];
-    const gezaehlt = bestand.gezaehltePositionen();
-    const rangiert = rangiereGetraenke(gezaehlt, aktive, standardPerson.id, Date.now());
-    const eigene = gezaehlt.filter((p) => p.personId === standardPerson.id);
-    return naechsteKandidaten(rangiert, eigene, new Set(bestand.kaffees.filter((k) => k.aktiv).map((k) => k.id)), 4);
-  });
-
-  /** Alle aktiven Getränke, gerankt — für „Alle Getränke …“. */
-  const alleGetraenke = $derived.by(() => {
-    if (!standardPerson) return [];
-    const aktive = bestand.getraenke.filter((g) => g.aktiv);
-    return rangiereGetraenke(bestand.gezaehltePositionen(), aktive, standardPerson.id, Date.now());
-  });
+  const rangiert = $derived(rangierteGetraenke());
+  const kandidaten = $derived(naechsteKandidaten(rangiert, (id) => bohneFuer(id), 4));
 
   let gewaehltId = $state<string | undefined>(undefined);
-  /**
-   * Ein Getränk aus „Alle Getränke …“, das nicht unter den Kandidaten ist:
-   * Bohne wie beim Schnellweg (die zuletzt dafür genommene), sonst offen.
-   */
-  const extra = $derived.by((): NaechsterKandidat | undefined => {
-    if (!gewaehltId || kandidaten.some((k) => k.getraenkId === gewaehltId)) return undefined;
-    if (!bestand.getraenke.some((g) => g.id === gewaehltId && g.aktiv)) return undefined;
-    return { getraenkId: gewaehltId, kaffeeId: schnellweg?.bekannteBohne(gewaehltId), anzahl: 0, fenster: 0 };
-  });
-  const aktuell = $derived(extra ?? kandidaten.find((k) => k.getraenkId === gewaehltId) ?? kandidaten[0]);
+  /** Von Hand gewählte Bohne je Getränk, solange der Bildschirm offen ist. */
+  let gewaehlteBohne = $state<Record<string, string>>({});
 
+  const aktuell = $derived.by((): NaechsterKandidat | undefined => {
+    const id = gewaehltId && rangiert.some((g) => g.id === gewaehltId) ? gewaehltId : kandidaten[0]?.getraenkId;
+    return id ? { getraenkId: id, kaffeeId: gewaehlteBohne[id] ?? bohneFuer(id) } : undefined;
+  });
+
+  // ---- Anderes Getränk ------------------------------------------------------
   let anderesOffen = $state(false);
   let alleOffen = $state(false);
   let alleBlatt = $state<Sheet | undefined>();
   let vorgemerkt: string | undefined;
+  /** Beim Öffnen festgehalten: die üblichen Kandidaten bzw. alle Getränke. */
+  let chipIds = $state<readonly string[]>([]);
+  let alleIds = $state<readonly string[]>([]);
   const ALLE = '__alle';
-  const chipOptionen = $derived([
-    ...kandidaten.map((k) => ({ wert: k.getraenkId, label: getraenkName(k.getraenkId) })),
-    ...(extra ? [{ wert: extra.getraenkId, label: getraenkName(extra.getraenkId) }] : []),
-    { wert: ALLE, label: 'Alle Getränke …' },
-  ]);
+  const chipOptionen = $derived([...chipIds.map((id) => ({ wert: id, label: getraenkName(id) })), { wert: ALLE, label: 'Alle Getränke …' }]);
+  function anderesUmschalten() {
+    if (!anderesOffen) chipIds = [...new Set([...kandidaten.map((k) => k.getraenkId), ...(aktuell ? [aktuell.getraenkId] : [])])];
+    anderesOffen = !anderesOffen;
+  }
   function chipWahl(w: string[]) {
     const id = w[0];
     if (id === ALLE) {
+      alleIds = rangiert.map((g) => g.id);
       alleOffen = true;
       return;
     }
@@ -104,20 +90,48 @@
   function alleZu() {
     const id = vorgemerkt;
     vorgemerkt = undefined;
-    if (id) anderesWaehlen(id);
+    if (!id) return;
+    if (!chipIds.includes(id)) chipIds = [...chipIds, id];
+    anderesWaehlen(id);
+  }
+  function anderesWaehlen(id: string) {
+    gewaehltId = id;
+    erledigt = undefined;
+    fehler = '';
   }
 
   const getraenk = $derived(aktuell ? bestand.getraenke.find((g) => g.id === aktuell.getraenkId) : undefined);
   const kaffee = $derived(aktuell?.kaffeeId ? bestand.kaffees.find((k) => k.id === aktuell.kaffeeId) : undefined);
   const profil = $derived(kaffee && getraenk ? bestand.profilFuerZubereitung(kaffee.id, getraenk.zubereitung) : undefined);
   const muehle = $derived(profil ? bestand.muehleVonProfil(profil) : undefined);
-  const charge = $derived(kaffee?.aktuelleChargeId ? bestand.chargen.find((c) => c.id === kaffee.aktuelleChargeId) : undefined);
+  const neuePackung = $derived(profil ? neuePackungHinweis(profil) : undefined);
 
-  const bohnenZeile = $derived.by(() => {
-    if (!kaffee) return 'Bohne noch offen';
-    const alter = charge?.roestdatum ? altersTage(charge.roestdatum, Date.now()) : undefined;
-    return alter !== undefined ? `${kaffee.name} · Röstalter ${alter} Tage` : kaffee.name;
-  });
+  // ---- Bohne ------------------------------------------------------------------
+  const bohnen = $derived(getraenk ? passendeBohnen(getraenk.id) : []);
+  let bohnenOffen = $state(false);
+  let bohnenBlatt = $state<Sheet | undefined>();
+  let vorgemerkteBohne: string | undefined;
+
+  function roestalter(kaffeeId: string): string | undefined {
+    const packung = offenePackung(kaffeeId);
+    if (!packung) return undefined;
+    const tage = altersTage(packung.roestdatum, Date.now());
+    return `Röstalter ${tage} ${tage === 1 ? 'Tag' : 'Tage'}`;
+  }
+  const bohnenZeile = $derived(kaffee ? [kaffee.name, roestalter(kaffee.id)].filter(Boolean).join(' · ') : 'Bohne noch offen');
+
+  function bohneAntippen(id: string) {
+    vorgemerkteBohne = id;
+    bohnenBlatt?.schliessen();
+  }
+  function bohnenZu() {
+    const id = vorgemerkteBohne;
+    vorgemerkteBohne = undefined;
+    if (!id || !aktuell || id === aktuell.kaffeeId) return;
+    const getraenkId = aktuell.getraenkId;
+    anderesWaehlen(getraenkId);
+    gewaehlteBohne = { ...gewaehlteBohne, [getraenkId]: id };
+  }
 
   const werte = $derived(
     profil
@@ -133,53 +147,67 @@
     return bestand.getraenke.find((g) => g.id === id)?.name ?? '?';
   }
 
-  /** Nach dem Urteil: „Gespeichert · Passt“ an der Karte, bis man ein anderes Getränk wählt. */
-  let erledigt = $state<{ getraenkId: string; text: string } | undefined>(undefined);
+  // ---- Urteil -------------------------------------------------------------------
+  /** Der eben gebuchte Shot: „Gespeichert · Passt“ steht an der Karte, bis man etwas anderes wählt. */
+  let erledigt = $state<string | undefined>(undefined);
+  const gebucht = $derived(erledigt ? bestand.shots.find((s) => s.id === erledigt) : undefined);
   let fehler = $state('');
 
   async function urteil(stufe: 'daneben' | 'okay') {
-    if (!profil || !aktuell) return;
+    if (!profil || !aktuell?.kaffeeId) return;
     fehler = '';
-    const id = aktuell.getraenkId;
+    const { getraenkId, kaffeeId } = aktuell;
+    // Festhalten, was gerade gebucht wird: der neue Shot verschiebt Ranking
+    // und Packung, die Kachel soll darunter nicht wegspringen.
+    gewaehltId = getraenkId;
+    gewaehlteBohne = { ...gewaehlteBohne, [getraenkId]: kaffeeId };
     try {
-      const shot = await shotMitRezeptwerten(profil, stufe);
+      const shot = await shotMitRezeptwerten(profil, stufe, { getraenkId });
       if (shot === 'keineCharge') {
         fehler = `Zu ${kaffee?.name ?? 'dieser Bohne'} gibt es noch keine Packung.`;
         return;
       }
-      erledigt = { getraenkId: id, text: stufe === 'okay' ? 'Passt' : 'Daneben' };
-      quittieren(shot, () => {
-        if (erledigt?.getraenkId === id) erledigt = undefined;
-      });
-      if (stufe === 'daneben') onOeffnenHistorieShot(shot.id);
+      erledigt = shot.id;
+      if (stufe === 'daneben') {
+        quittieren(shot);
+        onOeffnenHistorieShot(shot.id);
+      }
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
     }
   }
 
-  function anderesWaehlen(id: string) {
-    gewaehltId = id;
-    erledigt = undefined;
-    fehler = '';
+  async function zuruecknehmen() {
+    const id = erledigt;
+    if (!id) return;
+    try {
+      await shotEntfernen(id);
+      erledigt = undefined;
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : String(e);
+    }
   }
 </script>
 
 {#if aktuell && getraenk}
   <section class="karte" aria-labelledby="naechster-name">
     <div class="kopf">
-      <div class="namen">
-        <p class="name" id="naechster-name">{getraenk.name}</p>
-        <p class="bohne">{bohnenZeile}</p>
-      </div>
-      {#if aktuell.anzahl > 0}
-        <span class="marke">{aktuell.anzahl} von {aktuell.fenster} zuletzt</span>
+      <p class="name" id="naechster-name">{getraenk.name}</p>
+      {#if profil && kaffee && !gebucht}
+        <BearbeitenKnopf label="Werte anpassen" onKlick={() => onOeffnenShot(kaffee.id, profil.id, getraenk.id)} />
       {/if}
     </div>
+    {#if bohnen.length > 0}
+      <button type="button" class="bohne druck" aria-haspopup="dialog" aria-label={`Bohne wechseln: ${bohnenZeile}`} onclick={() => (bohnenOffen = true)}>
+        <span class="bohne-text">{bohnenZeile}</span>
+        <svg class="pfeil" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7.5 4l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+    {:else}
+      <p class="bohne">{bohnenZeile}</p>
+    {/if}
 
     {#if werte.length > 0}
-      <!-- E5c: Werte in einer Zeile statt drei Kacheln — die Karte wird
-           kompakter, „Passt“ rückt nach oben. Reihenfolge K5: Input,
-           Mahlgrad, Output. -->
+      <!-- Werte in einer Zeile (E5c). Reihenfolge K5: Input, Mahlgrad, Output. -->
       <dl class="werte">
         {#each werte as w (w.label)}
           <div class="wert">
@@ -189,25 +217,31 @@
         {/each}
       </dl>
     {/if}
+    {#if neuePackung}<p class="packung">{neuePackung}</p>{/if}
 
     {#if profil}
-      {#if erledigt?.getraenkId === aktuell.getraenkId}
+      {#if gebucht}
         <p class="gespeichert" role="status">
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          Gespeichert · {erledigt.text}
+          Gespeichert · {gebucht.urteil === 'okay' ? 'Passt' : 'Daneben'}
         </p>
+        <div class="danach">
+          {#if gebucht.urteil === 'okay'}
+            <button type="button" class="stern druck" aria-pressed={hatStern(gebucht)} onclick={() => void sternSetzen(gebucht!.id, !hatStern(gebucht!))}>
+              <span aria-hidden="true">{hatStern(gebucht) ? '★' : '☆'}</span> Bester bisher
+            </button>
+          {/if}
+          <Knopf stufe="still" onKlick={() => void zuruecknehmen()}>Rückgängig</Knopf>
+        </div>
       {:else}
         <p class="frage">Gemacht? Wie war er?</p>
-        {#key aktuell.getraenkId}
+        {#key `${aktuell.getraenkId}:${aktuell.kaffeeId}`}
           <Urteil onWahl={(s) => void urteil(s)} />
         {/key}
-        <div class="anpassen">
-          <Knopf stufe="still" onKlick={() => kaffee && onOeffnenShot(kaffee.id, profil!.id)}>Werte anpassen</Knopf>
-        </div>
       {/if}
     {:else}
       <!-- Ohne bekannte Bohne oder ohne Rezept: der Schnellweg fragt nach. -->
-      <div class="anpassen">
+      <div class="zubereiten">
         <Knopf stufe="primaer" onKlick={() => void schnellweg?.waehlen(aktuell!.getraenkId)}>Zubereiten</Knopf>
       </div>
     {/if}
@@ -220,43 +254,35 @@
   </section>
 
   <Schnellweg bind:this={schnellweg} {onOeffnenShot} />
-
 {/if}
 
-{#if alleGetraenke.length > 0}
-  <section class="anderes">
-    <button
-      type="button"
-      class="aufklapper druck"
-      aria-expanded={anderesOffen}
-      aria-controls="anderes-getraenk"
-      onclick={() => (anderesOffen = !anderesOffen)}
-    >
+<div class="nebenwege" class:einzeln={rangiert.length === 0}>
+  {#if rangiert.length > 0}
+    <button type="button" class="aufklapper druck" aria-expanded={anderesOffen} aria-controls="anderes-getraenk" onclick={anderesUmschalten}>
       <span>Anderes Getränk</span>
       <svg class="pfeil" class:offen={anderesOffen} viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
-    {#if anderesOffen}
-      <div class="chips" id="anderes-getraenk">
-        <Auswahlchips
-          name="Anderes Getränk"
-          optionen={chipOptionen}
-          gewaehlt={aktuell ? [aktuell.getraenkId] : []}
-          pflicht
-          onWahl={chipWahl}
-        />
-      </div>
-    {/if}
-  </section>
-{/if}
-
-<div class="mehrere">
+  {/if}
   <Knopf stufe="sekundaer" onKlick={onFuerMehrere}>Für mehrere</Knopf>
 </div>
+{#if anderesOffen}
+  <div class="chips" id="anderes-getraenk">
+    <Auswahlchips name="Anderes Getränk" optionen={chipOptionen} gewaehlt={aktuell ? [aktuell.getraenkId] : []} pflicht onWahl={chipWahl} />
+  </div>
+{/if}
 
 <Sheet bind:this={alleBlatt} bind:offen={alleOffen} titel="Alle Getränke" onGeschlossen={alleZu}>
   <div class="liste">
-    {#each alleGetraenke as g (g.id)}
-      <Zeile titel={g.name} chevron={false} onKlick={() => ausAlle(g.id)} />
+    {#each alleIds as id (id)}
+      <Zeile titel={getraenkName(id)} chevron={false} onKlick={() => ausAlle(id)} />
+    {/each}
+  </div>
+</Sheet>
+
+<Sheet bind:this={bohnenBlatt} bind:offen={bohnenOffen} titel={getraenk ? `Bohne für ${getraenk.name}` : 'Bohne'} onGeschlossen={bohnenZu}>
+  <div class="liste">
+    {#each bohnen as k (k.id)}
+      <Zeile titel={k.name} meta={roestalter(k.id)} wert={k.id === aktuell?.kaffeeId ? 'gewählt' : undefined} chevron={false} onKlick={() => bohneAntippen(k.id)} />
     {/each}
   </div>
 </Sheet>
@@ -269,18 +295,17 @@
     padding: var(--r4);
     display: flex;
     flex-direction: column;
-    gap: var(--r3);
+    gap: var(--r2);
   }
   .kopf {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--r3);
-  }
-  .namen {
-    flex: 1;
-    min-width: 0;
+    min-height: var(--tap);
   }
   .name {
+    flex: 1;
+    min-width: 0;
     font-family: var(--schrift-serif);
     font-size: var(--fs-abschnitt);
     font-weight: var(--gw-titel);
@@ -288,17 +313,25 @@
     margin: 0;
   }
   .bohne {
+    display: flex;
+    align-items: center;
+    gap: var(--r2);
+    min-height: var(--tap);
+    /* Die 44 px Trefferhöhe bringen ihren Abstand schon mit. */
+    margin: calc(var(--r2) * -1) 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: var(--schrift-sans);
     font-size: var(--fs-neben);
     color: var(--gedaempft);
-    margin: var(--r1) 0 0;
+    text-align: left;
   }
-  .marke {
-    flex: none;
-    font-size: var(--fs-klein);
-    color: var(--gedaempft);
-    background: var(--gedrueckt);
-    border-radius: var(--r-pille);
-    padding: var(--r1) var(--r2);
+  button.bohne {
+    cursor: pointer;
+  }
+  .bohne-text {
+    min-width: 0;
   }
   .werte {
     display: flex;
@@ -323,12 +356,17 @@
     font-weight: var(--gw-stark);
     color: var(--tinte);
   }
+  .packung {
+    font-size: var(--fs-neben);
+    color: var(--tinte);
+    margin: var(--r1) 0 0;
+  }
   .frage {
     font-size: var(--fs-text);
     font-weight: var(--gw-stark);
-    margin: var(--r1) 0 0;
+    margin: var(--r2) 0 var(--r1);
   }
-  .anpassen {
+  .zubereiten {
     display: flex;
     flex-direction: column;
   }
@@ -336,14 +374,36 @@
     display: flex;
     align-items: center;
     gap: var(--r2);
-    min-height: var(--tap);
-    margin: 0;
+    margin: var(--r2) 0 0;
     color: var(--gut);
     font-weight: var(--gw-stark);
   }
   .gespeichert svg {
     width: 20px;
     height: 20px;
+  }
+  .danach {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    /* Die Textknöpfe haben eigenes Polster — ihr Wort soll mit der Karte fluchten. */
+    margin: 0 calc(var(--r3) * -1);
+  }
+  .stern {
+    min-height: var(--tap);
+    padding: 0 var(--r3);
+    border: none;
+    border-radius: var(--r-feld);
+    background: transparent;
+    color: var(--akzent);
+    font-family: var(--schrift-sans);
+    font-size: var(--fs-text);
+    font-weight: var(--gw-stark);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .stern:active {
+    background: var(--gedrueckt);
   }
   .fehler {
     color: var(--kritisch);
@@ -359,50 +419,44 @@
     text-decoration: underline;
     cursor: pointer;
   }
-  .anderes {
-    margin-top: var(--r3);
-    background: var(--blatt);
-    border-radius: var(--r-karte);
-    box-shadow: var(--schatten-karte);
+  .nebenwege {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--r2);
   }
+  .nebenwege.einzeln {
+    grid-template-columns: 1fr;
+  }
+  /* Gleiche Form wie Knopf „sekundaer“ daneben, dazu der Pfeil. */
   .aufklapper {
-    width: 100%;
-    min-height: var(--zeile);
+    min-width: 0;
+    min-height: var(--tap);
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--r3);
-    padding: 0 var(--r4);
-    border: none;
-    border-radius: var(--r-karte);
-    background: transparent;
-    color: var(--tinte);
+    justify-content: center;
+    gap: var(--r1);
+    padding: 0 var(--r2);
+    border: 1px solid var(--feldrand);
+    border-radius: var(--r-feld);
+    background: var(--blatt);
+    color: var(--akzent);
     font-family: var(--schrift-sans);
     font-size: var(--fs-text);
     font-weight: var(--gw-stark);
-    text-align: left;
+    white-space: nowrap;
     cursor: pointer;
   }
   .aufklapper:active {
     background: var(--gedrueckt);
   }
   .pfeil {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     flex: none;
-    color: var(--gedaempft);
     transition: transform var(--t-auswahl) var(--e-rein);
   }
   .pfeil.offen {
     transform: rotate(180deg);
-  }
-  .chips {
-    padding: 0 var(--r4) var(--r4);
-  }
-  .mehrere {
-    display: flex;
-    justify-content: center;
-    margin-top: var(--r3);
   }
   .liste {
     display: flex;

@@ -1620,7 +1620,7 @@
     <!-- Statistik als eigenständiger Eintrag, abgesetzt von den Übungen. -->
     <div class="statistik-eintrag">
       <Blattliste>
-        <Blattzeile label="Statistik" meta="Woran du arbeitest, was du verwechselst, wie weit du bist" akzent onKlick={onOeffnenStatistik} />
+        <Blattzeile label="Statistik" meta="Woran du arbeitest, was du verwechselst, wie weit du bist" onKlick={onOeffnenStatistik} />
       </Blattliste>
     </div>
     {#if fehler}<p class="fehler">{fehler}</p>{/if}

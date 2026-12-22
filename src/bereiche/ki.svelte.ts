@@ -13,6 +13,7 @@
  */
 import { bestand, schreiben } from './bestand.svelte';
 import { melden } from '../muster/snackbar.svelte';
+import { suchtAufNeuerPackung } from './vorschlag';
 import { neueId } from '../daten/id';
 import { kiAnfrage, istOnline, zugangBeobachten, zugangLesen, zugangPruefen, type KiFehlergrund, type KiZugang } from '../daten/ki';
 import type { Shot, Vorschlag } from '../daten/schema';
@@ -184,11 +185,14 @@ function shotKern(s: Shot): ShotKern {
     befunde: s.befunde.map((b) => ({ label: symptom(b.symptomId), staerke: b.staerke })),
     notiz: s.freitext,
     vorschlag: v ? (v as VorschlagSpur) : undefined,
+    packungId: s.chargeId,
+    muehleId: bestand.muehleVonShot(s)?.id,
   };
 }
 
-function packungVon(k: Kaffee) {
-  const c = bestand.chargen.find((x) => x.id === k.aktuelleChargeId);
+/** Die Packung des Shots, sonst die aktuelle der Bohne — nach dem letzten Bezug einer Packung sind das zwei verschiedene. */
+function packungVon(k: Kaffee, chargeId = k.aktuelleChargeId) {
+  const c = bestand.chargen.find((x) => x.id === chargeId);
   return c ? { roestdatum: c.roestdatum, eingefroren: c.eingefroren } : undefined;
 }
 
@@ -206,9 +210,14 @@ export type DialinErgebnis =
 
 export type RueckfallGrund = Exclude<KiWeg, { weg: 'ki' }>['grund'] | KiFehlergrund;
 
-/** Wann die KI automatisch fragt — Rezept im Dial-in, oder die Einstellung sagt „automatisch“. */
-export function dialinFragtAutomatisch(profil: Profil): boolean {
-  return dialinAutomatisch(profil.modus, kiEinstellungenJetzt());
+/**
+ * Wann der Vorschlag nach „Daneben“ von selbst kommt — Rezept im Dial-in,
+ * die Einstellung sagt „automatisch“, oder (E7, Stufe 2) der Shot sucht noch
+ * auf einer neuen Packung. Woher er kommt, entscheiden weiter KI-Schalter,
+ * Limit und Rueckfall (dialinVorschlagHolen).
+ */
+export function dialinFragtAutomatisch(profil: Profil, shot: Shot): boolean {
+  return dialinAutomatisch(profil.modus, kiEinstellungenJetzt()) || suchtAufNeuerPackung(shot);
 }
 
 /** Schrittweite fuer das Regelwerk: Mahlgrad aus der Muehle, sonst 1. */
@@ -273,7 +282,8 @@ export async function dialinVorschlagHolen(shot: Shot, signal?: AbortSignal): Pr
   const kontext = baueDialinKontext({
     jetzt: Date.now(),
     kaffee: kaffeeKern(kaffee),
-    packung: packungVon(kaffee),
+    packung: packungVon(kaffee, shot.chargeId),
+    packungen: bestand.chargenVon(kaffee.id).map((c) => ({ id: c.id, roestdatum: c.roestdatum, eingefroren: c.eingefroren })),
     rezept: rezeptKern(profil),
     zubereitung: zubereitungName(profil),
     muehle,

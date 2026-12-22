@@ -19,29 +19,17 @@ describe('Startbildschirm-Umschaltung (E5, Lastenheft 4.1)', () => {
 
 describe('naechsteKandidaten — nichts Neues erfinden (E5, 4.1)', () => {
   const rangiert = [{ id: 'cappu' }, { id: 'espresso' }, { id: 'pourover' }];
-  const pos = (getraenkId: string, kaffeeId: string, ts: number) => ({ getraenkId, kaffeeId, ts });
 
-  it('Reihenfolge aus dem Ranking, Bohne = die zuletzt für dieses Getränk genommene', () => {
-    const k = naechsteKandidaten(rangiert, [pos('cappu', 'kiambu', 1), pos('cappu', 'decaf', 3), pos('espresso', 'kiambu', 2)], new Set(['kiambu', 'decaf']));
-    expect(k.map((x) => x.getraenkId)).toEqual(['cappu', 'espresso', 'pourover']);
-    expect(k[0]!.kaffeeId).toBe('decaf');
-    expect(k[1]!.kaffeeId).toBe('kiambu');
-    expect(k[2]!.kaffeeId).toBeUndefined();
-  });
-
-  it('eine inzwischen inaktive Bohne wird nicht vorgeschlagen — die nächstältere aktive schon', () => {
-    const k = naechsteKandidaten(rangiert, [pos('cappu', 'kiambu', 1), pos('cappu', 'alt', 3)], new Set(['kiambu']));
-    expect(k[0]!.kaffeeId).toBe('kiambu');
-  });
-
-  it('„x von 20 zuletzt“ zählt nur das Fenster der letzten 20', () => {
-    const viele = [...Array.from({ length: 25 }, (_, i) => pos('cappu', 'kiambu', i)), ...Array.from({ length: 5 }, (_, i) => pos('espresso', 'kiambu', 100 + i))];
-    const k = naechsteKandidaten(rangiert, viele, new Set(['kiambu']));
-    expect(k[0]).toMatchObject({ anzahl: 15, fenster: 20 });
-    expect(k[1]).toMatchObject({ anzahl: 5, fenster: 20 });
+  it('Reihenfolge aus dem Ranking, Bohne aus dem gemeinsamen Vorschlag', () => {
+    const k = naechsteKandidaten(rangiert, (id) => (id === 'cappu' ? 'decaf' : undefined));
+    expect(k).toEqual([
+      { getraenkId: 'cappu', kaffeeId: 'decaf' },
+      { getraenkId: 'espresso', kaffeeId: undefined },
+      { getraenkId: 'pourover', kaffeeId: undefined },
+    ]);
   });
 
   it('höchstens so viele wie verlangt', () => {
-    expect(naechsteKandidaten(rangiert, [], new Set(), 2)).toHaveLength(2);
+    expect(naechsteKandidaten(rangiert, () => undefined, 2)).toHaveLength(2);
   });
 });

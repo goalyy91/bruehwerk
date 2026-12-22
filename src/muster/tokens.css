@@ -262,10 +262,10 @@
   --auf-akzent: var(--h-auf-akzent);
   --primaer: var(--h-primaer);
   --auf-primaer: var(--h-auf-primaer);
-  /* E5c (Julian 20.12.): im Hellen wie vor E5 — aktive Navigation und
-     Navigationszeilen in Kupfer, Schalter an im Akzent. */
+  /* E5c (Julian 20.12.): im Hellen wie vor E5 — aktive Navigation in
+     Kupfer, Schalter an im Akzent. Zeilen mit Pfeil stehen seit E7 in
+     beiden Themes in Tinte (Zeile.svelte). */
   --navigation-aktiv: var(--h-akzent);
-  --zeile-navigation: var(--h-akzent);
   --schalter-an: var(--h-akzent);
   --gedrueckt: var(--h-gedrueckt);
   --schalter-aus: var(--h-schalter-aus);
@@ -307,10 +307,9 @@
     --auf-akzent: var(--d-auf-akzent);
     --primaer: var(--d-primaer);
     --auf-primaer: var(--d-auf-primaer);
-    /* E5c: Dunkel behält die E5-Farben — Navigation und Zeilen in Tinte,
+    /* E5c: Dunkel behält die E5-Farben — Navigation in Tinte,
        Schalter an = Primärfläche. */
     --navigation-aktiv: var(--d-tinte);
-    --zeile-navigation: var(--d-tinte);
     --schalter-an: var(--d-primaer);
     --gedrueckt: var(--d-gedrueckt);
     --schalter-aus: var(--d-schalter-aus);
@@ -352,10 +351,9 @@
   --auf-akzent: var(--d-auf-akzent);
   --primaer: var(--d-primaer);
   --auf-primaer: var(--d-auf-primaer);
-  /* E5c: Dunkel behält die E5-Farben — Navigation und Zeilen in Tinte,
+  /* E5c: Dunkel behält die E5-Farben — Navigation in Tinte,
      Schalter an = Primärfläche. */
   --navigation-aktiv: var(--d-tinte);
-  --zeile-navigation: var(--d-tinte);
   --schalter-an: var(--d-primaer);
   --gedrueckt: var(--d-gedrueckt);
   --schalter-aus: var(--d-schalter-aus);

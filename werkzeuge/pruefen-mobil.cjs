@@ -14,7 +14,16 @@
  *        6  Bestellung: Bohne wählen, Position steht mit Bohne in „Bestellt“
  *        7  Plan: Werte je Bezug erfassen, Urteil bleibt offen
  *        9  Historie: „Diagnose und Verkostung“ öffnet das Shot-Blatt
- *       10  Einstellungen → Getränke: neues Getränk anlegen
+ *       10  Einstellungen → Getränke: neues Getränk anlegen (E7: Kategorie
+ *           wählen und neu anlegen, ohne Doppelte)
+ *   3. Klickwege aus E7 (Funktion e7): Begrüßung, untere Leiste, Bohne in der
+ *      Kachel wechseln, Stift, „Passt“ mit Stern und Rückgängig ohne
+ *      Snackbar, drei Getränke bestellen ohne verdeckte Liste, neue Packung
+ *      Stufe 1 und 2 (die KI ist gemockt, nichts geht ins Netz).
+ *
+ * Hell und dunkel, Bildschirme und E7-Wege laufen gleichzeitig, jeder in
+ * seinem eigenen Browserkontext mit eigenem Bestand. Nur ein Teil:
+ * `npm run pruefen:mobil -- e7` bzw. `-- bildschirme`.
  *
  * Bricht mit Exit-Code 1 ab, sobald etwas fehlschlägt. Mit PRUEFEN_BILDER=<Ordner>
  * legt es zu jedem Bildschirm ein Bildschirmfoto ab.
@@ -33,6 +42,7 @@ const BASIS = `http://localhost:${PORT}/`;
 const BILDER = process.env.PRUEFEN_BILDER;
 const BREITE = 360;
 const HOEHE = 780;
+const TEILE = ['bildschirme', 'e7'].filter((t) => !process.argv[2] || process.argv[2] === t);
 
 const fehler = [];
 const erfolge = [];
@@ -181,22 +191,26 @@ async function main() {
   const server = await serverStarten();
   const browser = await chromium.launch();
   try {
-    for (const thema of ['hell', 'dunkel']) {
-      console.log(`\n=== ${thema} · ${BREITE} × ${HOEHE} ===`);
-      const ctx = await browser.newContext({
-        viewport: { width: BREITE, height: HOEHE },
-        deviceScaleFactor: 1,
-        colorScheme: thema === 'hell' ? 'light' : 'dark',
-        locale: 'de-DE',
-        timezoneId: 'Europe/Berlin',
-        hasTouch: true,
-      });
-      const page = await ctx.newPage();
-      page.setDefaultTimeout(8000);
-      page.on('pageerror', (e) => fehlschlag(`[${thema}] Fehler in der Seite: ${e.message}`));
-      await durchlauf(page, thema, daten);
-      await ctx.close();
-    }
+    console.log(`Hell und dunkel · ${BREITE} × ${HOEHE}\n`);
+    // allSettled: bricht ein Thema ab, soll das andere trotzdem fertig werden.
+    const laeufe = await Promise.allSettled(
+      ['hell', 'dunkel'].flatMap((thema) => TEILE.map((teil) => ({ thema, teil }))).map(async ({ thema, teil }) => {
+        const ctx = await browser.newContext({
+          viewport: { width: BREITE, height: HOEHE },
+          deviceScaleFactor: Number(process.env.PRUEFEN_SCHAERFE ?? 1),
+          colorScheme: thema === 'hell' ? 'light' : 'dark',
+          locale: 'de-DE',
+          timezoneId: 'Europe/Berlin',
+          hasTouch: true,
+        });
+        const page = await ctx.newPage();
+        page.setDefaultTimeout(12_000);
+        page.on('pageerror', (e) => fehlschlag(`[${thema}] Fehler in der Seite: ${e.message}`));
+        await durchlauf(page, thema, daten, teil);
+        await ctx.close();
+      }),
+    );
+    for (const l of laeufe) if (l.status === 'rejected') fehlschlag(`Abgebrochen: ${l.reason?.stack ?? l.reason}`);
   } finally {
     await browser.close();
     server.kill();
@@ -209,7 +223,7 @@ async function main() {
   }
 }
 
-async function durchlauf(page, thema, daten) {
+async function durchlauf(page, thema, daten, teil) {
   const warte = (ms) => page.waitForTimeout(ms);
   const geh = async (route) => {
     await page.evaluate(async (r) => {
@@ -310,8 +324,9 @@ async function durchlauf(page, thema, daten) {
   }, ueberlaufFinden.toString());
   pruefe(gegenprobe === 2, `[${thema}] Gegenprobe: der Detektor meldet Überlauf und „…“`, `${gegenprobe} von 2 gemeldet`);
 
+  if (teil === 'e7') return e7(page, thema, { warte, geh, bestand, ueberlauf, bild });
+
   // ---- 1 · Hauptbildschirme --------------------------------------------
-  console.log('Hauptbildschirme');
   const kaffee = await bestand((b) => b.kaffees.find((k) => k.aktiv && b.profileVon(k.id).length > 0));
   const profil = await bestand((b, kid) => b.profileVon(kid)[0], kaffee.id);
   const shotId = await bestand((b) => [...b.shots].sort((x, y) => y.ts - x.ts)[0].id);
@@ -351,7 +366,6 @@ async function durchlauf(page, thema, daten) {
   await geh({ name: 'bar' });
 
   // ---- 2 · Startbildschirm: Anderes Getränk ----------------------------
-  console.log('Klickweg 2 · Anderes Getränk');
   await bild('start-vor-klickweg');
   const passt = page.getByRole('radio', { name: 'Passt' }).or(page.getByRole('button', { name: 'Passt' })).first();
   const passtBox = await passt.boundingBox();
@@ -378,7 +392,6 @@ async function durchlauf(page, thema, daten) {
   await ueberlauf('start-pour-over');
 
   // ---- 4 · Aromaschule: Suche beim Riechen -----------------------------
-  console.log('Klickweg 4 · Suche beim Riechen');
   await geh({ name: 'uebung' });
   await page.getByRole('button', { name: 'Durchgang starten' }).click();
   await warte(700);
@@ -441,7 +454,6 @@ async function durchlauf(page, thema, daten) {
   });
 
   // ---- 6 · Bestellung: Bohne wählen ------------------------------------
-  console.log('Klickweg 6 · Bohne in der Bestellung');
   await geh({ name: 'bestellungAufnehmen' });
   // Ein Gast ohne Vorgeschichte: für ihn ist nichts vorbelegt, das Blatt
   // fragt Koffein und Bohne — genau der Weg aus Julians Fehlerbericht.
@@ -477,7 +489,6 @@ async function durchlauf(page, thema, daten) {
   await ueberlauf('bestellung-bestellt');
 
   // ---- 7 · Plan: Werte je Bezug ----------------------------------------
-  console.log('Klickweg 7 · Werte je Bezug');
   await page.locator('.unten button').click();
   await warte(1200);
   await ueberlauf('plan');
@@ -511,7 +522,6 @@ async function durchlauf(page, thema, daten) {
   }).catch(() => {});
 
   // ---- 8 + 9 · Historie: Stern und „Diagnose und Verkostung“ ------------
-  console.log('Klickweg 8/9 · Historie');
   await geh({ name: 'historie' });
   await page.locator('button.zeile').first().click();
   await warte(600);
@@ -526,7 +536,6 @@ async function durchlauf(page, thema, daten) {
   await ueberlauf('historie-diagnose');
 
   // ---- 10 · Neues Getränk ------------------------------------------------
-  console.log('Klickweg 10 · Neues Getränk');
   await geh({ name: 'einstellungen' });
   await page.getByRole('button', { name: /^Getränke/ }).first().click();
   await warte(600);
@@ -534,12 +543,353 @@ async function durchlauf(page, thema, daten) {
   await warte(600);
   pruefe(await page.getByRole('heading', { name: 'Neues Getränk' }).isVisible(), `[${thema}] „+ Getränk“ öffnet ein leeres Getränk`);
   await ueberlauf('getraenk-neu');
+  const kategorieOeffnen = async () => {
+    await page.locator('.formularzeile', { hasText: 'Kategorie' }).first().getByRole('button').click();
+    await warte(500);
+  };
+  const kategorienJetzt = () => bestand((b) => [...new Set(b.getraenke.map((g) => g.kategorie))]);
+  const vorhandene = await kategorienJetzt();
   await page.getByRole('textbox', { name: 'Name' }).fill('Flat White');
-  await page.getByRole('textbox', { name: 'Kategorie' }).fill('Milchgetränk');
+  await kategorieOeffnen();
+  const angebot = (await page.getByRole('dialog').getByRole('radio').allInnerTexts()).map((t) => t.trim());
+  pruefe(angebot.at(-1) === 'Neu anlegen' && angebot.length === vorhandene.length + 1, `[${thema}] Kategorie: die vorhandenen, zuletzt „Neu anlegen“`, JSON.stringify(angebot));
+  await ueberlauf('kategorie-auswahl');
+  await page.getByRole('dialog').getByRole('radio', { name: 'Neu anlegen' }).click();
+  await warte(700);
+  await page.getByRole('textbox', { name: 'Name der Kategorie' }).fill(` ${vorhandene[0].toUpperCase()}  `);
+  await ueberlauf('kategorie-neu');
   await page.getByRole('button', { name: 'Speichern' }).click();
   await warte(800);
   const angelegt = await bestand((b) => b.getraenke.find((g) => g.name === 'Flat White'));
   pruefe(!!angelegt && angelegt.aktiv, `[${thema}] neues Getränk ist angelegt und aktiv`);
+  pruefe(angelegt?.kategorie === vorhandene[0], `[${thema}] Kategorie in anderer Schreibweise wird keine zweite`, JSON.stringify(angelegt?.kategorie));
+  await geh({ name: 'getraenk', id: angelegt.id });
+  await kategorieOeffnen();
+  await page.getByRole('dialog').getByRole('radio', { name: 'Neu anlegen' }).click();
+  await warte(700);
+  await page.getByRole('textbox', { name: 'Name der Kategorie' }).fill('Sommerkarte ');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await warte(800);
+  pruefe((await kategorienJetzt()).includes('Sommerkarte'), `[${thema}] neue Kategorie ist angelegt`);
+}
+
+/** Klickwege aus E7 Teil 1. */
+async function e7(page, thema, { warte, geh, bestand, ueberlauf, bild }) {
+  const snackbar = page.locator('.snackbar');
+  const frisch = async () => {
+    await geh({ name: 'historie' });
+    await geh({ name: 'bar' });
+  };
+  const anzahlShots = () => bestand((b) => b.shots.length);
+
+  // ---- 9 · Untere Leiste ---------------------------------------------------
+  const abstaende = [];
+  for (const tab of ['Bar', 'Kaffees', 'Historie', 'Aromaschule', 'Einstellungen']) {
+    await page.locator('nav.leiste button', { hasText: tab }).click();
+    await warte(400);
+    abstaende.push(
+      await page.evaluate(() => {
+        const range = document.createRange();
+        const r = [...document.querySelectorAll('nav.leiste .beschriftung')].map((e) => {
+          range.selectNodeContents(e);
+          return range.getBoundingClientRect();
+        });
+        return Math.min(r[0].left, innerWidth - r.at(-1).right, ...r.slice(1).map((x, i) => x.left - r[i].right));
+      }),
+    );
+  }
+  pruefe(Math.min(...abstaende) >= 6, `[${thema}] Leiste: alle fünf Wörter mit Abstand zueinander und zum Rand`, abstaende.map((a) => a.toFixed(1)).join(' · '));
+
+  // ---- 5 · Begrüßung -------------------------------------------------------
+  await frisch();
+  const titel = page.locator('header.kopf h1');
+  const satz = (await titel.innerText()).trim();
+  pruefe(satz.length > 1 && satz !== 'Dein nächster Kaffee', `[${thema}] Begrüßung steht über der Kachel`, satz);
+  const gruss = await page.evaluate(async () => {
+    const m = await import('/src/domain/begruessung.ts');
+    const { bestand: b } = await import('/src/bereiche/bestand.svelte.ts');
+    const h1 = document.querySelector('header.kopf h1');
+    const vorher = h1.textContent;
+    const zeilen = (text) => {
+      h1.textContent = text;
+      return Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight));
+    };
+    const zuLang = [];
+    const saetze = m.BEGRUESSUNGSSAETZE.flatMap(({ satz: s }) =>
+      s.includes('{') ? [...b.getraenke.map((g) => s.replace('{Getränk}', g.name)), ...b.kaffees.map((k) => s.replace('{Bohne}', k.name))] : [s],
+    ).filter((s) => !s.includes('{') && s.length <= m.HOECHSTLAENGE);
+    // Der breiteste denkbare Fall: ein Name, der die Höchstlänge ausschöpft.
+    saetze.push(`Mal wieder ${'Guatemala Huehuetenango Washed Anaerob'.slice(0, m.HOECHSTLAENGE - 12)}?`);
+    for (const s of saetze) if (zeilen(s) > 2) zuLang.push(s);
+    const serif = getComputedStyle(h1).fontFamily;
+    h1.textContent = vorher;
+    return { zuLang, serif, geprueft: saetze.length };
+  });
+  pruefe(gruss.zuLang.length === 0, `[${thema}] alle ${gruss.geprueft} Begrüßungen passen in zwei Zeilen`, JSON.stringify(gruss.zuLang));
+
+  // ---- 2 · Bohne in der Kachel wechseln ---------------------------------------
+  await frisch();
+  await page.getByRole('button', { name: 'Anderes Getränk' }).click();
+  await page.locator('#anderes-getraenk').getByRole('button', { name: 'Cappuccino', exact: true }).click();
+  await warte(300);
+  const vorShots = await anzahlShots();
+  const bohnenZeile = page.getByRole('button', { name: /^Bohne wechseln/ });
+  const zeilenBox = await bohnenZeile.boundingBox();
+  pruefe(!!zeilenBox && zeilenBox.height >= 44, `[${thema}] Bohnenzeile ist mindestens 44 px hoch`, `${zeilenBox?.height}`);
+  const bohneVorher = (await bohnenZeile.innerText()).trim();
+  const begruessungVorher = await titel.innerText();
+  await bohnenZeile.click();
+  await warte(500);
+  const bohnenBlatt = page.getByRole('dialog');
+  const bohnenTexte = await bohnenBlatt.locator('button.zeile').allInnerTexts();
+  pruefe(bohnenTexte.length >= 2 && bohnenTexte.every((t) => /Röstalter \d+ Tag/.test(t)), `[${thema}] Blatt zeigt die passenden Bohnen mit Röstalter`, JSON.stringify(bohnenTexte));
+  await ueberlauf('start-bohnen');
+  await bohnenBlatt.locator('button.zeile', { hasNotText: 'gewählt' }).first().click();
+  await warte(800);
+  const bohneNachher = (await bohnenZeile.innerText()).trim();
+  pruefe(bohneNachher !== bohneVorher, `[${thema}] Bohnenwahl aktualisiert die Kachel`, `${bohneVorher} / ${bohneNachher}`);
+  pruefe((await anzahlShots()) === vorShots, `[${thema}] Bohnenwahl bucht nichts`);
+
+  // ---- 3 · Stift ------------------------------------------------------------
+  await page.getByRole('button', { name: 'Werte anpassen' }).click();
+  await warte(700);
+  const hash = decodeURIComponent(new URL(page.url()).hash);
+  pruefe(/\/shot\/[^/]+$/.test(hash), `[${thema}] Stift öffnet die Erfassung mit Getränk`, hash);
+  await ueberlauf('erfassung');
+  await page.goBack();
+  await warte(700);
+
+  // ---- 4 · „Passt“, Stern, Rückgängig -------------------------------------------
+  await page.getByRole('button', { name: 'Passt', exact: true }).click();
+  await warte(700);
+  pruefe(await page.getByText('Gespeichert · Passt').isVisible(), `[${thema}] „Gespeichert · Passt“ steht in der Kachel`);
+  pruefe((await snackbar.count()) === 0, `[${thema}] nach „Passt“ keine Snackbar`);
+  const letzter = () => bestand((b) => JSON.parse(JSON.stringify([...b.shots].sort((x, y) => y.ts - x.ts)[0])));
+  pruefe(!!(await letzter()).getraenkId, `[${thema}] der Shot kennt sein Getränk`);
+  await page.getByRole('button', { name: 'Bester bisher' }).click();
+  await warte(400);
+  pruefe((await letzter()).stern === true && (await snackbar.count()) === 0, `[${thema}] Stern in der Kachel gesetzt, ohne Snackbar`);
+  await ueberlauf('start-gespeichert');
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await warte(500);
+  pruefe((await anzahlShots()) === vorShots && (await page.getByText('Gemacht? Wie war er?').isVisible()), `[${thema}] Rückgängig nimmt den Shot zurück, die Kachel fragt wieder`);
+
+  // ---- 4 · Bestellung: drei Getränke -------------------------------------------
+  await geh({ name: 'bestellungAufnehmen' });
+  await page.getByRole('group', { name: 'Für wen?' }).getByRole('button', { name: 'Ich', exact: true }).click();
+  await warte(200);
+  const chip = page.locator('.getraenke button', { hasText: /^\s*Cappuccino/ });
+  const chipVorher = await chip.boundingBox();
+  const koffeinBlatt = page.getByRole('dialog');
+  for (let i = 0; i < 3; i++) {
+    await chip.click();
+    await warte(500);
+    if (await koffeinBlatt.isVisible().catch(() => false)) {
+      const mit = koffeinBlatt.getByRole('button', { name: 'Mit Koffein' });
+      if (await mit.isVisible().catch(() => false)) await mit.click();
+      await warte(300);
+      await koffeinBlatt.getByRole('button', { name: 'Hinzufügen' }).click();
+      await warte(700);
+    }
+  }
+  const chipNachher = await chip.boundingBox();
+  pruefe((await chip.innerText()).replace(/\s+/g, ' ').trim() === 'Cappuccino ×3' || (await chip.innerText()).replace(/\s+/g, '').includes('×3'), `[${thema}] Chip zeigt ×3`, await chip.innerText());
+  pruefe(Math.abs(chipNachher.width - chipVorher.width) < 1.5 && Math.abs(chipNachher.x - chipVorher.x) < 1, `[${thema}] der Chip wird dabei nicht breiter`, `${chipVorher.width} / ${chipNachher.width}`);
+  pruefe((await snackbar.count()) === 0 && (await page.locator('.position-haupt').count()) === 3, `[${thema}] drei Getränke bestellt, keine Snackbar über der Liste`);
+  await ueberlauf('bestellung-drei');
+  await page.getByRole('button', { name: /^Cappuccino .* entfernen$/ }).nth(1).click();
+  await warte(500);
+  pruefe((await page.locator('.position-haupt').count()) === 2 && (await snackbar.count()) === 0, `[${thema}] nach dem Entfernen verdeckt nichts die Liste`);
+  const weg = page.locator('.position').nth(1);
+  pruefe((await weg.innerText()).includes('entfernt'), `[${thema}] „Rückgängig“ steht an der Stelle des Entfernten`);
+  await ueberlauf('bestellung-entfernt');
+  await weg.getByRole('button', { name: 'Rückgängig' }).click();
+  await warte(500);
+  pruefe((await page.locator('.position-haupt').count()) === 3, `[${thema}] Rückgängig stellt es wieder her`);
+  // Keine Zubereitung hat Zeiten hinterlegt: dann steht nirgends eine Dauer.
+  const planKnopf = page.getByRole('button', { name: /^Plan zeigen/ });
+  pruefe((await planKnopf.innerText()).trim() === 'Plan zeigen · 3 Getränke', `[${thema}] ohne hinterlegte Zeiten keine Dauer am Knopf`, await planKnopf.innerText());
+  const bestellungVerwerfen = () =>
+    page.evaluate(async () => {
+      const { bestand: b, schreiben } = await import('/src/bereiche/bestand.svelte.ts');
+      const offen = b.offeneBestellung();
+      if (offen) await schreiben('bestellung', { ...JSON.parse(JSON.stringify(offen)), status: 'abgebrochen' });
+    });
+  await bestellungVerwerfen();
+
+  // ---- Koffein je Zubereitung -------------------------------------------------------
+  // Allein geloggt: Cappuccino entkoffeiniert, dazu jüngere Pour Over mit Koffein.
+  // Eigene Packungs-Id, damit die Probe keine echte Packung leer trinkt.
+  const probeShots = (anzahl, getraenk, profilId, chargeId) =>
+    page.evaluate(
+      async ([n, name, pid, cid]) => {
+        const { bestand: b, schreiben } = await import('/src/bereiche/bestand.svelte.ts');
+        const getraenkId = b.getraenke.find((g) => g.name === name).id;
+        const profil = pid
+          ? b.profile.find((p) => p.id === pid)
+          : b.profile.find((p) => b.bruehgeraetVonProfil(p)?.typ === 'pourover' && !b.kaffees.find((k) => k.id === p.kaffeeId)?.entkoffeiniert && b.shots.some((s) => s.profilId === p.id));
+        const vorlage = JSON.parse(JSON.stringify(b.shots.find((s) => s.profilId === profil.id)));
+        const { durchgangId: _d, vorschlag: _v, stern: _s, ...rest } = vorlage;
+        for (let i = 0; i < n; i++) await schreiben('shot', { ...rest, id: `pruefen-probe-${name}-${i}`, ts: Date.now() - (i + 1) * 60_000, getraenkId, urteil: 'okay', befunde: [], chargeId: cid ?? 'pruefen-probe-ohne-packung' });
+      },
+      [anzahl, getraenk, profilId, chargeId],
+    );
+  const probeShotsWeg = () =>
+    page.evaluate(async () => {
+      const { bestand: b, loeschen } = await import('/src/bereiche/bestand.svelte.ts');
+      for (const id of b.shots.map((s) => s.id).filter((x) => x.startsWith('pruefen-probe-'))) await loeschen('shot', id);
+    });
+  // Die Kenia-Packung ist im Beispielbestand fast leer; der Plan unten braucht eine volle.
+  await page.evaluate(async () => {
+    const { bestand: b, schreiben } = await import('/src/bereiche/bestand.svelte.ts');
+    const packung = JSON.parse(JSON.stringify(b.chargen.find((c) => c.id === 'bsp-charge-kenia-2')));
+    await schreiben('charge', { ...packung, leer: false, einwaage: 2000 });
+    await schreiben('kaffee', { ...JSON.parse(JSON.stringify(b.kaffees.find((k) => k.id === packung.kaffeeId))), aktuelleChargeId: packung.id });
+  });
+  await probeShots(20, 'Cappuccino', 'bsp-profil-decaf-espresso');
+  await probeShots(14, 'Pour Over');
+  await geh({ name: 'bestellungAufnehmen' });
+  await page.getByRole('group', { name: 'Für wen?' }).getByRole('button', { name: 'Ich', exact: true }).click();
+  for (const [name, koffein] of [['Cappuccino', 'entkoffeiniert'], ['Pour Over', 'normal']]) {
+    await page.locator('.getraenke button', { hasText: new RegExp(`^\\s*${name}`) }).click();
+    await warte(600);
+    const offenesBlatt = await page.getByRole('dialog').isVisible().catch(() => false);
+    const neu = await bestand((b) => b.positionen.find((p) => p.id === b.offeneBestellung()?.positionIds.at(-1))?.koffein);
+    pruefe(!offenesBlatt && neu === koffein, `[${thema}] ${name} kommt ohne Blatt ${koffein === 'normal' ? 'mit Koffein' : 'entkoffeiniert'} dazu`, `Blatt ${offenesBlatt}, ${neu}`);
+  }
+  await bild('bestellung-koffein');
+  await planKnopf.click();
+  await warte(900);
+  const planText = await page.locator('body').innerText();
+  pruefe(/\d Durchg(ang|änge) · geht weiter/.test(planText), `[${thema}] … und keine Dauer im Plan`, planText.replace(/\s+/g, ' ').slice(0, 500));
+  await bestellungVerwerfen();
+  await probeShotsWeg();
+
+  // ---- Snackbar mit zwei Aktionen -------------------------------------------------
+  await geh({ name: 'historie' });
+  await page.evaluate(async () => {
+    const { melden } = await import('/src/muster/snackbar.svelte.ts');
+    melden({ text: 'Gespeichert', zweite: { text: '☆ Bester bisher', aktion: () => {} }, rueckgaengig: () => {} });
+  });
+  await warte(400);
+  const lage = await page.evaluate(() => {
+    const text = document.querySelector('.snackbar .text').getBoundingClientRect();
+    const knoepfe = [...document.querySelectorAll('.snackbar .aktion')].map((k) => {
+      const range = document.createRange();
+      range.selectNodeContents(k);
+      return { oben: k.getBoundingClientRect().top, zeilen: new Set([...range.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top))).size };
+    });
+    return { textUnten: text.bottom, knoepfe };
+  });
+  pruefe(lage.knoepfe.length === 2 && lage.knoepfe.every((k) => k.oben >= lage.textUnten - 1 && k.zeilen === 1), `[${thema}] Snackbar mit zwei Aktionen: Text oben, Aktionen darunter, kein Umbruch`, JSON.stringify(lage));
+  await bild('snackbar-zwei-aktionen');
+  await warte(4500);
+
+  // ---- 6 · Neue Packung -------------------------------------------------------------
+  // Julians Fall „Espresso Entcoffeiniert“: Packung 1 passt zuletzt bei 4,05,
+  // Packung 2 bei 4,20, Packung 3 ist neu.
+  await page.evaluate(async () => {
+    const { bestand: b, schreiben, loeschen } = await import('/src/bereiche/bestand.svelte.ts');
+    const kopie = (x) => JSON.parse(JSON.stringify(x));
+    const TAG = 86_400_000;
+    const profil = kopie(b.profile.find((p) => p.id === 'bsp-profil-decaf-espresso'));
+    const vorlage = kopie(b.shots.find((s) => s.profilId === profil.id));
+    for (const s of b.shots.filter((x) => x.profilId === profil.id).map(kopie)) await loeschen('shot', s.id);
+    for (const c of b.chargen.filter((x) => x.kaffeeId === profil.kaffeeId).map(kopie)) await schreiben('charge', { ...c, leer: true });
+    const packung = (n, tage, leer) => ({ id: `pruefen-packung-${n}`, kaffeeId: profil.kaffeeId, roestdatum: Date.now() - tage * TAG, leer, einwaage: 250, eingefroren: false });
+    await schreiben('charge', packung(1, 90, true));
+    await schreiben('charge', packung(2, 50, true));
+    await schreiben('charge', packung(3, 9, false));
+    const { durchgangId: _d, vorschlag: _v, stern: _s, muehleId: _m, ...rest } = vorlage;
+    const shot = (n, packungNr, tage, mg, urteil) => ({ ...rest, id: `pruefen-packung-shot-${n}`, ts: Date.now() - tage * TAG, chargeId: `pruefen-packung-${packungNr}`, urteil, befunde: [], ist: { ...rest.ist, mg } });
+    await schreiben('shot', shot(1, 1, 60, 4.05, 'okay'));
+    await schreiben('shot', shot(2, 2, 40, 4.1, 'daneben'));
+    await schreiben('shot', shot(3, 2, 20, 4.2, 'okay'));
+    await schreiben('profil', { ...profil, modus: 'eingefahren', ziel: { ...profil.ziel, mg: 4.2 } });
+    await schreiben('kaffee', { ...kopie(b.kaffees.find((k) => k.id === profil.kaffeeId)), aktuelleChargeId: 'pruefen-packung-3' });
+    localStorage.setItem('bruehwerk.ki.zugang', JSON.stringify({ schluessel: 'nur-pruefung', verbunden: true, geprueftAm: Date.now() }));
+  });
+  const anfragen = [];
+  await page.route('**/api/ki', async (route) => {
+    const body = route.request().postDataJSON();
+    anfragen.push(body);
+    await route.fulfill({
+      json: {
+        ergebnis: {
+          diagnose: 'Neue Packung, läuft zu langsam.',
+          aenderungen: [{ parameter: 'mg', alt: 4.2, neu: 4.3 }],
+          handgriff: null,
+          begruendung: 'Beim letzten Wechsel wanderte der Mahlgrad auch nach gröber.',
+          sicherheit: 'mittel',
+        },
+        nutzung: { modell: body.modell ?? 'claude-opus-5-6', eingabe: 100, ausgabe: 50, cacheLesen: 0, cacheSchreiben: 0 },
+      },
+    });
+  });
+  await page.reload(); // liest den Zugang neu ein
+  await warte(1200);
+  await geh({ name: 'bar' });
+  const grussText = async () => (await titel.innerText()).trim();
+  const istPackungsgruss = (text) => ['Frisch aufgemacht. Magst du probieren?', 'Hab was Frisches da. Auch einen?'].includes(text);
+  const kachel = page.locator('section.karte');
+  const andere = await grussText();
+  const gemerkt = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  pruefe(!(await kachel.innerText()).includes('Decaf') && !istPackungsgruss(andere) && !gemerkt.includes('pruefen-packung-3'), `[${thema}] neue Packung wird nicht begrüßt, solange die Kachel eine andere Bohne vorschlägt`, andere);
+  await probeShots(20, 'Cappuccino', 'bsp-profil-decaf-espresso', 'pruefen-packung-2');
+  await frisch();
+  const grussPackung = await grussText();
+  pruefe((await kachel.innerText()).includes('Decaf') && istPackungsgruss(grussPackung), `[${thema}] schlägt die Kachel die Bohne vor, wird ihre neue Packung einmal begrüßt`, grussPackung);
+  await bild('start-neue-packung-gruss');
+  await frisch();
+  pruefe(!istPackungsgruss(await grussText()), `[${thema}] … und kein zweites Mal`);
+  await probeShotsWeg();
+  await frisch();
+  await page.getByRole('button', { name: 'Anderes Getränk' }).click();
+  await page.locator('#anderes-getraenk').getByRole('button', { name: 'Cappuccino', exact: true }).click();
+  await page.getByRole('button', { name: 'Anderes Getränk' }).click();
+  await page.getByRole('button', { name: /^Bohne wechseln/ }).click();
+  await warte(500);
+  const decaf = page.getByRole('dialog').locator('button.zeile', { hasText: 'Decaf' });
+  await decaf.click();
+  await warte(800);
+  const stufe1 = page.getByText('Neue Packung. Letztes Mal musstest du gröber: 4,05 → 4,20.');
+  pruefe(await stufe1.isVisible(), `[${thema}] Stufe 1 in der Startkachel`, await page.locator('section.karte').innerText());
+  const passtBox = await page.getByRole('button', { name: 'Passt', exact: true }).boundingBox();
+  pruefe(passtBox.y + passtBox.height <= HOEHE - 72, `[${thema}] „Passt“ bleibt auch mit dem Hinweis ohne Scrollen erreichbar`, `${passtBox.y + passtBox.height}`);
+  await ueberlauf('start-neue-packung');
+  await page.getByRole('button', { name: 'Werte anpassen' }).click();
+  await warte(700);
+  pruefe(await stufe1.isVisible(), `[${thema}] Stufe 1 in der Erfassung`);
+  await ueberlauf('erfassung-neue-packung');
+  await page.getByRole('button', { name: 'Daneben', exact: true }).click();
+  await warte(700);
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await warte(1200);
+  const vorschlag = page.getByRole('dialog');
+  pruefe(await vorschlag.getByText('Neue Packung, läuft zu langsam.').isVisible().catch(() => false), `[${thema}] Stufe 2: Vorschlag kommt von selbst, obwohl „Knopfdruck“ eingestellt ist`);
+  const kontext = JSON.stringify(anfragen.find((a) => a.funktion === 'dialin') ?? {});
+  pruefe(/packungswechsel\W+ja/.test(kontext) && !kontext.includes('pruefen-packung'), `[${thema}] die KI kennt den Packungswechsel, aber keine Ids`, kontext.slice(0, 400));
+  const mgVorher = await bestand((b) => b.profile.find((p) => p.id === 'bsp-profil-decaf-espresso').ziel.mg);
+  pruefe(mgVorher === 4.2, `[${thema}] das Rezept ändert sich nicht von selbst`, `${mgVorher}`);
+  await ueberlauf('neue-packung-vorschlag');
+  await vorschlag.getByRole('button', { name: 'Nicht jetzt' }).click();
+  await warte(900);
+
+  // Derselbe Weg aus der Startkachel: „Daneben“ führt ins Shot-Blatt, auch
+  // dort öffnet „Fertig“ den Vorschlag von selbst.
+  await frisch();
+  await page.getByRole('button', { name: 'Anderes Getränk' }).click();
+  await page.locator('#anderes-getraenk').getByRole('button', { name: 'Cappuccino', exact: true }).click();
+  await warte(300);
+  pruefe((await page.locator('section.karte').innerText()).includes('Decaf'), `[${thema}] die zuletzt genutzte Bohne ist jetzt der Vorschlag`);
+  await page.getByRole('button', { name: 'Daneben', exact: true }).click();
+  await warte(900);
+  const fertig = page.getByRole('button', { name: 'Fertig' });
+  await fertig.scrollIntoViewIfNeeded();
+  await bild('shotblatt-daneben-neue-packung');
+  await fertig.click();
+  await warte(1000);
+  pruefe(await page.getByRole('dialog').getByText('Neue Packung, läuft zu langsam.').isVisible().catch(() => false), `[${thema}] Stufe 2 auch nach „Daneben“ in der Startkachel`);
 }
 
 main().catch((e) => {

@@ -5,7 +5,7 @@
   // unter Darstellung. Bis Julian nach vier Wochen entscheidet, bleiben die
   // zwei Varianten sauber getrennt; hier steht nur, was beide teilen:
   //
-  //   - Begrüßung bzw. Tageszeit-Zeile,
+  //   - die Begrüßung (E7, domain/begruessung.ts),
   //   - oben die Karte „Bestellung läuft · Fortsetzen“ (E6, 5.3) und die
   //     Bewertungskarte „Dein Cappuccino von eben“ (E6, 5.4),
   //   - der Knopf „Für mehrere“ (Einstieg Bestellung, E6),
@@ -18,7 +18,9 @@
   import { untrack } from 'svelte';
   import { zahl } from '../../domain/zahl';
   import { bestand, schreiben } from '../bestand.svelte';
-  import { begruessung } from '../../domain/begruessung';
+  import { begruessung, gemerktNach } from '../../domain/begruessung';
+  import { begruessungGemerkt, begruessungMerken } from '../../daten/begruessungMerker';
+  import { begruessungsLage, rangierteGetraenke } from '../vorschlag';
   import { zustandLesen, zustandBeobachten, wartetSeit, type CloudZustand } from '../../daten/cloud';
   import { restGramm, geschaetzteBezuege, benoetigtProBezug, altersTage, brauchtAufmerksamkeit } from '../../domain/vorrat';
   import { offeneBeobachtungen } from '../../domain/beobachtungen';
@@ -66,7 +68,7 @@
     onOeffnenProfil: (kaffeeId: string, profilId: string) => void;
     onOeffnenBeobachtungen: () => void;
     /** Schnellweg — Getränk antippen springt direkt zur Erfassung. */
-    onOeffnenShot: (kaffeeId: string, profilId: string) => void;
+    onOeffnenShot: (kaffeeId: string, profilId: string, getraenkId: string) => void;
     /** „Daneben“ aus einer Karte: in den Dial-in am gebuchten Shot. */
     onOeffnenHistorieShot: (shotId: string) => void;
     onOeffnenUebung: () => void;
@@ -89,12 +91,32 @@
   const kaffeeName = $derived(bestand.kaffees.find((k) => k.id === letzterShot?.kaffeeId)?.name);
   const offeneBestellung = $derived(bestand.offeneBestellung());
 
-  // Einmalig berechnet, nicht reaktiv auf die Uhr — "kein Timer" gilt auch
-  // hier: der Satz wechselt beim naechsten Oeffnen, nicht waehrend man auf
-  // dem Bildschirm ist. untrack() macht die bewusste Momentaufnahme fuer den
-  // Compiler explizit (gleiches Muster wie Chips.svelte fuer `start`).
-  const begruessungsText = begruessung(new Date(), { offeneBestellung: untrack(() => !!offeneBestellung) });
-
+  // Die Begrüßung wird einmal je Öffnen gewählt und bleibt dann stehen, auch
+  // wenn inzwischen ein Shot dazukommt (untrack). Als neues Öffnen zählt auch
+  // die Rückkehr nach einer längeren Pause: eine PWA bleibt am Telefon oft
+  // tagelang im Speicher, und „So früh schon?“ wäre am Abend gelogen.
+  const PAUSE_MS = 30 * 60 * 1000;
+  let oeffnung = $state(0);
+  let gruss = $state('');
+  $effect(() => {
+    if (!bestand.geladen) return;
+    void oeffnung;
+    untrack(() => {
+      const gemerkt = begruessungGemerkt();
+      const gezeigt = begruessung(new Date(), begruessungsLage(rangierteGetraenke()[0]?.id), gemerkt);
+      begruessungMerken(gemerktNach(gemerkt, gezeigt));
+      gruss = gezeigt.satz;
+    });
+  });
+  $effect(() => {
+    let verstecktSeit: number | undefined;
+    const sichtbarkeit = () => {
+      if (document.visibilityState === 'hidden') verstecktSeit = Date.now();
+      else if (verstecktSeit !== undefined && Date.now() - verstecktSeit >= PAUSE_MS) oeffnung += 1;
+    };
+    document.addEventListener('visibilitychange', sichtbarkeit);
+    return () => document.removeEventListener('visibilitychange', sichtbarkeit);
+  });
 
   const standardPerson = $derived(bestand.personen.find((p) => p.standard));
 
@@ -391,12 +413,7 @@
 </script>
 
 <header class="kopf">
-  {#if begruessungsText.label}<p class="tageszeit">{begruessungsText.label}</p>{/if}
-  {#if variante === 'naechster'}
-    <h1 class="titel">Dein nächster Kaffee</h1>
-  {:else}
-    <h1 class="titel">{begruessungsText.satz}</h1>
-  {/if}
+  <h1 class="titel">{gruss || '\u00a0'}</h1>
 </header>
 
 {#if offeneBestellung}
@@ -433,7 +450,10 @@
 
 <div class="variante">
   {#if variante === 'naechster'}
-    <StartNaechster {onOeffnenShot} {onOeffnenHistorieShot} {onOeffnenKaffee} onFuerMehrere={onOeffnenBestellung} />
+    <!-- Nach einer längeren Pause frisch: „Gespeichert · Passt“ von gestern ist dann erledigt. -->
+    {#key oeffnung}
+      <StartNaechster {onOeffnenShot} {onOeffnenHistorieShot} {onOeffnenKaffee} onFuerMehrere={onOeffnenBestellung} />
+    {/key}
   {:else}
     <StartBar bind:this={startBar} {onOeffnenShot} />
     <div class="knopfreihe">
@@ -501,13 +521,6 @@
   .kopf {
     padding: var(--r3) 0 var(--r4);
   }
-  /* Tageszeit klein und gedämpft — weniger Kupfer (Lastenheft E5, 2). */
-  .tageszeit {
-    font-size: var(--fs-neben);
-    font-weight: var(--gw-stark);
-    color: var(--gedaempft);
-    margin: 0 0 var(--r1);
-  }
   /* E1b: der Satz ist Inhalt und trägt Serif (Begrüßung, 26 px). */
   .titel {
     font-family: var(--schrift-serif);
@@ -516,7 +529,6 @@
     letter-spacing: -0.02em;
     line-height: 1.15;
     text-wrap: balance;
-    max-width: 22ch;
     margin: 0;
   }
   .laufend {

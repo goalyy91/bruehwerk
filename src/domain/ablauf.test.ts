@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dauerFuerSetup, geschaetzteDauer, reihenfolge, type AblaufFuerSetup, type ReihenfolgeDurchgang } from './ablauf';
+import { dauerFuerSetup, dauerInMinuten, geschaetzteDauer, reihenfolge, type AblaufFuerSetup, type ReihenfolgeDurchgang } from './ablauf';
 
 describe('dauerFuerSetup — ohne hinterlegte Schritte keine erfundene Zahl', () => {
   const LEER: AblaufFuerSetup = { schritte: [], buendel: [] };
@@ -34,7 +34,7 @@ describe('dauerFuerSetup — Buendelung', () => {
 });
 
 describe('geschaetzteDauer — Summe ueber mehrere Setups', () => {
-  it('ein Setup ohne hinterlegten Ablauf traegt 0 bei', () => {
+  it('ohne hinterlegten Ablauf gibt es keine Dauer', () => {
     const ergebnis = geschaetzteDauer([{ setupId: 'unbekannt', anzahlDurchgaenge: 2 }], new Map());
     expect(ergebnis).toBe(0);
   });
@@ -52,6 +52,21 @@ describe('geschaetzteDauer — Summe ueber mehrere Setups', () => {
       ablaufProSetup,
     );
     expect(ergebnis).toBe(30 * 2 + 10);
+  });
+
+  it('hat nur ein Teil Zeiten, gibt es keine Dauer statt einer zu kurzen', () => {
+    const zeiten = new Map<string, AblaufFuerSetup>([
+      ['s1', { schritte: [{ id: 'a', dauer: 30 }], buendel: [] }],
+      ['s2', { schritte: [], buendel: [] }],
+    ]);
+    expect(geschaetzteDauer([{ setupId: 's1', anzahlDurchgaenge: 2 }, { setupId: 's2', anzahlDurchgaenge: 1 }], zeiten)).toBe(0);
+    expect(geschaetzteDauer([{ setupId: 's1', anzahlDurchgaenge: 2 }, { setupId: 'fehlt', anzahlDurchgaenge: 1 }], zeiten)).toBe(0);
+    // Ein ungenutztes Setup ohne Zeiten stoert nicht.
+    expect(geschaetzteDauer([{ setupId: 's1', anzahlDurchgaenge: 2 }], zeiten)).toBe(60);
+  });
+
+  it('in Minuten: aufgerundet, aus 0 wird nie „ca. 1 Min“', () => {
+    expect([0, 1, 60, 61].map(dauerInMinuten)).toEqual([0, 1, 1, 2]);
   });
 });
 

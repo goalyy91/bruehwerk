@@ -10,10 +10,13 @@
   // Gleicher Rahmen wie AktivKnopf.svelte (--r-knopf-rund, Blattfläche,
   // Akzentfarbe) — beide sitzen nebeneinander im Kopfzeile-aktion-Slot.
 
-  let { onKlick }: { onKlick: () => void } = $props();
+  // E7: `label` für Stellen, an denen der Stift etwas Bestimmteres öffnet
+  // (Startkachel: „Werte anpassen“).
+
+  let { onKlick, label = 'bearbeiten' }: { onKlick: () => void; label?: string } = $props();
 </script>
 
-<button type="button" class="knopf druck" onclick={onKlick} aria-label="bearbeiten">
+<button type="button" class="knopf druck" onclick={onKlick} aria-label={label}>
   <svg class="symbol" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
     <path d="M13.2 3.3a1.6 1.6 0 0 1 2.3 0l1.2 1.2a1.6 1.6 0 0 1 0 2.3L7 16.5l-3.5.7.7-3.5 8.9-8.9z" stroke-linejoin="round" />
     <path d="M11.7 4.8l3.5 3.5" />

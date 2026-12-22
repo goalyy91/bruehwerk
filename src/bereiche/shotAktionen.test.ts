@@ -30,10 +30,8 @@ function shot(id: string): Shot {
   };
 }
 
-async function warte() {
-  await new Promise((r) => setTimeout(r, 0));
-  await new Promise((r) => setTimeout(r, 0));
-}
+/** Rückgängig läuft im Hintergrund weiter: auf den Zustand warten, nicht auf eine feste Zeit. */
+const bis = (pruefung: () => void | Promise<void>) => vi.waitFor(pruefung, { timeout: 4000 });
 
 describe('Shot-Aktionen (E3)', () => {
   beforeEach(async () => {
@@ -73,9 +71,8 @@ describe('Shot-Aktionen (E3)', () => {
       vi.useRealTimers();
     }
     rueckgaengigAusloesen();
-    await warte();
+    await bis(() => expect(bestand.tastings.map((t) => t.id)).toEqual(['t1']));
     expect(bestand.shots.map((s) => s.id)).toEqual(['s1']);
-    expect(bestand.tastings.map((t) => t.id)).toEqual(['t1']);
     expect((await alle('shot')).map((s) => s.id)).toEqual(['s1']);
   });
 
@@ -88,9 +85,8 @@ describe('Shot-Aktionen (E3)', () => {
     expect(snackbar.aktuell?.text).toBe(s2.urteil === 'okay' ? 'Gespeichert' : 'Shot gespeichert');
     expect(!!snackbar.aktuell?.zweite).toBe(s2.urteil === 'okay');
     rueckgaengigAusloesen();
-    await warte();
+    await bis(() => expect(aufgeraeumt).toBe(true));
     expect(bestand.shots.map((s) => s.id)).toEqual(['s1']);
-    expect(aufgeraeumt).toBe(true);
   });
 
   it('Stern: „☆ Bester bisher“ setzt den Stern am Shot, nach Daneben gibt es ihn nicht (E4)', async () => {
@@ -98,8 +94,7 @@ describe('Shot-Aktionen (E3)', () => {
     quittieren(bestand.shots.find((s) => s.id === 's3')!);
     expect(snackbar.aktuell?.zweite?.text).toBe('☆ Bester bisher');
     zweiteAusloesen();
-    await warte();
-    expect(bestand.shots.find((s) => s.id === 's3')?.stern).toBe(true);
+    await bis(() => expect(bestand.shots.find((s) => s.id === 's3')?.stern).toBe(true));
     expect((await alle('shot')).find((s) => s.id === 's3')?.stern).toBe(true);
 
     await schreiben('shot', { ...shot('s4'), urteil: 'daneben' });
