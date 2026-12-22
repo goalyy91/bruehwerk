@@ -40,7 +40,6 @@ const LEER: BegruessungsLage = {
   eigene: [],
   shots: [],
   getraenkName: (id) => ({ cappu: 'Cappuccino', pourover: 'Pour Over' })[id],
-  neuePackungen: [],
   bohnen: [],
 };
 const NICHTS: Gemerkt = { saetze: [], packungen: [] };
@@ -144,17 +143,17 @@ describe('Auswahl', () => {
   const mitDaten: Partial<BegruessungsLage> = { shots: [shot(MONTAG(7).getTime(), { urteil: 'daneben' })] };
 
   it('die offene Bestellung hat Vorrang vor allem', () => {
-    expect(moegliche(jetzt, { ...mitDaten, offeneBestellung: true, neuePackungen: ['p3'] })).toEqual(new Set(['Da steht noch eine Bestellung.']));
+    expect(moegliche(jetzt, { ...mitDaten, offeneBestellung: true, neuePackung: 'p3' })).toEqual(new Set(['Da steht noch eine Bestellung.']));
   });
 
   it('dann die neue Packung, aber höchstens einmal je Packung', () => {
-    const lage = { ...LEER, ...mitDaten, neuePackungen: ['p3'] };
+    const lage = { ...LEER, ...mitDaten, neuePackung: 'p3' };
     const erste = begruessung(jetzt, lage, NICHTS, () => 0);
     expect(erste).toMatchObject({ anlass: 'neuePackung', packungId: 'p3', satz: 'Frisch aufgemacht. Magst du probieren?' });
     const danach = gemerktNach(NICHTS, erste);
     expect(danach.packungen).toEqual(['p3']);
     expect(begruessung(jetzt, lage, danach, () => 0).anlass).not.toBe('neuePackung');
-    expect(begruessung(jetzt, { ...lage, neuePackungen: ['p3', 'p4'] }, danach, () => 0).packungId).toBe('p4');
+    expect(begruessung(jetzt, { ...lage, neuePackung: 'p4' }, danach, () => 0).packungId).toBe('p4');
   });
 
   it('halb Datenanlass, halb Tageszeit', () => {

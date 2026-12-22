@@ -32,6 +32,7 @@
   import Blattliste from '../../muster/Blattliste.svelte';
   import Knopf from '../../muster/Knopf.svelte';
   import { durchgaengeSchreiben, durchgaengeVon, planen, positionenVon } from './bestellungPlanen';
+  import { dauerInMinuten } from '../../domain/ablauf';
   import { verschnittNehmer } from '../../domain/plan';
   import Auswahlchips from '../../muster/Auswahlchips.svelte';
   import Zeile from '../../muster/Zeile.svelte';
@@ -104,7 +105,7 @@
 
   const fertigeKarten = $derived(karten.filter(istErledigt).length);
   const allesFertig = $derived(karten.length > 0 && fertigeKarten === karten.length);
-  const dauerMin = $derived(bestellung && bestellung.dauerGeschaetzt > 0 ? Math.max(1, Math.ceil(bestellung.dauerGeschaetzt / 60)) : 0);
+  const dauerMin = $derived(dauerInMinuten(bestellung?.dauerGeschaetzt ?? 0));
   const info = $derived.by(() => {
     const n = karten.length;
     if (n === 0) return 'Noch nichts zu planen.';

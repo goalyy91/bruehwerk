@@ -9,7 +9,11 @@ Auftrag: Julian, 22.12.2026, nach dem Alltagstest (neun Punkte, ein PR gegen
 `domain/getrunken.ts`, zusammengesetzt in `bereiche/vorschlag.ts`.
 
 - **A1** Koffein im 20er-Fenster: ein Shot zählt als entkoffeiniert, wenn seine
-  Bohne es ist.
+  Bohne es ist. Seit dem Nachzug vom 22.12.2026 zählen nur Getränke derselben
+  Zubereitung, davon die letzten 20 der Person
+  (`domain/getrunken.ts::koffeinVorbelegung`, für Bestellung und Schnellweg).
+  Inaktive Getränke zählen mit. Ohne Historie in dieser Zubereitung wird
+  gefragt, ohne Vorbelegung.
 - **A2** Umstellung (`daten/migration/v4.ts`): alte Pour-Over-Shots bekommen das
   aktive Pour-Over-Getränk. Gibt es mehrere, das mitgelieferte. Sicherung vorher,
   auch beim Einspielen alter Dateien.
@@ -47,7 +51,10 @@ Alle Sätze stehen in `domain/begruessung.ts::BEGRUESSUNGSSAETZE`.
   gerade vorschlägt.
 - **A12** Ein Kaffeetag beginnt um 5 Uhr. Ein Kaffee um halb eins zählt noch zum
   Abend davor, der Sonntagssatz gilt von 5 bis 14 Uhr.
-- **A13** „Neue Packung“ wird nur begrüßt, solange auf ihr noch gar kein Shot ist.
+- **A13** „Neue Packung“ wird nur begrüßt, solange auf ihr noch gar kein Shot ist
+  und die Startkachel beim Öffnen gerade diese Bohne vorschlägt (Nachzug
+  22.12.2026). Sonst gilt die normale Auswahl, und die Packung bleibt
+  unbegrüßt. In der Variante „Bar“ zählt die erste Kachel.
 - **A14** „Lange nicht genutzt“ gilt nur für Bohnen, die es schon einmal gab.
 - **A15** Ein eingesetzter Name, der den Satz über 40 Zeichen bringt, lässt den
   Satz aus. Sonst würde er bei 360 px dreizeilig.
@@ -80,6 +87,13 @@ Alle Sätze stehen in `domain/begruessung.ts::BEGRUESSUNGSSAETZE`.
 - **A25** Untere Leiste: der Platz verteilt sich nach Wortlänge, die Schrift
   bleibt bei 12 px.
 
+## Nachzug 22.12.2026 · Dauer der Bestellung
+
+- **A26** Hat auch nur eine beteiligte Zubereitung keine Zeiten, gibt es keine
+  Dauer, weder am Knopf noch im Plan. Heute hat keine welche, es steht also
+  nirgends eine. Eine offene Bestellung von vorher rechnet neu, sobald man
+  „Plan zeigen“ antippt.
+
 ## Nebenbei behoben
 
 - In der Bestellung schien die Liste unter „Plan zeigen“ durch.
@@ -91,12 +105,20 @@ Alle Sätze stehen in `domain/begruessung.ts::BEGRUESSUNGSSAETZE`.
 - Gussplan zeigt „rao-spin“ statt „Rao Spin“.
 - Pfeile in den Einstellungen sind uneinheitlich groß.
 - „Getränk wählen“ bricht in der Variante „Bar“ bei 360 px um.
+- Bestellung: ist nur eine Bohne passend und ihre Packung leer, kommt das
+  Getränk trotzdem ohne Rückfrage dazu. Erst der Plan sagt, dass eine Packung
+  fehlt (war schon vor E7 so).
+- Reicht eine Packung nach einem Shot nicht mehr, wird sie als leer markiert.
+  Nimmt man den Shot zurück, bleibt sie leer (Fund der Prüfung, seit E3).
 
 ## Prüfung
 
-- `npm test`: 1382 Tests grün, Typen ohne Befund, Build läuft.
-- `npm run pruefen:mobil`: 194 Prüfungen, 0 Fehler, hell und dunkel. Die KI ist
+- `npm test`: 1390 Tests grün, Typen ohne Befund, Build läuft.
+- `npm run pruefen:mobil`: 204 Prüfungen, 0 Fehler, hell und dunkel. Die KI ist
   darin gemockt.
+- Die zwei sporadischen Tests (`ki.test.ts`, `shotAktionen.test.ts`) warten
+  jetzt auf den erwarteten Zustand: 20 Läufe unter Last (12 Dauerläufer auf 4
+  Kernen) ohne Fehler. Die alte Fassung fiel dabei einmal durch.
 - Bilder: `docs/umbau/screenshots/e7/`.
 - **Nicht geprüft:** Julians echter Datenbestand (die Testfälle Huila/Limu und
   Entcoffeiniert sind als Tests nachgestellt), das echte Telefon und ein echter

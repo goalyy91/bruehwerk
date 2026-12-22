@@ -8,8 +8,8 @@
  * kommt nur der Bestand dazu.
  */
 import { bestand } from './bestand.svelte';
-import { getrunkenes, zuletztGenutzteBohne, type Getrunken } from '../domain/getrunken';
-import { rangiereGetraenke } from '../domain/ranking';
+import { getrunkenes, koffeinVorbelegung, zuletztGenutzteBohne, type Getrunken } from '../domain/getrunken';
+import { rangiereGetraenke, type Vorbelegung } from '../domain/ranking';
 import { benoetigtProBezug, naechsteAktiveCharge } from '../domain/vorrat';
 import { istNeuePackung, letzterWechsel, neuePackungSatz, sucheAufNeuerPackung, type PackungsShot } from '../domain/packung';
 import { mahlText } from '../domain/rezept';
@@ -66,6 +66,11 @@ export function bohneFuer(getraenkId: string, personId = ichId(), nur?: Readonly
   return zuletztGenutzteBohne(getrunken(), getraenkId, brauchbar, personId);
 }
 
+/** Mit oder ohne Koffein? Gelernt je Zubereitung, für Bestellung und Schnellweg gleich. */
+export function koffeinFuer(getraenkId: string, personId: string): Vorbelegung {
+  return koffeinVorbelegung(getrunken(), bestand.getraenke, getraenkId, personId);
+}
+
 /* ---- Neue Packung ------------------------------------------------------ */
 
 export function packungsShots(profilId: string): PackungsShot[] {
@@ -91,6 +96,19 @@ export function suchtAufNeuerPackung(shot: Shot): boolean {
 
 /* ---- Begrüßung --------------------------------------------------------- */
 
+/**
+ * Die Packung, die „Frisch aufgemacht“ begrüßen darf: nur die der Bohne, die
+ * die Startkachel gerade vorschlägt. Sonst klänge der Satz nach einem Kaffee,
+ * der gar nicht dasteht — und die Packung wäre begrüßt, bevor sie dran ist.
+ */
+function neuePackungDesVorschlags(vorschlagId: string | undefined): string | undefined {
+  const kaffeeId = vorschlagId && bohneFuer(vorschlagId);
+  const packung = kaffeeId ? offenePackung(kaffeeId) : undefined;
+  if (!kaffeeId || !packung || bestand.shots.some((s) => s.chargeId === packung.id)) return undefined;
+  const neu = bestand.profileVon(kaffeeId).some((p) => istNeuePackung(packungsShots(p.id), packung, bestand.chargenVon(kaffeeId)));
+  return neu ? packung.id : undefined;
+}
+
 export function begruessungsLage(vorschlagId: string | undefined): BegruessungsLage {
   const ich = ichId();
   const bohnen = brauchbareBohnen();
@@ -107,12 +125,7 @@ export function begruessungsLage(vorschlagId: string | undefined): BegruessungsL
     ],
     shots: bestand.shots.map((s) => ({ ts: s.ts, urteil: s.urteil, stern: s.stern, pourover: pourOver.has(s.profilId) })),
     getraenkName: (id) => bestand.getraenke.find((g) => g.id === id)?.name,
-    neuePackungen: bohnen.flatMap((k) => {
-      const packung = offenePackung(k.id)!;
-      if (bestand.shots.some((s) => s.chargeId === packung.id)) return [];
-      const neu = bestand.profileVon(k.id).some((p) => istNeuePackung(packungsShots(p.id), packung, bestand.chargenVon(k.id)));
-      return neu ? [packung.id] : [];
-    }),
+    neuePackung: neuePackungDesVorschlags(vorschlagId),
     bohnen: bohnen.map((k) => ({ name: k.name, letzterShot: letzterShot.get(k.id) })),
   };
 }

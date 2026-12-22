@@ -27,9 +27,9 @@
 
   import { untrack } from 'svelte';
   import { bestand, schreiben, loeschen } from '../bestand.svelte';
-  import { bohneFuer, getrunken } from '../vorschlag';
+  import { bohneFuer, getrunken, koffeinFuer } from '../vorschlag';
   import { neueId } from '../../daten/id';
-  import { rangiereGetraenke, vorbelegung, vorbelegteAntwort } from '../../domain/ranking';
+  import { rangiereGetraenke, vorbelegteAntwort } from '../../domain/ranking';
   import { bohnenSchnittmenge } from '../../domain/getraenk';
   import { mitPositionen } from '../../domain/bestellung';
   import { melden } from '../../muster/snackbar.svelte';
@@ -44,6 +44,7 @@
   import Feld from '../../muster/Feld.svelte';
   import Knopf from '../../muster/Knopf.svelte';
   import { planen, offenePositionen } from './bestellungPlanen';
+  import { dauerInMinuten } from '../../domain/ablauf';
   import type { Position } from '../../daten/schema';
 
   let { onZurueck, onWeiterZumPlan }: { onZurueck: () => void; onWeiterZumPlan: () => void } = $props();
@@ -123,9 +124,8 @@
 
   type Koffein = 'normal' | 'entkoffeiniert';
 
-  function koffeinVorschlag(personId: string): Koffein | undefined {
-    const eigene = getrunken().filter((g) => g.personId === personId);
-    const antwort = vorbelegteAntwort(vorbelegung(eigene.map((p) => p.koffein === 'entkoffeiniert')));
+  function koffeinVorschlag(getraenkId: string, personId: string): Koffein | undefined {
+    const antwort = vorbelegteAntwort(koffeinFuer(getraenkId, personId));
     return antwort === undefined ? undefined : antwort ? 'entkoffeiniert' : 'normal';
   }
 
@@ -161,7 +161,7 @@
       fehler = 'Erst eine Person anlegen.';
       return;
     }
-    const koffein = koffeinVorschlag(wer);
+    const koffein = koffeinVorschlag(getraenkId, wer);
     const kaffeeId = koffein ? bohnenVorschlag(getraenkId, koffein, wer) : undefined;
     if (koffein && kaffeeId) {
       try {
@@ -331,12 +331,7 @@
 
   // ---- Unten fest: Plan zeigen ------------------------------------------------
   const offen = $derived(bestellung ? offenePositionen(bestellung) : []);
-  const dauerMin = $derived.by(() => {
-    if (offen.length === 0) return 0;
-    const planung = planen(offen);
-    // Ohne planbaren Durchgang keine Dauer — „ca. 1 Min“ für nichts wäre falsch.
-    return planung.durchgaenge.length > 0 ? Math.max(1, Math.ceil(planung.dauerSekunden / 60)) : 0;
-  });
+  const dauerMin = $derived(offen.length > 0 ? dauerInMinuten(planen(offen).dauerSekunden) : 0);
   const planText = $derived.by(() => {
     const n = positionen.length;
     if (n === 0) return 'Plan zeigen';

@@ -130,8 +130,8 @@ export interface BegruessungsLage {
   readonly eigene: readonly { readonly ts: number; readonly getraenkId?: string }[];
   readonly shots: readonly { readonly ts: number; readonly urteil: string; readonly stern?: boolean; readonly pourover: boolean }[];
   readonly getraenkName: (id: string) => string | undefined;
-  /** Packungen ohne jeden Shot, für die der Auslöser aus packung.ts gilt. */
-  readonly neuePackungen: readonly string[];
+  /** Neue Packung ohne jeden Shot (Auslöser aus packung.ts) — nur die der Bohne, die der Startbildschirm gerade vorschlägt. */
+  readonly neuePackung?: string;
   /** Aktive Bohnen mit offener Packung, mit dem Zeitpunkt ihres letzten Shots. */
   readonly bohnen: readonly { readonly name: string; readonly letzterShot?: number }[];
 }
@@ -165,7 +165,7 @@ export function zutreffendeAnlaesse(jetzt: Date, lage: BegruessungsLage): Set<An
   const shots = [...lage.shots].sort((a, b) => a.ts - b.ts);
 
   wenn('offeneBestellung', lage.offeneBestellung);
-  wenn('neuePackung', lage.neuePackungen.length > 0);
+  wenn('neuePackung', lage.neuePackung !== undefined);
   wenn(
     'wieGestern',
     lage.vorschlagId !== undefined &&
@@ -232,8 +232,8 @@ export function begruessung(jetzt: Date, lage: BegruessungsLage, gemerkt: Gemerk
   const frisch = (saetze: Begruessung[]) => saetze.filter((s) => !zuletzt.has(s.vorlage));
   const einer = (saetze: Begruessung[]) => saetze[Math.min(saetze.length - 1, Math.floor(zufall() * saetze.length))]!;
 
-  const packungId = lage.neuePackungen.find((id) => !gemerkt.packungen.includes(id));
-  if (packungId) {
+  const packungId = lage.neuePackung;
+  if (packungId && !gemerkt.packungen.includes(packungId)) {
     const saetze = mitAnlass(['neuePackung']);
     if (saetze.length > 0) return { ...einer(frisch(saetze).length > 0 ? frisch(saetze) : saetze), packungId };
   }

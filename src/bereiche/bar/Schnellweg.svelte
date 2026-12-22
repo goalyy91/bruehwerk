@@ -9,8 +9,8 @@
   // (Backlog 2026-09-14, bewusster Bruch zu K45/K46 für diesen Fall). Die
   // Koffeinfrage folgt der 60/40-Tabelle (K25): bei 50/50 ohne Vorbelegung.
   import { bestand } from '../bestand.svelte';
-  import { bohneFuer, getrunken } from '../vorschlag';
-  import { vorbelegung } from '../../domain/ranking';
+  import { bohneFuer, koffeinFuer } from '../vorschlag';
+  import type { Vorbelegung } from '../../domain/ranking';
   import { bohnenSchnittmenge } from '../../domain/getraenk';
   import { insBildRuecken } from '../../muster/insBildRuecken';
   import VorbelegteFrage from '../../muster/VorbelegteFrage.svelte';
@@ -22,7 +22,7 @@
   interface Zustand {
     readonly getraenkId: string;
     readonly phase: Phase;
-    readonly koffeinVorbelegung?: ReturnType<typeof vorbelegung>;
+    readonly koffeinVorbelegung?: Vorbelegung;
     readonly bohnenOptionen?: readonly { id: string; name: string }[];
   }
   let zustand = $state<Zustand | undefined>(undefined);
@@ -40,8 +40,7 @@
       return;
     }
     if (!standardPerson) return;
-    const eigene = getrunken().filter((g) => g.personId === standardPerson.id);
-    const koffeinVorbelegung = vorbelegung(eigene.map((p) => p.koffein === 'entkoffeiniert'));
+    const koffeinVorbelegung = koffeinFuer(getraenkId, standardPerson.id);
     if (koffeinVorbelegung.frage) {
       zustand = { getraenkId, phase: 'koffein', koffeinVorbelegung };
       return;

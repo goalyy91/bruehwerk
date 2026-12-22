@@ -242,7 +242,9 @@ nicht leerer Packung, überall dieselbe.
 
 Vorbelegte Fragen (Koffein, Kännchen, Bohne, Extra Shot) laufen dagegen über
 ein **festes Fenster der letzten 20 Positionen**, nicht über Decay — Koffein ist
-eine Gewohnheit, die sich ändert.
+eine Gewohnheit, die sich ändert. **Koffein zählt nur Getränke derselben
+Zubereitung** (`domain/getrunken.ts::koffeinVorbelegung`): sonst drücken Pour
+Over mit Koffein den Entkoffeiniert-Anteil der Espresso-Getränke.
 
 | Anteil über 20 Positionen | Verhalten |
 | --- | --- |
@@ -304,7 +306,8 @@ derselben Röstung ist keine neue Packung. Nie beim Anlegen.
 Barista zu seinem Stammkunden. Alle Sätze stehen in `BEGRUESSUNGSSAETZE`, und
 **nur Julian ergänzt sie** — keine dazuerfinden. Jeder hängt an einem Anlass,
 der wirklich stimmen muss. Vorrang: offene Bestellung, dann neue Packung
-(einmal je Packung), sonst zufällig, etwa halb Daten, halb Tageszeit, nie einer
+(einmal je Packung, und nur wenn die Startkachel gerade
+diese Bohne vorschlägt), sonst zufällig, etwa halb Daten, halb Tageszeit, nie einer
 der letzten drei. Der Merker liegt im localStorage. Die Aromaschule hat eigene
 Sätze.
 
@@ -501,7 +504,8 @@ irgendwann etwas, das mit Absicht fehlt.
   keine Karte.
 - **Keine Ressourcen, Rüstzeiten, Standzeiten oder Aufräumschritte in der
   Oberfläche** (K48). Das Rechenmodell dahinter bleibt und trägt die geschätzte
-  Dauer und die Bündelung — es erscheint nur an keiner Stelle im Bild.
+  Dauer und die Bündelung — es erscheint nur an keiner Stelle im Bild. Fehlen
+  einer beteiligten Zubereitung die Zeiten, steht **keine** Dauer da, nie „ca. 1 Min“.
 - **Keine Ansagen im Plan** (K47). Kein „500er Kännchen nehmen", keine
   Standzeit, kein „Espresso zuletzt". Das Kännchen wird gerechnet, damit die
   Dauer stimmt, aber nicht angesagt. Ein Plan mit drei Hinweisen pro Bestellung

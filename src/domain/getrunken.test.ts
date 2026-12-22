@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { getrunkenes, getraenkZumShot, zuletztGenutzteBohne } from './getrunken';
-import { rangiereGetraenke } from './ranking';
+import { getrunkenes, getraenkZumShot, koffeinVorbelegung, zuletztGenutzteBohne } from './getrunken';
+import { rangiereGetraenke, vorbelegteAntwort } from './ranking';
 
 const TAG = 24 * 60 * 60 * 1000;
 const am = (monat: number, tag: number, stunde = 9) => new Date(2026, monat - 1, tag, stunde).getTime();
@@ -110,6 +110,42 @@ describe('zuletztGenutzteBohne — die richtige Bohne (E7, 2)', () => {
     const alle = new Set(['meine', 'lenas']);
     expect(zuletztGenutzteBohne(g, 'cappu', alle, 'ich')).toBe('meine');
     expect(zuletztGenutzteBohne(g, 'cappu', alle, 'tom')).toBe('lenas');
+  });
+});
+
+describe('koffeinVorbelegung — je Zubereitung (Nachzug 22.12.2026)', () => {
+  const GETRAENKE = [
+    { id: 'espresso', zubereitung: 'espresso' },
+    { id: 'cappu', zubereitung: 'espresso' },
+    { id: 'pourover', zubereitung: 'pourover' },
+    { id: 'coldbrew', zubereitung: 'coldbrew' },
+  ];
+  const trink = (getraenkId: string, koffein: 'normal' | 'entkoffeiniert', ts: number, personId = 'ich') => ({ personId, getraenkId, kaffeeId: 'k', koffein, ts });
+  // Echter Fall: 11 Espresso-Getränke, 10 davon entkoffeiniert, dazwischen
+  // und danach 6 Pour Over mit Koffein (zusammen nur 10 von 17 = 59 %).
+  const echt = [
+    ...Array.from({ length: 11 }, (_, i) => trink(i % 3 === 0 ? 'espresso' : 'cappu', i === 4 ? 'normal' : 'entkoffeiniert', i * 2)),
+    ...Array.from({ length: 6 }, (_, i) => trink('pourover', 'normal', 13 + i * 2)),
+  ];
+
+  it('Cappuccino ist entkoffeiniert vorbelegt, Pour Over mit Koffein', () => {
+    expect(koffeinVorbelegung(echt, GETRAENKE, 'cappu', 'ich')).toMatchObject({ frage: true, vorbelegt: true, treffer: 10, von: 11 });
+    expect(vorbelegteAntwort(koffeinVorbelegung(echt, GETRAENKE, 'cappu', 'ich'))).toBe(true);
+    expect(vorbelegteAntwort(koffeinVorbelegung(echt, GETRAENKE, 'pourover', 'ich'))).toBe(false);
+  });
+
+  it('ohne Historie in dieser Zubereitung wird gefragt, ohne Vorbelegung', () => {
+    expect(koffeinVorbelegung(echt, GETRAENKE, 'coldbrew', 'ich')).toMatchObject({ frage: true, vorbelegt: false, von: 0 });
+    expect(koffeinVorbelegung(echt, GETRAENKE, 'cappu', 'lena')).toMatchObject({ frage: true, vorbelegt: false, von: 0 });
+  });
+
+  it('die letzten 20 derselben Zubereitung zählen, andere belegen keinen Platz', () => {
+    const viele = [
+      ...Array.from({ length: 10 }, (_, i) => trink('cappu', 'normal', i)),
+      ...Array.from({ length: 20 }, (_, i) => trink('cappu', 'entkoffeiniert', 100 + i)),
+      ...Array.from({ length: 25 }, (_, i) => trink('pourover', 'normal', 200 + i)),
+    ];
+    expect(koffeinVorbelegung(viele, GETRAENKE, 'espresso', 'ich')).toMatchObject({ vorbelegt: true, treffer: 20, von: 20 });
   });
 });
 

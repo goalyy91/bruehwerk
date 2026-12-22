@@ -5,9 +5,8 @@
  * grosser Wert im Plan liest daraus.
  *
  * Ohne hinterlegte Schritte (heute jedes Setup, siehe daten/stammdaten.ts
- * ABLAUF_LEER) liefert geschaetzteDauer() 0 — keine erfundene Zahl. Der
- * Plan zeigt dann ehrlich "keine Ruestzeiten hinterlegt" statt einer
- * Schaetzung ohne Grundlage.
+ * ABLAUF_LEER) liefert geschaetzteDauer() 0 — keine erfundene Zahl. 0 heisst
+ * ueberall "keine Angabe": Aufnahme und Plan zeigen dann gar keine Dauer.
  */
 
 export interface AblaufFuerSetup {
@@ -42,12 +41,22 @@ export interface SetupNutzung {
   readonly anzahlDurchgaenge: number;
 }
 
-/** Summe ueber alle Setups einer Bestellung. Ein Setup ohne hinterlegten Ablauf traegt 0 bei. */
+/**
+ * Summe ueber alle Setups einer Bestellung — oder 0 ("keine Angabe"), sobald
+ * auch nur eines keine Zeiten hat. Eine Teilsumme saehe aus wie die ganze
+ * Dauer und waere immer zu kurz.
+ */
 export function geschaetzteDauer(nutzung: readonly SetupNutzung[], ablaufProSetup: ReadonlyMap<string, AblaufFuerSetup>): number {
-  return nutzung.reduce((summe, n) => {
+  const dauern = nutzung.map((n) => {
     const ablauf = ablaufProSetup.get(n.setupId);
-    return summe + (ablauf ? dauerFuerSetup(ablauf, n.anzahlDurchgaenge) : 0);
-  }, 0);
+    return ablauf ? dauerFuerSetup(ablauf, n.anzahlDurchgaenge) : 0;
+  });
+  return dauern.includes(0) ? 0 : dauern.reduce((summe, d) => summe + d, 0);
+}
+
+/** Dauer fuer die Anzeige, auf ganze Minuten aufgerundet; 0 bleibt 0 und wird nicht angezeigt. */
+export function dauerInMinuten(sekunden: number): number {
+  return Math.ceil(sekunden / 60);
 }
 
 /**

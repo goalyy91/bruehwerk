@@ -706,11 +706,64 @@ async function e7(page, thema, { warte, geh, bestand, ueberlauf, bild }) {
   await weg.getByRole('button', { name: 'Rückgängig' }).click();
   await warte(500);
   pruefe((await page.locator('.position-haupt').count()) === 3, `[${thema}] Rückgängig stellt es wieder her`);
+  // Keine Zubereitung hat Zeiten hinterlegt: dann steht nirgends eine Dauer.
+  const planKnopf = page.getByRole('button', { name: /^Plan zeigen/ });
+  pruefe((await planKnopf.innerText()).trim() === 'Plan zeigen · 3 Getränke', `[${thema}] ohne hinterlegte Zeiten keine Dauer am Knopf`, await planKnopf.innerText());
+  const bestellungVerwerfen = () =>
+    page.evaluate(async () => {
+      const { bestand: b, schreiben } = await import('/src/bereiche/bestand.svelte.ts');
+      const offen = b.offeneBestellung();
+      if (offen) await schreiben('bestellung', { ...JSON.parse(JSON.stringify(offen)), status: 'abgebrochen' });
+    });
+  await bestellungVerwerfen();
+
+  // ---- Koffein je Zubereitung -------------------------------------------------------
+  // Allein geloggt: Cappuccino entkoffeiniert, dazu jüngere Pour Over mit Koffein.
+  // Eigene Packungs-Id, damit die Probe keine echte Packung leer trinkt.
+  const probeShots = (anzahl, getraenk, profilId, chargeId) =>
+    page.evaluate(
+      async ([n, name, pid, cid]) => {
+        const { bestand: b, schreiben } = await import('/src/bereiche/bestand.svelte.ts');
+        const getraenkId = b.getraenke.find((g) => g.name === name).id;
+        const profil = pid
+          ? b.profile.find((p) => p.id === pid)
+          : b.profile.find((p) => b.bruehgeraetVonProfil(p)?.typ === 'pourover' && !b.kaffees.find((k) => k.id === p.kaffeeId)?.entkoffeiniert && b.shots.some((s) => s.profilId === p.id));
+        const vorlage = JSON.parse(JSON.stringify(b.shots.find((s) => s.profilId === profil.id)));
+        const { durchgangId: _d, vorschlag: _v, stern: _s, ...rest } = vorlage;
+        for (let i = 0; i < n; i++) await schreiben('shot', { ...rest, id: `pruefen-probe-${name}-${i}`, ts: Date.now() - (i + 1) * 60_000, getraenkId, urteil: 'okay', befunde: [], chargeId: cid ?? 'pruefen-probe-ohne-packung' });
+      },
+      [anzahl, getraenk, profilId, chargeId],
+    );
+  const probeShotsWeg = () =>
+    page.evaluate(async () => {
+      const { bestand: b, loeschen } = await import('/src/bereiche/bestand.svelte.ts');
+      for (const id of b.shots.map((s) => s.id).filter((x) => x.startsWith('pruefen-probe-'))) await loeschen('shot', id);
+    });
+  // Die Kenia-Packung ist im Beispielbestand fast leer; der Plan unten braucht eine volle.
   await page.evaluate(async () => {
     const { bestand: b, schreiben } = await import('/src/bereiche/bestand.svelte.ts');
-    const offen = b.offeneBestellung();
-    if (offen) await schreiben('bestellung', { ...JSON.parse(JSON.stringify(offen)), status: 'abgebrochen' });
+    const packung = JSON.parse(JSON.stringify(b.chargen.find((c) => c.id === 'bsp-charge-kenia-2')));
+    await schreiben('charge', { ...packung, leer: false, einwaage: 2000 });
+    await schreiben('kaffee', { ...JSON.parse(JSON.stringify(b.kaffees.find((k) => k.id === packung.kaffeeId))), aktuelleChargeId: packung.id });
   });
+  await probeShots(20, 'Cappuccino', 'bsp-profil-decaf-espresso');
+  await probeShots(14, 'Pour Over');
+  await geh({ name: 'bestellungAufnehmen' });
+  await page.getByRole('group', { name: 'Für wen?' }).getByRole('button', { name: 'Ich', exact: true }).click();
+  for (const [name, koffein] of [['Cappuccino', 'entkoffeiniert'], ['Pour Over', 'normal']]) {
+    await page.locator('.getraenke button', { hasText: new RegExp(`^\\s*${name}`) }).click();
+    await warte(600);
+    const offenesBlatt = await page.getByRole('dialog').isVisible().catch(() => false);
+    const neu = await bestand((b) => b.positionen.find((p) => p.id === b.offeneBestellung()?.positionIds.at(-1))?.koffein);
+    pruefe(!offenesBlatt && neu === koffein, `[${thema}] ${name} kommt ohne Blatt ${koffein === 'normal' ? 'mit Koffein' : 'entkoffeiniert'} dazu`, `Blatt ${offenesBlatt}, ${neu}`);
+  }
+  await bild('bestellung-koffein');
+  await planKnopf.click();
+  await warte(900);
+  const planText = await page.locator('body').innerText();
+  pruefe(/\d Durchg(ang|änge) · geht weiter/.test(planText), `[${thema}] … und keine Dauer im Plan`, planText.replace(/\s+/g, ' ').slice(0, 500));
+  await bestellungVerwerfen();
+  await probeShotsWeg();
 
   // ---- Snackbar mit zwei Aktionen -------------------------------------------------
   await geh({ name: 'historie' });
@@ -776,11 +829,21 @@ async function e7(page, thema, { warte, geh, bestand, ueberlauf, bild }) {
   await page.reload(); // liest den Zugang neu ein
   await warte(1200);
   await geh({ name: 'bar' });
-  const grussPackung = (await titel.innerText()).trim();
-  pruefe(['Frisch aufgemacht. Magst du probieren?', 'Hab was Frisches da. Auch einen?'].includes(grussPackung), `[${thema}] neue Packung wird einmal begrüßt`, grussPackung);
+  const grussText = async () => (await titel.innerText()).trim();
+  const istPackungsgruss = (text) => ['Frisch aufgemacht. Magst du probieren?', 'Hab was Frisches da. Auch einen?'].includes(text);
+  const kachel = page.locator('section.karte');
+  const andere = await grussText();
+  const gemerkt = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  pruefe(!(await kachel.innerText()).includes('Decaf') && !istPackungsgruss(andere) && !gemerkt.includes('pruefen-packung-3'), `[${thema}] neue Packung wird nicht begrüßt, solange die Kachel eine andere Bohne vorschlägt`, andere);
+  await probeShots(20, 'Cappuccino', 'bsp-profil-decaf-espresso', 'pruefen-packung-2');
+  await frisch();
+  const grussPackung = await grussText();
+  pruefe((await kachel.innerText()).includes('Decaf') && istPackungsgruss(grussPackung), `[${thema}] schlägt die Kachel die Bohne vor, wird ihre neue Packung einmal begrüßt`, grussPackung);
   await bild('start-neue-packung-gruss');
   await frisch();
-  pruefe(!['Frisch aufgemacht. Magst du probieren?', 'Hab was Frisches da. Auch einen?'].includes((await titel.innerText()).trim()), `[${thema}] … und kein zweites Mal`);
+  pruefe(!istPackungsgruss(await grussText()), `[${thema}] … und kein zweites Mal`);
+  await probeShotsWeg();
+  await frisch();
   await page.getByRole('button', { name: 'Anderes Getränk' }).click();
   await page.locator('#anderes-getraenk').getByRole('button', { name: 'Cappuccino', exact: true }).click();
   await page.getByRole('button', { name: 'Anderes Getränk' }).click();

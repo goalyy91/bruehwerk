@@ -12,7 +12,7 @@
  *     `durchgangId` steckt schon als Position drin und zählte sonst doppelt.
  *     Allein geloggt heißt: für mich.
  */
-import { gezaehltePositionen, vorbelegung, vorbelegteAntwort } from './ranking';
+import { gezaehltePositionen, vorbelegung, vorbelegteAntwort, type Vorbelegung } from './ranking';
 
 export type Koffein = 'normal' | 'entkoffeiniert';
 
@@ -79,6 +79,26 @@ export function zuletztGenutzteBohne(
     if (personId !== undefined && g.personId === personId && (!eigene || g.ts >= eigene.ts)) eigene = g;
   }
   return (eigene ?? irgendeine)?.kaffeeId;
+}
+
+/**
+ * Koffein-Vorbelegung (K25) — nur aus Getränken derselben Zubereitung, davon
+ * die letzten 20 der Person. Wer Espresso-Getränke entkoffeiniert und Pour
+ * Over mit Koffein trinkt, hat zwei Gewohnheiten; in einem gemeinsamen
+ * Fenster drückt die eine den Anteil der anderen unter die Schwelle.
+ *
+ * `getraenke` sind alle, auch inaktive — sonst fiele deren Historie weg.
+ */
+export function koffeinVorbelegung(
+  getrunken: readonly Getrunken[],
+  getraenke: readonly { readonly id: string; readonly zubereitung: string }[],
+  getraenkId: string,
+  personId: string,
+): Vorbelegung {
+  const zubereitung = getraenke.find((g) => g.id === getraenkId)?.zubereitung;
+  const gleiche = new Set(getraenke.filter((g) => g.zubereitung === zubereitung).map((g) => g.id));
+  const eigene = getrunken.filter((g) => g.personId === personId && gleiche.has(g.getraenkId)).sort((a, b) => a.ts - b.ts);
+  return vorbelegung(eigene.map((g) => g.koffein === 'entkoffeiniert'));
 }
 
 /**
