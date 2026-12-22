@@ -231,6 +231,15 @@ score  =  Σ 2^(−Δt / H)          H = Halbwertszeit = 60 Tage
 score  ←  score · 2^(−Δt / H) + 1     inkrementell, konstante Zeit
 ```
 
+**Gezählt werden Positionen und Shots** (E7, `domain/getrunken.ts`): Positionen
+abgeschlossener Bestellungen plus Shots mit `getraenkId`. Ein Shot mit
+`durchgangId` steckt schon als Position drin und zählt nicht noch einmal; ein
+Shot ohne Bestellung gilt als „Ich“. Wer nur `positionen` liest, übersieht
+alles, was allein geloggt wurde, und abgebrochene Bestellungen zählen dann mit.
+Ranking, 20er-Fenster und Bohne kommen deshalb nur aus `bereiche/vorschlag.ts`.
+**Bohnenvorschlag:** die zuletzt für dieses Getränk genutzte aktive Bohne mit
+nicht leerer Packung, überall dieselbe.
+
 Vorbelegte Fragen (Koffein, Kännchen, Bohne, Extra Shot) laufen dagegen über
 ein **festes Fenster der letzten 20 Positionen**, nicht über Decay — Koffein ist
 eine Gewohnheit, die sich ändert.
@@ -276,6 +285,28 @@ zurück, sondern eine Datenerhebung.
 
 Geblieben sind Milch und Heißwasser mit Textur und Temperatur: das stellt man
 an der Maschine tatsächlich ein, das ist keine Abstraktion.
+
+### Neue Packung — `domain/packung.ts` (E7)
+
+Auslöser: das Rezept hat noch keinen Shot auf der aktuellen Packung, **und**
+deren Röstdatum weicht von der zuvor genutzten ab. Ein eingefrorener Teil
+derselben Röstung ist keine neue Packung. Nie beim Anlegen.
+
+- **Stufe 1** ist ein Satz in Startkachel und Erfassung, ohne KI: wohin der
+  passende Mahlgrad beim letzten Wechsel gewandert ist, nur bei gleicher Mühle
+  und Drehzahl. Ohne Vergleich rät sie **keine** Richtung (der alte
+  Chargenhinweis riet immer „feiner“). Das Rezept ändert sich dadurch nie.
+- **Stufe 2:** bis zum ersten „Passt“ auf der Packung kommt der
+  Dial-in-Vorschlag nach „Daneben“ von selbst, auch bei „Knopfdruck“.
+
+### Begrüßung — `domain/begruessung.ts` (E7)
+
+Barista zu seinem Stammkunden. Alle Sätze stehen in `BEGRUESSUNGSSAETZE`, und
+**nur Julian ergänzt sie** — keine dazuerfinden. Jeder hängt an einem Anlass,
+der wirklich stimmen muss. Vorrang: offene Bestellung, dann neue Packung
+(einmal je Packung), sonst zufällig, etwa halb Daten, halb Tageszeit, nie einer
+der letzten drei. Der Merker liegt im localStorage. Die Aromaschule hat eigene
+Sätze.
 
 ### Herkunft — drei Zeichen, nicht vier (K54, K13)
 
@@ -599,6 +630,8 @@ Drei Dinge daraus, auch ohne Nachschlagen wichtig:
   Formularwert (`modus="formular"`); sonst speichert es beim Verlassen
   (`modus="sofort"`). Ein Bildschirm, der beides mischt, lässt offen, was schon
   gespeichert ist. Der Wechsel auf „sofort“ je Bildschirm ist E5.
+- **Kupfer ist für Aktionen** („Datei exportieren“). Eine Zeile mit Pfeil steht
+  in beiden Themes in Tinte (E7, ersetzt die Regel aus E5c).
 - **Zahlen im Bild nur über `domain/zahl.ts`** — deutsches Komma, geschütztes
   Leerzeichen vor der Einheit, kein `toFixed`.
 - `docs/design/` ist seit E1 überholt und bleibt nur als Geschichte liegen;
@@ -661,7 +694,7 @@ npm run pruefen:mobil
 
 Playwright bei 360 × 780, hell und dunkel, mit Beispielbestand: meldet jeden
 Text, der aus seiner Karte, Kachel oder seinem Knopf läuft (auch mit „…“
-abgeschnitten), und fährt die Klickwege aus E5c ab (`werkzeuge/pruefen-mobil.cjs`).
+abgeschnitten), und fährt die Klickwege aus E5c und E7 ab (`werkzeuge/pruefen-mobil.cjs`).
 Bewusst nicht in `npm test` — braucht einen Browser und gut eine Minute.
 
 **Was `npm test` nicht prüft:** ob es am Telefon gut aussieht und ob es sich gut

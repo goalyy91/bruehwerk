@@ -65,8 +65,8 @@ export function sternGesperrt(): void {
   melden({ text: 'Den Stern gibt es nur bei „Passt“' });
 }
 
-/** Loescht einen Shot samt seiner Verkostungen und gibt beides zurueck (fuers Rueckgaengig). */
-async function shotEntfernen(shotId: string): Promise<{ shot: Shot; tastings: Tasting[] } | undefined> {
+/** Loescht einen Shot samt seiner Verkostungen und gibt beides zurueck (fuers Rueckgaengig, auch in der Startkachel). */
+export async function shotEntfernen(shotId: string): Promise<{ shot: Shot; tastings: Tasting[] } | undefined> {
   const shot = bestand.shots.find((s) => s.id === shotId);
   if (!shot) return undefined;
   const kopie = JSON.parse(JSON.stringify(shot)) as Shot;
@@ -125,7 +125,7 @@ export async function shotKorrigieren(shot: Shot, ist: ZielWerte, jetzt = Date.n
 export async function shotMitRezeptwerten(
   profil: Profil,
   urteil: Urteil,
-  extra: { readonly chargeId?: string; readonly portionen?: 1 | 2 | 3; readonly durchgangId?: string } = {},
+  extra: { readonly chargeId?: string; readonly portionen?: 1 | 2 | 3; readonly durchgangId?: string; readonly getraenkId?: string } = {},
 ): Promise<Shot | 'keineCharge'> {
   try {
     await chargeStatusAktualisieren(profil.kaffeeId, profil.ziel.input);
@@ -150,6 +150,7 @@ export async function shotMitRezeptwerten(
     urteil,
     befunde: [],
     ...(extra.durchgangId ? { durchgangId: extra.durchgangId } : {}),
+    ...(extra.getraenkId ? { getraenkId: extra.getraenkId } : {}),
   };
   await schreiben('shot', shot);
   await chargeStatusAktualisieren(profil.kaffeeId, profil.ziel.input);

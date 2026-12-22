@@ -41,13 +41,13 @@
 </script>
 
 {#if vorschau}
-  <div class="snackbar still">
+  <div class="snackbar still" class:zweizeilig={!!vorschau.zweiteText && !!vorschau.aktionText}>
     <span class="text">{vorschau.text}</span>
-    {#if vorschau.zweiteText}
-      <button type="button" class="aktion">{vorschau.zweiteText}</button>
-    {/if}
-    {#if vorschau.aktionText}
-      <button type="button" class="aktion">{vorschau.aktionText}</button>
+    {#if vorschau.zweiteText || vorschau.aktionText}
+      <span class="aktionen">
+        {#if vorschau.zweiteText}<button type="button" class="aktion">{vorschau.zweiteText}</button>{/if}
+        {#if vorschau.aktionText}<button type="button" class="aktion">{vorschau.aktionText}</button>{/if}
+      </span>
     {/if}
   </div>
 {:else}
@@ -57,6 +57,7 @@
     {#key snackbar.aktuell.nummer}
       <div
         class="snackbar"
+        class:zweizeilig={!!snackbar.aktuell.zweite && !!snackbar.aktuell.rueckgaengig}
         role="presentation"
         onpointerenter={anhalten}
         onpointerleave={fortsetzen}
@@ -64,13 +65,17 @@
         onfocusout={fortsetzen}
       >
         <span class="text">{snackbar.aktuell.text}</span>
-        {#if snackbar.aktuell.zweite}
-          <button type="button" class="aktion" onclick={zweiteAusloesen}>{snackbar.aktuell.zweite.text}</button>
-        {/if}
-        {#if snackbar.aktuell.rueckgaengig}
-          <button type="button" class="aktion" onclick={rueckgaengigAusloesen}>
-            {snackbar.aktuell.aktionText ?? 'Rückgängig'}
-          </button>
+        {#if snackbar.aktuell.zweite || snackbar.aktuell.rueckgaengig}
+          <span class="aktionen">
+            {#if snackbar.aktuell.zweite}
+              <button type="button" class="aktion" onclick={zweiteAusloesen}>{snackbar.aktuell.zweite.text}</button>
+            {/if}
+            {#if snackbar.aktuell.rueckgaengig}
+              <button type="button" class="aktion" onclick={rueckgaengigAusloesen}>
+                {snackbar.aktuell.aktionText ?? 'Rückgängig'}
+              </button>
+            {/if}
+          </span>
         {/if}
       </div>
     {/key}
@@ -111,8 +116,27 @@
     min-width: 0;
     padding: var(--r2) 0;
   }
+  .aktionen {
+    flex: none;
+    display: flex;
+  }
+  /* E7: zwei Aktionen passen bei 360 px nicht neben den Text — dann steht
+     er oben, und die Aktionen darunter, ohne dass ein Wort umbricht. */
+  .zweizeilig {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .zweizeilig .text {
+    padding-bottom: 0;
+  }
+  .zweizeilig .aktionen {
+    justify-content: space-between;
+    margin-left: calc(var(--r3) * -1);
+  }
   .aktion {
     flex: none;
+    white-space: nowrap;
     min-width: var(--tap);
     min-height: var(--tap);
     padding: 0 var(--r3);

@@ -29,6 +29,7 @@ Regeln:
 - Ein Wärmetauscher nennt die Kesseltemperatur, nicht die Brühtemperatur. Die Brühtemperatur ist dort grob Kessel − 27 K, geschätzt, nicht gemessen.
 - Werte mit der Marke "vorausgefüllt" hat niemand gemessen, sie standen nur im Feld. Stütze dich nicht auf sie, als wären sie gewogen oder gestoppt. Wo nur sie vorliegen, verlass dich auf Urteil, Notiz und Geschmack.
 - Urteil "Daneben" heißt: hat nicht geschmeckt. "Passt" heißt: war gut. Ein Stern heißt: bester Shot bisher. Was mit Stern oder "Passt" lief, ist ein Anker — entferne dich davon nur mit gutem Grund.
+- "packungswechsel": "ja" heißt: neue Packung mit anderem Röstdatum, auf ihr hat noch nichts gepasst. Dann sagen die Shots der alten Packung mehr über den Kaffee als über den Mahlgrad. Schau unter "packungen", wohin der passende Mahlgrad beim letzten Wechsel gewandert ist, und vergleich das Röstalter. Rate nicht automatisch zu feiner.
 - Frühere Vorschläge stehen mit ihrem Zustand dabei. Schlag nicht dasselbe noch einmal vor, wenn es schon übernommen wurde und nicht geholfen hat.
 - Sauer und bitter zugleich, oder bitter und trotzdem schnell: denk zuerst an ungleichmäßige Extraktion (channelt) und schlag einen Handgriff vor, nicht feiner mahlen.
 - Ist eine Handlung wichtiger als eine Zahl (Puck verteilen, WDT, Tampen, Gießen), dann steht sie in "handgriff". Ohne Zahlenänderung bleibt "aenderungen" leer.

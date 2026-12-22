@@ -1,32 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ermittleUebergaenge, chargenHinweis, driftHinweis } from './drift';
-
-describe('ermittleUebergaenge — der jeweils erste Shot je Charge, chronologisch', () => {
-  it('bildet Deltas zwischen aufeinanderfolgenden Chargen', () => {
-    const shots = [
-      { chargeId: 'c1', ts: 1, zeit: 30 },
-      { chargeId: 'c1', ts: 2, zeit: 29 }, // nicht der erste der Charge, zaehlt nicht
-      { chargeId: 'c2', ts: 10, zeit: 26 },
-      { chargeId: 'c3', ts: 20, zeit: 24 },
-    ];
-    expect(ermittleUebergaenge(shots)).toEqual([{ deltaSekunden: -4 }, { deltaSekunden: -2 }]);
-  });
-});
-
-describe('chargenHinweis — konzept.md:528', () => {
-  it('"Neue Charge — die letzten beiden Male lief sie 4–6 s schneller" bei zwei schnelleren Wechseln', () => {
-    const hinweis = chargenHinweis([{ deltaSekunden: -4 }, { deltaSekunden: -6 }]);
-    expect(hinweis).toBe('Neue Charge — die letzten beiden Male lief sie 4–6 s schneller. Starte einen Schritt feiner.');
-  });
-
-  it('kein Hinweis bei nur einem schnelleren Wechsel', () => {
-    expect(chargenHinweis([{ deltaSekunden: -4 }])).toBeUndefined();
-  });
-
-  it('kein Hinweis, wenn der vorletzte Wechsel langsamer war', () => {
-    expect(chargenHinweis([{ deltaSekunden: 3 }, { deltaSekunden: -4 }])).toBeUndefined();
-  });
-});
+import { driftHinweis } from './drift';
 
 describe('driftHinweis — siebte Regelzeile, ab Audit F-08 erst bei zwei Shots in Folge', () => {
   const spielraum = { zeit: 2, output: 0.4, durchlaufzeit: 5 };
@@ -38,7 +11,7 @@ describe('driftHinweis — siebte Regelzeile, ab Audit F-08 erst bei zwei Shots 
 
   it('zwei Shots in Folge schneller als Ziel minus Spielraum → Hinweis', () => {
     const hinweis = driftHinweis([ok(28), ok(25), ok(24)], 28, 'zeit', spielraum);
-    expect(hinweis).toContain('Drift oder neue Charge');
+    expect(hinweis).toContain('Drift oder neue Packung');
     expect(hinweis).toContain('als Alltagskorrektur');
   });
 

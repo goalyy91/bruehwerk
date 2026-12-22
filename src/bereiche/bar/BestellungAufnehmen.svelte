@@ -6,15 +6,18 @@
   //   Für wen?          Personen als Chips (feste Reihenfolge, F-35), „Ich“
   //                     vorausgewählt, „+ Person“ öffnet ein Blatt.
   //   Was trinkt Lena?  Getränke als Chips. Antippen fügt sofort eine
-  //                     Position hinzu, Snackbar mit Rückgängig.
+  //                     Position hinzu; der Chip zeigt, wie viele es für
+  //                     diese Person sind („Cappuccino ×2“), ohne Snackbar (E7).
   //   Bestellt · 3      je Position Getränk (Serif), „für Lena · Bohne“, ×.
+  //                     Entferntes lässt an seiner Stelle „Rückgängig“ stehen,
+  //                     statt mit einer Snackbar die Liste zu verdecken (E7).
   //                     Antippen öffnet das Blatt mit Bohne, entkoffeiniert,
   //                     Extra Shot — Änderungen gelten sofort.
   //   unten fest        „Plan zeigen · 3 Getränke · ca. 5 Min“.
   //
   // Vorbelegung nach den bestehenden Regeln, nichts davon geändert (K12,
-  // K25, 60/40-Tabelle): Koffein aus den letzten 20 Positionen der Person,
-  // die Bohne ist die zuletzt für dieses Getränk genommene. Wo die Tabelle
+  // K25, 60/40-Tabelle): Koffein aus den letzten 20 Getränken der Person,
+  // die Bohne nach der einen Regel aus vorschlag.ts. Wo die Tabelle
   // „fragen, ohne Vorbelegung“ sagt (40–60 %, oder noch nie bestellt), wird
   // nicht geraten: dann öffnet sich das Blatt zuerst, und die Position
   // entsteht erst mit der Antwort.
@@ -24,6 +27,7 @@
 
   import { untrack } from 'svelte';
   import { bestand, schreiben, loeschen } from '../bestand.svelte';
+  import { bohneFuer, getrunken } from '../vorschlag';
   import { neueId } from '../../daten/id';
   import { rangiereGetraenke, vorbelegung, vorbelegteAntwort } from '../../domain/ranking';
   import { bohnenSchnittmenge } from '../../domain/getraenk';
@@ -111,7 +115,7 @@
     const aktive = bestand.getraenke.filter((g) => g.aktiv);
     let ids = reihenfolgeJePerson.get(wer);
     if (!ids || ids.length !== aktive.length) {
-      ids = rangiereGetraenke(untrack(() => bestand.gezaehltePositionen()), aktive, wer || undefined, Date.now()).map((g) => g.id);
+      ids = rangiereGetraenke(untrack(() => getrunken()), aktive, wer || undefined, Date.now()).map((g) => g.id);
       reihenfolgeJePerson.set(wer, ids);
     }
     return ids.map((id) => aktive.find((g) => g.id === id)).filter((g): g is NonNullable<typeof g> => !!g);
@@ -120,10 +124,7 @@
   type Koffein = 'normal' | 'entkoffeiniert';
 
   function koffeinVorschlag(personId: string): Koffein | undefined {
-    const eigene = bestand
-      .gezaehltePositionen()
-      .filter((p) => p.personId === personId)
-      .sort((a, b) => a.ts - b.ts);
+    const eigene = getrunken().filter((g) => g.personId === personId);
     const antwort = vorbelegteAntwort(vorbelegung(eigene.map((p) => p.koffein === 'entkoffeiniert')));
     return antwort === undefined ? undefined : antwort ? 'entkoffeiniert' : 'normal';
   }
@@ -133,14 +134,10 @@
     return g ? bohnenSchnittmenge(bestand.kaffees, g.zubereitung, koffein) : [];
   }
 
-  /** Die Bohne, die zuletzt für dieses Getränk genommen wurde — erst von dieser Person, dann überhaupt; sonst die einzige passende. */
+  /** Wie überall die zuletzt für dieses Getränk genutzte Bohne; sonst die einzige passende. */
   function bohnenVorschlag(getraenkId: string, koffein: Koffein, personId: string): string | undefined {
     const passend = new Set(bohnenFuer(getraenkId, koffein).map((k) => k.id));
-    const juengste = [...bestand.positionen].filter((p) => p.getraenkId === getraenkId && passend.has(p.kaffeeId)).sort((a, b) => b.ts - a.ts);
-    const eigene = juengste.find((p) => p.personId === personId);
-    if (eigene) return eigene.kaffeeId;
-    if (juengste[0]) return juengste[0].kaffeeId;
-    return passend.size === 1 ? [...passend][0] : undefined;
+    return bohneFuer(getraenkId, personId, passend) ?? (passend.size === 1 ? [...passend][0] : undefined);
   }
 
   let fehler = $state('');
@@ -149,8 +146,13 @@
     await schreiben('position', neu);
     // Audit F-24: die erste Position legt die Bestellung an.
     await schreiben('bestellung', mitPositionen(bestand.offeneBestellung(), [neu.id], { id: neueId(), ts: Date.now() }));
-    const getraenk = bestand.getraenke.find((g) => g.id === neu.getraenkId)?.name ?? 'Getränk';
-    melden({ text: `${getraenk} ${fuerText(neu.personId)}`, rueckgaengig: () => void positionEntfernenOhneMeldung(neu.id) });
+    entfernt = undefined;
+    tippen();
+  }
+
+  /** Wie oft die gewählte Person dieses Getränk schon in der Bestellung hat. */
+  function anzahlFuerWer(getraenkId: string): number {
+    return positionen.filter((p) => p.getraenkId === getraenkId && p.personId === wer).length;
   }
 
   async function getraenkAntippen(getraenkId: string) {
@@ -176,7 +178,18 @@
   }
 
   // ---- Bestellt -------------------------------------------------------------
-  async function positionEntfernenOhneMeldung(positionId: string) {
+  /** Zuletzt entfernt — bleibt mit „Rückgängig“ an seiner Stelle in der Liste, bis zur nächsten Änderung. */
+  let entfernt = $state.raw<{ pos: Position; stelle: number; bestellung: NonNullable<typeof bestellung> } | undefined>(undefined);
+  const eintraege = $derived.by(() => {
+    const liste = positionen.map((pos) => ({ id: pos.id, pos, weg: false }));
+    if (entfernt && !positionen.some((p) => p.id === entfernt!.pos.id)) liste.splice(entfernt.stelle, 0, { id: entfernt.pos.id, pos: entfernt.pos, weg: true });
+    return liste;
+  });
+  function getraenkNameVon(pos: Position): string {
+    return bestand.getraenke.find((g) => g.id === pos.getraenkId)?.name ?? 'Getränk';
+  }
+
+  async function positionAusBestellungNehmen(positionId: string) {
     const b = bestand.offeneBestellung();
     const pos = bestand.positionen.find((p) => p.id === positionId);
     if (!pos) return;
@@ -203,24 +216,30 @@
 
   async function positionEntfernen(pos: Position) {
     fehler = '';
-    const kopie = { ...pos };
-    const b = bestellung ? { ...bestellung } : undefined;
+    if (!bestellung) return;
+    const merke = { pos: { ...pos }, stelle: bestellung.positionIds.indexOf(pos.id), bestellung: { ...bestellung } };
     try {
-      await positionEntfernenOhneMeldung(pos.id);
-      const name = bestand.getraenke.find((g) => g.id === pos.getraenkId)?.name ?? 'Getränk';
-      melden({
-        text: `${name} entfernt`,
-        rueckgaengig: () =>
-          void (async () => {
-            const { durchgangId: _d, ...ohne } = kopie;
-            await schreiben('position', ohne);
-            const offen = bestand.offeneBestellung();
-            if (offen) await schreiben('bestellung', { ...offen, positionIds: [...offen.positionIds, kopie.id] });
-            else if (b) await schreiben('bestellung', { ...b, positionIds: [kopie.id], durchgangIds: [] });
-          })(),
-      });
+      await positionAusBestellungNehmen(pos.id);
+      entfernt = merke;
     } catch (e) {
       fehler = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async function entfernenZuruecknehmen() {
+    const e = entfernt;
+    if (!e) return;
+    fehler = '';
+    try {
+      const { durchgangId: _d, ...ohne } = e.pos;
+      await schreiben('position', ohne);
+      const offen = bestand.offeneBestellung();
+      const ids = [...(offen?.positionIds ?? [])];
+      ids.splice(e.stelle, 0, e.pos.id);
+      await schreiben('bestellung', offen ? { ...offen, positionIds: ids } : { ...e.bestellung, positionIds: ids, durchgangIds: [] });
+      entfernt = undefined;
+    } catch (err) {
+      fehler = err instanceof Error ? err.message : String(err);
     }
   }
 
@@ -369,7 +388,10 @@
   <h2>{wasFrage}</h2>
   <div class="getraenke" role="group" aria-label={wasFrage}>
     {#each getraenkeChips as g (g.id)}
-      <button type="button" class="getraenk druck" onclick={() => void getraenkAntippen(g.id)}>{g.name}</button>
+      {@const anzahl = anzahlFuerWer(g.id)}
+      <button type="button" class="getraenk druck" class:gezaehlt={anzahl > 0} onclick={() => void getraenkAntippen(g.id)}>
+        {g.name}{#if anzahl > 0}<span class="anzahl">×{anzahl}</span>{/if}
+      </button>
     {/each}
   </div>
   {#if fehler}<p class="fehler" role="alert">{fehler}</p>{/if}
@@ -377,22 +399,29 @@
 
 <section class="abschnitt">
   <h2>Bestellt · {positionen.length === 1 ? '1 Getränk' : `${positionen.length} Getränke`}</h2>
-  {#if positionen.length === 0}
+  {#if eintraege.length === 0}
     <p class="leer">Noch nichts. Tipp eine Person und ein Getränk an.</p>
   {:else}
     <Blattliste>
-      {#each positionen as pos (pos.id)}
-        <div class="position">
-          <button type="button" class="position-haupt" onclick={() => positionOeffnen(pos)}>
-            <span class="position-name">{bestand.getraenke.find((g) => g.id === pos.getraenkId)?.name ?? 'Getränk'}</span>
-            <span class="position-meta">
-              {fuerText(pos.personId)} · {bestand.kaffees.find((k) => k.id === pos.kaffeeId)?.name ?? 'Bohne'}{pos.koffein === 'entkoffeiniert' ? ' · entkoffeiniert' : ''}{pos.modifikatoren.includes('extra-shot') ? ' · Extra Shot' : ''}{istAbgehakt(pos) ? ' · fertig' : ''}
-            </span>
-          </button>
-          <button type="button" class="entfernen druck" aria-label="Entfernen" onclick={() => void positionEntfernen(pos)}>
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" /></svg>
-          </button>
-        </div>
+      {#each eintraege as { id, pos, weg } (id)}
+        {#if weg}
+          <div class="position weg" role="status">
+            <span class="weg-text">{getraenkNameVon(pos)} entfernt</span>
+            <Knopf stufe="still" onKlick={() => void entfernenZuruecknehmen()}>Rückgängig</Knopf>
+          </div>
+        {:else}
+          <div class="position">
+            <button type="button" class="position-haupt" onclick={() => positionOeffnen(pos)}>
+              <span class="position-name">{getraenkNameVon(pos)}</span>
+              <span class="position-meta">
+                {fuerText(pos.personId)} · {bestand.kaffees.find((k) => k.id === pos.kaffeeId)?.name ?? 'Bohne'}{pos.koffein === 'entkoffeiniert' ? ' · entkoffeiniert' : ''}{pos.modifikatoren.includes('extra-shot') ? ' · Extra Shot' : ''}{istAbgehakt(pos) ? ' · fertig' : ''}
+              </span>
+            </button>
+            <button type="button" class="entfernen druck" aria-label={`${getraenkNameVon(pos)} ${fuerText(pos.personId)} entfernen`} onclick={() => void positionEntfernen(pos)}>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke-linecap="round" /></svg>
+            </button>
+          </div>
+        {/if}
       {/each}
     </Blattliste>
   {/if}
@@ -499,6 +528,20 @@
     background: var(--blatt);
     color: var(--tinte);
   }
+  /* Die Anzahl nimmt sich ihren Platz aus dem Polster: der Chip wird nicht
+     breiter, und keiner springt unter dem Finger weg (F-35). */
+  .getraenk.gezaehlt {
+    padding: 0 calc(var(--r4) - 0.5625rem);
+    background: var(--akzent-flaeche);
+  }
+  .anzahl {
+    display: inline-block;
+    min-width: 1.125rem;
+    text-align: right;
+    font-size: var(--fs-klein);
+    font-weight: var(--gw-stark);
+    color: var(--akzent);
+  }
   .getraenk:active,
   .person-neu:active {
     background: var(--gedrueckt);
@@ -520,6 +563,14 @@
     gap: var(--r2);
     min-height: var(--zeile);
   }
+  .weg {
+    justify-content: space-between;
+  }
+  .weg-text {
+    min-width: 0;
+    font-size: var(--fs-neben);
+    color: var(--gedaempft);
+  }
   .position-haupt {
     flex: 1;
     min-width: 0;
@@ -531,6 +582,7 @@
     border: none;
     background: transparent;
     color: var(--tinte);
+    font-family: var(--schrift-sans);
     text-align: left;
     cursor: pointer;
   }
@@ -566,12 +618,14 @@
      Bestätigung im Übungsmodus — der Knopf ist immer im Daumenbereich. */
   .unten {
     position: sticky;
-    bottom: 0;
+    /* Bis an die Leiste: das Polster von .inhalt ließe sonst die Liste
+       unter dem Knopf durchscheinen. */
+    bottom: calc(-1 * var(--r4));
     z-index: 1;
     display: flex;
     flex-direction: column;
-    margin: 0 calc(-1 * var(--seitenrand));
-    padding: var(--r3) var(--seitenrand);
+    margin: 0 calc(-1 * var(--seitenrand)) calc(-1 * var(--r4));
+    padding: var(--r3) var(--seitenrand) var(--r4);
     background: var(--grund);
   }
   .blatt-felder {

@@ -46,6 +46,3 @@ export function stelleAufV3(eingang: RohSammlungen): { sammlungen: RohSammlungen
   }
   return { sammlungen, bericht: { sterne } };
 }
-
-/** Der Stand, auf dem die App heute rechnet. */
-export const DATENSTAND_AKTUELL = DATENSTAND_V3;

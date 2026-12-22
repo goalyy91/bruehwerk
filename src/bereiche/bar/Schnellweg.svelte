@@ -5,17 +5,18 @@
   // dieses Getränk genommenen Bohne, ohne Rückfrage.
   //
   // Koffein- und Bohnenfrage sind Rückfall, kein Normalfall: sie greifen
-  // nur, wenn für dieses Getränk noch nie eine Bohne verwendet wurde
+  // nur, wenn es für dieses Getränk keinen Bohnenvorschlag gibt
   // (Backlog 2026-09-14, bewusster Bruch zu K45/K46 für diesen Fall). Die
   // Koffeinfrage folgt der 60/40-Tabelle (K25): bei 50/50 ohne Vorbelegung.
   import { bestand } from '../bestand.svelte';
+  import { bohneFuer, getrunken } from '../vorschlag';
   import { vorbelegung } from '../../domain/ranking';
   import { bohnenSchnittmenge } from '../../domain/getraenk';
   import { insBildRuecken } from '../../muster/insBildRuecken';
   import VorbelegteFrage from '../../muster/VorbelegteFrage.svelte';
   import Einzelauswahl from '../../muster/Einzelauswahl.svelte';
 
-  let { onOeffnenShot }: { onOeffnenShot: (kaffeeId: string, profilId: string) => void } = $props();
+  let { onOeffnenShot }: { onOeffnenShot: (kaffeeId: string, profilId: string, getraenkId: string) => void } = $props();
 
   type Phase = 'koffein' | 'bohne';
   interface Zustand {
@@ -29,25 +30,17 @@
 
   const standardPerson = $derived(bestand.personen.find((p) => p.standard));
 
-  /** Die zuletzt für dieses Getränk genommene Bohne (Id), über alle Personen. */
-  export function bekannteBohne(getraenkId: string): string | undefined {
-    return [...bestand.positionen].filter((p) => p.getraenkId === getraenkId).sort((a, b) => b.ts - a.ts)[0]?.kaffeeId;
-  }
-
   /** Getränk antippen — mit bekannter Bohne direkt in die Erfassung. */
   export async function waehlen(getraenkId: string, kaffeeId?: string): Promise<void> {
     fehler = '';
     zustand = undefined;
-    const bohne = kaffeeId ?? bekannteBohne(getraenkId);
+    const bohne = kaffeeId ?? bohneFuer(getraenkId);
     if (bohne) {
       springen(getraenkId, bohne);
       return;
     }
     if (!standardPerson) return;
-    const eigene = bestand
-      .gezaehltePositionen()
-      .filter((p) => p.personId === standardPerson.id)
-      .sort((a, b) => a.ts - b.ts);
+    const eigene = getrunken().filter((g) => g.personId === standardPerson.id);
     const koffeinVorbelegung = vorbelegung(eigene.map((p) => p.koffein === 'entkoffeiniert'));
     if (koffeinVorbelegung.frage) {
       zustand = { getraenkId, phase: 'koffein', koffeinVorbelegung };
@@ -93,7 +86,7 @@
       fehler = 'Kein Rezept für diese Bohne und Zubereitung.';
       return;
     }
-    onOeffnenShot(kaffeeId, profil.id);
+    onOeffnenShot(kaffeeId, profil.id, getraenkId);
   }
 </script>
 

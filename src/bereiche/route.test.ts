@@ -20,6 +20,7 @@ const ALLE_ROUTEN: Route[] = [
   { name: 'profil', kaffeeId: 'k1', profilId: 'p1' },
   { name: 'profilBearbeiten', kaffeeId: 'k1', profilId: 'p1' },
   { name: 'shot', kaffeeId: 'k1', profilId: 'p1' },
+  { name: 'shot', kaffeeId: 'k1', profilId: 'p1', getraenkId: 'g1' },
   { name: 'einstellungen' },
   { name: 'geraete' },
   { name: 'zubereitungen' },

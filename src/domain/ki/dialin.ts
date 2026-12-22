@@ -14,6 +14,7 @@
 import type { DialinAntwort, KiParameter } from './antworten';
 import { KI_PARAMETER } from './antworten';
 import { altersTage } from '../vorrat';
+import { passte, sucheAufNeuerPackung } from '../packung';
 import { pruefeSpielraum, type Spielraum } from '../spielraum';
 import { zahl } from '../zahl';
 import { MODELL_INFO, istModell } from './modelle';
@@ -100,12 +101,17 @@ export interface ShotKern {
   readonly befunde: readonly { readonly label: string; readonly staerke: string }[];
   readonly notiz?: string;
   readonly vorschlag?: VorschlagSpur;
+  /** E7 — auf welcher Packung und mit welcher Mühle. Die Ids bleiben hier, an die KI geht nur eine Nummer. */
+  readonly packungId?: string;
+  readonly muehleId?: string;
 }
 
 export interface DialinEingabe {
   readonly jetzt: number;
   readonly kaffee: KaffeeKern;
   readonly packung?: PackungKern;
+  /** E7 — alle Packungen dieses Kaffees, für den Packungswechsel. */
+  readonly packungen?: readonly (PackungKern & { readonly id: string })[];
   readonly rezept: RezeptKern;
   readonly zubereitung: string;
   readonly muehle?: MuehleKern;
@@ -159,6 +165,44 @@ function vorschlagText(v: VorschlagSpur): Record<string, unknown> {
   };
 }
 
+/** So viele Packungen gehen höchstens mit — ältere sagen über die aktuelle nichts mehr. */
+const PACKUNGEN_IM_KONTEXT = 4;
+
+/**
+ * E7, Punkt 6: was ein Packungswechsel ist und was er letztes Mal verlangt
+ * hat. Packungen heißen im Kontext „1, 2, 3“ in der Reihenfolge ihrer ersten
+ * Nutzung mit diesem Rezept; dieselbe Nummer steht an jedem Shot.
+ */
+function packungsKontext(e: DialinEingabe): { felder: Record<string, unknown>; nummer: (s: ShotKern) => number | undefined } {
+  const shots = [...e.shots].sort((a, b) => a.ts - b.ts);
+  const ids = [...new Set(shots.map((s) => s.packungId))].filter((id): id is string => !!e.packungen?.some((p) => p.id === id));
+  const nummer = (s: ShotKern) => (s.packungId && ids.includes(s.packungId) ? ids.indexOf(s.packungId) + 1 : undefined);
+  const letzter = shots.at(-1);
+  if (!letzter?.packungId || !ids.includes(letzter.packungId)) return { felder: {}, nummer };
+
+  const kerne = shots.flatMap((s) => (s.packungId ? [{ ts: s.ts, chargeId: s.packungId, urteil: s.urteil, mg: s.ist.mg }] : []));
+  const ersterHier = shots.findIndex((s) => s.packungId === letzter.packungId);
+  const davor = shots[ersterHier - 1];
+  const vorige = davor && e.packungen?.find((p) => p.id === davor.packungId);
+  const letzterAuf = (id: string) => shots.filter((s) => s.packungId === id).at(-1)!;
+  return {
+    nummer,
+    felder: {
+      packungswechsel: sucheAufNeuerPackung(kerne, { ts: letzter.ts, chargeId: letzter.packungId }, e.packungen ?? []) ? 'ja' : 'nein',
+      ...(vorige ? { vorigePackung: { nr: nummer(davor)!, roestalterBeimLetztenShotTage: altersTage(vorige.roestdatum, letzterAuf(vorige.id).ts) } } : {}),
+      packungen: ids.slice(-PACKUNGEN_IM_KONTEXT).map((id) => {
+        // Nur dieselbe Mühle: 3,7 am Sculptor und 65 Klicks sind nicht vergleichbar.
+        const passender = shots.filter((s) => s.packungId === id && passte(s.urteil) && s.muehleId === letzter.muehleId).at(-1);
+        return {
+          nr: ids.indexOf(id) + 1,
+          ...(id === letzter.packungId ? { aktuell: true } : {}),
+          letzterPassenderMahlgrad: passender?.ist.mg ?? 'noch keiner',
+        };
+      }),
+    },
+  };
+}
+
 /**
  * Der Kontext an das Modell (Lastenheft 4.1). Keine Personennamen, keine
  * Aromaschul-Daten (Abschnitt 9) — die Eingabe kennt beides gar nicht.
@@ -166,6 +210,7 @@ function vorschlagText(v: VorschlagSpur): Record<string, unknown> {
 export function baueDialinKontext(e: DialinEingabe): Record<string, unknown> {
   const shots = [...e.shots].sort((a, b) => a.ts - b.ts).slice(-SHOTS_IM_KONTEXT);
   const k = e.kaffee;
+  const packungen = packungsKontext(e);
   return {
     kaffee: {
       name: k.name,
@@ -189,6 +234,7 @@ export function baueDialinKontext(e: DialinEingabe): Record<string, unknown> {
           },
         }
       : {}),
+    ...packungen.felder,
     rezept: {
       name: e.rezept.name,
       zubereitung: e.zubereitung,
@@ -238,6 +284,7 @@ export function baueDialinKontext(e: DialinEingabe): Record<string, unknown> {
       return {
         nr: i + 1,
         vorTagen: Math.max(0, Math.floor((e.jetzt - s.ts) / 86_400_000)),
+        ...(packungen.nummer(s) ? { packung: packungen.nummer(s) } : {}),
         werte: werteText(s.ist),
         ...(vor.felder.length > 0 ? { [vor.sicher ? 'vorausgefuellt' : 'vermutlichVorausgefuellt']: vor.felder } : {}),
         ...(herkunft.length > 0 ? { herkunft } : {}),

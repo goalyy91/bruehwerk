@@ -123,6 +123,13 @@ export const Shot = z.object({
   tastingId: Id.optional(),
   durchgangId: Id.optional(),
   /**
+   * E7 — welches Getraenk daraus wurde. Setzen Start und Schnellweg immer;
+   * ueber den Kaffee geloggt nur, wenn es feststeht oder gewaehlt wurde.
+   * Fehlt bei Shots aus einer Bestellung (dort steht es an der Position) und
+   * bei Espresso- und Moka-Shots von vor E7: nicht geraten.
+   */
+  getraenkId: Id.optional(),
+  /**
    * E2 — die Muehle, mit der tatsaechlich gemahlen wurde (Rezept-Abweichung
    * eingerechnet). Fehlt bei Shots vor E2: dann gilt die des Rezepts.
    */

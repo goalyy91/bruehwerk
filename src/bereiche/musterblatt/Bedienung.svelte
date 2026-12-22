@@ -204,7 +204,7 @@
       <Blattliste>
         <Blattzeile label="Timemore Sculptor" betont onKlick={nichts} />
         <Blattzeile label="Kaffeeklatsch, entkoffeiniert" meta="Espresso · ausgeblendet" gedaempft onKlick={nichts} />
-        <Blattzeile label="Geräte verwalten" akzent onKlick={nichts} />
+        <Blattzeile label="Geräte verwalten" onKlick={nichts} />
         <Blattzeile label="+ Setup" akzent chevron={false} onKlick={nichts} />
       </Blattliste>
     </div>

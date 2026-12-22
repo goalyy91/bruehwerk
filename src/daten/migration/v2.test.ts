@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { stelleAufV2, umstellungsRezeptId, DATENSTAND_V2, STAMM_V1, type RohSammlungen } from './v2';
-import { DATENSTAND_AKTUELL } from './v3';
+import { DATENSTAND_AKTUELL } from './v4';
 import { exportiere, importiere, pruefeImport, EXPORT_SCHEMA_VERSION, type ExportDatei } from '../export';
 import { alle, lesen, schreiben } from '../ablage';
 import { _datenbankZuruecksetzen } from '../db';

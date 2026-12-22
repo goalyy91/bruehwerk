@@ -14,14 +14,15 @@ import { alle, schreiben, SCHEMA_FUER, type SammlungWert } from './ablage';
 import { aenderungMelden } from './aenderung';
 import { STAMM_V1, stelleAufV2, type UmstellungsBericht } from './migration/v2';
 import { stelleAufV3 } from './migration/v3';
+import { stelleAufV4 } from './migration/v4';
 
 /**
  * 2 seit E2 + E3: Rezepte ohne Pflichtnamen, Zubereitungen am Kaffee, Urteil
  * „offen“. 3 seit E4: „Passt“ und Stern statt „sehr gut“, Sammlung
- * `kinutzung`. Eine aeltere Datei wird beim Import umgestellt
- * (daten/migration/v2.ts, v3.ts) — alte Sicherungen bleiben einspielbar.
+ * `kinutzung`. 4 seit E7: Getraenk am Shot. Eine aeltere Datei wird beim
+ * Import umgestellt (daten/migration/v2.ts, v3.ts, v4.ts) — alte Sicherungen bleiben einspielbar.
  */
-export const EXPORT_SCHEMA_VERSION = 3;
+export const EXPORT_SCHEMA_VERSION = 4;
 /** Ab hier kennt eine Datei Zubereitungen und Rezepte (Stand 2). */
 const SCHEMA_VERSION_V2 = 2;
 
@@ -108,11 +109,13 @@ function pruefeSammlung<S extends Sammlung>(
 
 /**
  * Bringt eine aeltere Datei auf den heutigen Stand, bevor sie geprueft wird.
- * Eine Datei von Stand 2 geht unveraendert durch.
+ * Eine Datei von heute geht unveraendert durch. `kontext` sind die Stamm-
+ * daten zur Zeit der Datei (fuer v2), `heute` die dieses Geraets (fuer v4).
  */
 export function aufAktuellenStand(
   aussen: z.infer<typeof AUSSENSCHEMA>,
   kontext: Record<string, unknown[]> = {},
+  heute: Record<string, unknown[]> = {},
 ): {
   aussen: z.infer<typeof AUSSENSCHEMA>;
   bericht?: UmstellungsBericht;
@@ -135,7 +138,9 @@ export function aufAktuellenStand(
   // E4: „sehr gut“ wird „Passt“ mit Stern. Beruehrt nur Shots und den
   // Datenstand, ergaenzt keine Sammlung.
   const v3 = stelleAufV3(sammlungenAussen).sammlungen;
-  return { aussen: { ...aussen, schemaVersion: EXPORT_SCHEMA_VERSION, sammlungen: v3 }, bericht };
+  // E7: alte Pour-Over-Shots bekommen ihr Getraenk.
+  const v4 = stelleAufV4(v3, heute).sammlungen;
+  return { aussen: { ...aussen, schemaVersion: EXPORT_SCHEMA_VERSION, sammlungen: v4 }, bericht };
 }
 
 /** Was die Umstellung einer alten Datei aus diesem Geraet wissen muss. */
@@ -204,7 +209,11 @@ export async function importiere(datei: unknown, optionen: { modus?: ImportModus
       }
     }
   }
-  const umgestellt = aufAktuellenStand(aussen, kontext).aussen;
+  const heute: Record<string, unknown[]> = {};
+  if (aussen.schemaVersion < EXPORT_SCHEMA_VERSION) {
+    for (const name of ['getraenk', 'profil', 'setup', 'bruehgeraet'] as const) heute[name] = (await alle(name)) as unknown[];
+  }
+  const umgestellt = aufAktuellenStand(aussen, kontext, heute).aussen;
   const geparst = pruefeSammlungen(umgestellt);
 
   const db = await oeffneDB();

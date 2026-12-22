@@ -37,11 +37,15 @@
     type DialinErgebnis,
   } from '../ki.svelte';
   import DialinBlatt from './DialinBlatt.svelte';
-  import { ermittleUebergaenge, chargenHinweis, driftHinweis } from '../../domain/drift';
+  import { driftHinweis } from '../../domain/drift';
+  import { getraenkZumShot } from '../../domain/getrunken';
+  import { getrunken, ichId, neuePackungHinweis } from '../vorschlag';
+  import Auswahlchips from '../../muster/Auswahlchips.svelte';
   import IstGegenZiel, { type IstGegenZielZeile } from '../../muster/IstGegenZiel.svelte';
   import Parameterkachel from '../../muster/Parameterkachel.svelte';
   import Urteil from '../../muster/Urteil.svelte';
   import Knopf from '../../muster/Knopf.svelte';
+  import { untereAktion } from '../../muster/untereAktion';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import ChatKnopf from '../../muster/ChatKnopf.svelte';
   import Chips from '../../muster/Chips.svelte';
@@ -52,10 +56,11 @@
   // statt Rahmen.svelte sie von aussen aufsetzt (siehe Musterblatt.svelte).
   let {
     profilId,
+    getraenkId,
     onZurueck,
     onFertig,
     onChargeAnlegen,
-  }: { profilId: string; onZurueck: () => void; onFertig: () => void; onChargeAnlegen: () => void } = $props();
+  }: { profilId: string; /** E7: aus Start oder Schnellweg; über den Kaffee kommt keines mit. */ getraenkId?: string; onZurueck: () => void; onFertig: () => void; onChargeAnlegen: () => void } = $props();
 
   const profil = $derived(bestand.profile.find((p) => p.id === profilId));
   const kaffee = $derived(profil ? bestand.kaffees.find((k) => k.id === profil.kaffeeId) : undefined);
@@ -152,26 +157,29 @@
   let entwurf = $state<Shot | undefined>(undefined);
   let mgAbweichung = $state<{ alt: number; neu: number } | undefined>(undefined);
 
-  // Chargenwechsel-Hinweis (konzept.md:528) — proaktiv VOR dem Bezug, wenn
-  // dieser Shot der erste auf der aktuellen Charge waere. Reine Anzeige,
-  // keine Aktion: die App warnt, sie greift nicht ein.
+  // E7, Punkt 1: welches Getränk wird das? Aus Start und Schnellweg steht es
+  // fest. Über den Kaffee gibt es entweder nur eines, das passt, oder
+  // freiwillige Chips — vorbelegt höchstens nach der 60-%-Regel (K25).
+  const passendeGetraenke = $derived(bruehgeraet ? bestand.getraenke.filter((g) => g.aktiv && g.zubereitung === bruehgeraet.typ) : []);
+  const zumShot = $derived(getraenkZumShot(passendeGetraenke, getrunken().filter((g) => g.personId === ichId())));
+  /** `null` heißt ausdrücklich abgewählt. */
+  let getraenkGewaehlt = $state<string | null | undefined>(undefined);
+  const getraenkAmShot = $derived(getraenkId ?? zumShot.fest ?? (getraenkGewaehlt === undefined ? zumShot.vorschlag : (getraenkGewaehlt ?? undefined)));
+  const getraenkFragen = $derived(!getraenkId && !zumShot.fest && passendeGetraenke.length > 1);
+
+  // E7, Punkt 6, Stufe 1 — neue Packung, VOR dem Bezug. Reine Anzeige: die
+  // App erinnert, das Rezept ändert sich dadurch nie.
   const profilShots = $derived(bestand.shots.filter((s) => s.profilId === profilId));
-  const isErsterShotAufCharge = $derived(
-    !!kaffee?.aktuelleChargeId && !profilShots.some((s) => s.chargeId === kaffee.aktuelleChargeId),
-  );
-  const chargenHinweisText = $derived.by(() => {
-    if (!isErsterShotAufCharge) return undefined;
-    const uebergaenge = ermittleUebergaenge(profilShots.map((s) => ({ chargeId: s.chargeId, ts: s.ts, zeit: s.ist.zeit })));
-    return chargenHinweis(uebergaenge);
-  });
+  const neuePackungText = $derived(profil ? neuePackungHinweis(profil) : undefined);
 
   // Drift (siebte Regelzeile) — seit Audit F-08 erst nach zwei schnellen
   // Shots in Folge, nie nach einem Stern (frueher "sehr gut"), und nicht mehr als eigener Schritt
-  // mit Pflicht-Tap nach dem Loggen: der Hinweis steht wie der
-  // Chargenhinweis vor dem naechsten Bezug, also genau dort, wo man den
+  // mit Pflicht-Tap nach dem Loggen: der Hinweis steht wie der zur neuen
+  // Packung vor dem naechsten Bezug, also genau dort, wo man den
   // Mahlgrad einstellt.
   const driftHinweisText = $derived.by(() => {
-    if (!profil) return undefined;
+    // Auf einer neuen Packung sagen die Zeiten der alten nichts mehr.
+    if (!profil || neuePackungText) return undefined;
     const durchlaufzeit = bruehgeraet?.fuehrungswert === 'durchlaufzeit';
     const chronologisch = [...profilShots].sort((a, b) => a.ts - b.ts).map((s) => ({ zeit: s.ist.zeit, urteil: s.urteil, stern: s.stern }));
     return driftHinweis(chronologisch, profil.ziel.zeit, durchlaufzeit ? 'durchlaufzeit' : 'zeit', profil.spielraum);
@@ -245,7 +253,7 @@
       return;
     }
     entwurf = aktualisiert;
-    if (dialinFragtAutomatisch(profil)) vorschlagHolen();
+    if (dialinFragtAutomatisch(profil, aktualisiert)) vorschlagHolen();
     else phase = 'vorschlagAngebot';
   }
 
@@ -313,6 +321,7 @@
       portionen: 1,
       urteil,
       befunde: [],
+      ...(getraenkAmShot ? { getraenkId: getraenkAmShot } : {}),
     };
     entwurf = shot;
     await schreibversuch(shot);
@@ -462,7 +471,8 @@
     onFreitext={(text) => (diagnoseFreitext = text)}
   />
 
-  <div class="knopfreihe">
+  <!-- untereAktion: die Quittung darüber darf „Fertig“ nicht verdecken (E7). -->
+  <div class="knopfreihe" use:untereAktion>
     <Knopf stufe="primaer" onKlick={() => void wasWarLosFertig()}>Fertig</Knopf>
   </div>
 {:else if phase === 'vorschlagAngebot'}
@@ -509,8 +519,8 @@
     <p class="hinweis warum">{warum}</p>
   {/if}
 
-  {#if chargenHinweisText}
-    <p class="hinweis charge-hinweis">{chargenHinweisText}</p>
+  {#if neuePackungText}
+    <p class="hinweis charge-hinweis">{neuePackungText}</p>
   {/if}
   {#if driftHinweisText}
     <p class="hinweis charge-hinweis">{driftHinweisText}</p>
@@ -568,6 +578,18 @@
     }}
   />
 
+  {#if getraenkFragen}
+    <div class="getraenk">
+      <h2>Getränk</h2>
+      <Auswahlchips
+        name="Getränk"
+        optionen={passendeGetraenke.map((g) => ({ wert: g.id, label: g.name }))}
+        gewaehlt={getraenkAmShot ? [getraenkAmShot] : []}
+        onWahl={(w) => (getraenkGewaehlt = w[0] ?? null)}
+      />
+    </div>
+  {/if}
+
   <div class="urteil-block">
     <p class="frage-objekt">Wie war er?</p>
     <Urteil onWahl={(stufe) => void urteilGewaehlt(stufe)} />
@@ -606,6 +628,9 @@
     font-weight: var(--gw-stark);
     color: var(--akzent);
     margin: calc(var(--r5) * -1 + var(--r2)) 0 var(--r4);
+  }
+  .getraenk {
+    margin-top: var(--r5);
   }
   .urteil-block {
     margin-top: var(--r5);

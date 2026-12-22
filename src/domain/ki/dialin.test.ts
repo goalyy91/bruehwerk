@@ -82,6 +82,49 @@ describe('baueDialinKontext', () => {
     expect(k.shots[2]!['vorschlag']).toMatchObject({ zustand: 'abgelehnt', von: 'Regelwerk', aenderungen: [{ parameter: 'mg', alt: 4, neu: 3.95 }] });
   });
 
+  describe('Packungswechsel (E7), Fall „Espresso Entcoffeiniert“', () => {
+    const packungen = [
+      { id: 'p1', roestdatum: JETZT - 90 * TAG, eingefroren: false },
+      { id: 'p2', roestdatum: JETZT - 50 * TAG, eingefroren: false },
+      { id: 'p3', roestdatum: JETZT - 8 * TAG, eingefroren: false },
+    ];
+    const auf = (tage: number, packungId: string, mg: number, urteil: string, zeit = 27) =>
+      shot(tage, { packungId, urteil, muehleId: 'sculptor', ist: { ...ZIEL, mg, zeit } });
+    const verlauf = [
+      auf(70, 'p1', 4.1, 'daneben'),
+      auf(60, 'p1', 4.05, 'okay'),
+      auf(40, 'p2', 4.05, 'daneben'),
+      auf(20, 'p2', 4.2, 'okay'),
+      auf(1, 'p3', 4.2, 'daneben', 31),
+    ];
+    const kontext = (shots: ShotKern[]) => baueDialinKontext({ ...eingabe(shots), packungen }) as Record<string, unknown>;
+
+    it('nennt Wechsel, Röstalter der vorigen Packung und den letzten passenden Mahlgrad je Packung', () => {
+      const k = kontext(verlauf);
+      expect(k['packungswechsel']).toBe('ja');
+      expect(k['vorigePackung']).toEqual({ nr: 2, roestalterBeimLetztenShotTage: 30 });
+      expect(k['packungen']).toEqual([
+        { nr: 1, letzterPassenderMahlgrad: 4.05 },
+        { nr: 2, letzterPassenderMahlgrad: 4.2 },
+        { nr: 3, aktuell: true, letzterPassenderMahlgrad: 'noch keiner' },
+      ]);
+      expect((k['shots'] as { packung: number }[]).map((s) => s.packung)).toEqual([1, 1, 2, 2, 3]);
+    });
+
+    it('ist nach dem ersten „Passt“ auf der Packung kein Wechsel mehr', () => {
+      expect(kontext([...verlauf.slice(0, 4), auf(2, 'p3', 4.25, 'okay'), auf(1, 'p3', 4.25, 'daneben')])['packungswechsel']).toBe('nein');
+    });
+
+    it('vergleicht keinen Mahlgrad einer anderen Mühle', () => {
+      const k = kontext([{ ...verlauf[1]!, muehleId: 'k6' }, ...verlauf.slice(2)]);
+      expect((k['packungen'] as unknown[])[0]).toEqual({ nr: 1, letzterPassenderMahlgrad: 'noch keiner' });
+    });
+
+    it('schickt Nummern, nie die Ids', () => {
+      expect(JSON.stringify(kontext(verlauf))).not.toMatch(/"p[123]"|sculptor"/);
+    });
+  });
+
   it('kennt keine Personennamen und keine Aromaschule', () => {
     const text = JSON.stringify(baueDialinKontext(eingabe([shot(1)])));
     expect(text).not.toMatch(/person|aromaschule|uebung/i);

@@ -26,8 +26,9 @@
   import KiVorschlagKarte from './KiVorschlagKarte.svelte';
   import DialinBlatt from '../shot/DialinBlatt.svelte';
   import Knopf from '../../muster/Knopf.svelte';
+  import { untereAktion } from '../../muster/untereAktion';
   import { kiVorschlagAnzeige } from '../../domain/ki/dialin';
-  import { ausShotVorschlag, vorschlagAblehnen, vorschlagUebernehmen } from '../ki.svelte';
+  import { ausShotVorschlag, dialinFragtAutomatisch, vorschlagAblehnen, vorschlagUebernehmen } from '../ki.svelte';
 
   let { shotId, onZurueck, onOeffnenVerkostung }: { shotId: string; onZurueck: () => void; onOeffnenVerkostung: () => void } = $props();
 
@@ -145,6 +146,15 @@
     if (JSON.stringify(shot.befunde) === JSON.stringify(diagnoseBefunde) && shot.freitext === freitext) return;
     await schreiben('shot', { ...shot, befunde: diagnoseBefunde, freitext });
   }
+
+  // E7, Punkt 6, Stufe 2: „Daneben“ aus der Startkachel oder der Karte nach
+  // einer Bestellung landet hier. Kommt der Vorschlag von selbst (Dial-in,
+  // „automatisch“, neue Packung), läuft es wie in der Erfassung: „Fertig“
+  // unter „Was war los?“ öffnet ihn. Nur beim jüngsten Shot des Rezepts —
+  // beim Blättern in alten Shots drängt sich nichts auf.
+  const fragtAutomatisch = $derived(
+    !!shot && !!profil && !bestand.shots.some((s) => s.profilId === shot.profilId && s.ts > shot.ts) && dialinFragtAutomatisch(profil, shot),
+  );
 
   let blattOffen = $state(false);
   async function vorschlagHolen() {
@@ -299,8 +309,12 @@
              Bestellung führt hierher — in denselben Dial-in-Ablauf wie die
              Erfassung (E4): erst „Was war los?“, dann der Vorschlag im Blatt,
              von der KI oder als Rückfall vom Regelwerk. -->
-        <div class="knopfreihe">
-          <Knopf stufe="sekundaer" onKlick={() => void vorschlagHolen()}>Vorschlag holen</Knopf>
+        <div class="knopfreihe" use:untereAktion>
+          {#if fragtAutomatisch}
+            <Knopf stufe="primaer" breit onKlick={() => void vorschlagHolen()}>Fertig</Knopf>
+          {:else}
+            <Knopf stufe="sekundaer" onKlick={() => void vorschlagHolen()}>Vorschlag holen</Knopf>
+          {/if}
         </div>
       {:else if zeigeVorschlag && diagnoseAuswertung.ergebnis}
         <div class="diagnose-vorschlag">
@@ -452,7 +466,7 @@
     padding: 0;
     border: none;
     background: transparent;
-    color: var(--akzent);
+    color: var(--tinte);
     font-family: var(--schrift-sans);
     font-size: var(--fs-bedienwort);
     text-align: left;

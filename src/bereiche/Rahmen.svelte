@@ -150,7 +150,7 @@
         onOeffnenKaffee={(kaffeeId) => navigation.gehe({ name: 'kaffee', kaffeeId })}
         onOeffnenProfil={(kaffeeId, profilId) => navigation.gehe({ name: 'profil', kaffeeId, profilId })}
         onOeffnenBeobachtungen={() => navigation.gehe({ name: 'beobachtungen' })}
-        onOeffnenShot={(kaffeeId, profilId) => navigation.gehe({ name: 'shot', kaffeeId, profilId })}
+        onOeffnenShot={(kaffeeId, profilId, getraenkId) => navigation.gehe({ name: 'shot', kaffeeId, profilId, getraenkId })}
         onOeffnenUebung={() => navigation.gehe({ name: 'uebung' })}
         onOeffnenCloud={() => navigation.gehe({ name: 'cloudSicherung' })}
       />
@@ -197,6 +197,7 @@
       <ProfilBearbeiten profilId={route.profilId} onZurueck={() => navigation.zurueck()} />
     {:else if route.name === 'shot'}
       <ShotErfassung
+        getraenkId={route.getraenkId}
         profilId={route.profilId}
         onZurueck={() => navigation.zurueck()}
         onFertig={() => navigation.zurueck()}
@@ -391,7 +392,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.4-2-3.4-2.3.9a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.6a7.7 7.7 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.4a7.6 7.6 0 0 0 0 3l-2 1.4 2 3.4 2.3-.9c.8.65 1.65 1.15 2.6 1.5l.5 2.6h4l.5-2.6a7.7 7.7 0 0 0 2.6-1.5l2.3.9 2-3.4-2-1.4Z" /></svg>
           {/if}
         </span>
-        <span class="beschriftung">{bereich.label}</span>
+        <span class="beschriftung" data-wort={bereich.label}>{bereich.label}</span>
       </button>
     {/each}
   </nav>
@@ -470,7 +471,7 @@
        oben mehr — die Fläche grenzt sich allein über Helligkeit ab
        (--blatt gegen --grund, drei Flächenebenen statt Linie + Schatten). */
     background: var(--blatt);
-    padding-bottom: var(--safe-unten);
+    padding: 0 var(--r1) var(--safe-unten);
   }
   /* E5 · Navigationsleiste, Variante a (Lastenheft E5+E6, Abschnitt 2):
      Beschriftung Sans 12 px, 500, aktiv 700 in Tinte. Das aktive Symbol
@@ -479,7 +480,9 @@
      das Wort — weniger Orange im Bild, und der Zustand ist trotzdem
      doppelt markiert (Kapsel und Gewicht). Trefferfläche je Tab ≥ 56 px. */
   .eintrag {
-    flex: 1;
+    /* E7: Platz nach Wortlänge statt fünf gleiche Spalten — bei 360 px
+       stießen „Aromaschule“ und „Einstellungen“ sonst aneinander. */
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -509,8 +512,23 @@
     width: var(--symbol-tab);
     height: var(--symbol-tab);
   }
+  /* Die drei kurzen Tabs sind schmaler als ihre Kapsel: sie darf überstehen,
+     damit der Platz den langen Wörtern zugutekommt. */
+  .symbol {
+    margin: 0 calc(var(--r1) * -1);
+  }
   .beschriftung {
     line-height: 1.1;
+    white-space: nowrap;
+  }
+  /* Hält die Breite des fetten Worts frei: beim Wechsel des Tabs rückt nichts. */
+  .beschriftung::after {
+    content: attr(data-wort);
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: var(--gw-navigation-aktiv);
   }
   .eintrag.aktiv {
     /* E5c: im Hellen Kupfer wie vor E5, im Dunkeln Tinte (tokens.css). */
