@@ -66,7 +66,7 @@ export function bohneFuer(getraenkId: string, personId = ichId(), nur?: Readonly
   return zuletztGenutzteBohne(getrunken(), getraenkId, brauchbar, personId);
 }
 
-/** Mit oder ohne Koffein? Gelernt je Zubereitung, für Bestellung und Schnellweg gleich. */
+/** Mit oder ohne Koffein? Gelernt je Getränk, ersatzweise je Zubereitung, für Bestellung und Schnellweg gleich. */
 export function koffeinFuer(getraenkId: string, personId: string): Vorbelegung {
   return koffeinVorbelegung(getrunken(), bestand.getraenke, getraenkId, personId);
 }

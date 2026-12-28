@@ -18,6 +18,10 @@ describe('istAusErfassung — was die Shot-Erfassung in den Shot schreibt', () =
     expect(ist).toMatchObject({ mg: 2.5, output: 37.2, zeit: 31, pre: 6 });
   });
 
+  it('die Wassertemperatur kommt am Shot an (28.12.2026: ging bisher verloren)', () => {
+    expect(istAusErfassung({ input: 15, mg: 65, temperatur: 93 }, {}, ziel).temperatur).toBe(93);
+  });
+
   it('ohne Preinfusion im Profil (Pour Over) bleibt sie leer', () => {
     const { pre: _pre, ...ohnePre } = ziel;
     expect(istAusErfassung(eingestellt, {}, ohnePre).pre).toBeUndefined();

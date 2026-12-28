@@ -33,13 +33,13 @@
   const shot = $derived(durchgang.shotId ? bestand.shots.find((s) => s.id === durchgang.shotId) : undefined);
 
   type Gemessen = 'output' | 'pre' | 'zeit';
-  type Feldname = keyof Pick<ZielWerte, 'input' | 'mg' | 'output' | 'pre' | 'zeit'>;
+  type Feldname = keyof Pick<ZielWerte, 'input' | 'mg' | 'temperatur' | 'output' | 'pre' | 'zeit'>;
 
   function start(): ZielWerte | undefined {
     if (shot) return { ...shot.ist };
     if (!profil) return undefined;
     const z = profil.ziel;
-    return { input: z.input, mg: z.mg, rpm: z.rpm, kt: z.kt, output: z.output, pre: z.pre, zeit: z.zeit };
+    return { input: z.input, mg: z.mg, rpm: z.rpm, kt: z.kt, temperatur: z.temperatur, output: z.output, pre: z.pre, zeit: z.zeit };
   }
   let entwurf = $state<ZielWerte | undefined>(untrack(start));
   let beruehrt = $state<Partial<Record<Feldname, boolean>>>({});
@@ -121,6 +121,12 @@
             onAendern={(w) => setzen('mg', w)}
           />
         </div>
+        {#if bruehgeraet?.typ === 'pourover'}
+          <div class="wert-zeile">
+            <span class="wert-label" aria-hidden="true">Temperatur</span>
+            <Stepper label="Temperatur" wert={entwurf.temperatur ?? null} schritt={1} stellen={0} min={0} max={100} startwert={94} einheit="°C" onAendern={(w) => setzen('temperatur', w)} />
+          </div>
+        {/if}
       </div>
       {#if fehler}<p class="fehler" role="alert">Nicht gespeichert: {fehler}</p>{/if}
       <div class="knopf">

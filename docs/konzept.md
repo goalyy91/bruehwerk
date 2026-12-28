@@ -1305,6 +1305,8 @@ Gezählt wird über die **letzten 20 Positionen** dieser Person K56 — nicht ü
 
 Dieselbe Schwelle und dasselbe Fenster gelten für jede vorbelegte Frage — Kännchen, Bohnenvorschlag, Extra Shot.
 
+> **Geändert, 28.12.2026 (Julian).** Gezählt wird je Getränk: vorbelegt ist die Variante, die die Person **dieses Getränk** zuletzt meistens trank. Hat sie es noch nie getrunken, gelten ihre Getränke derselben Zubereitung. In der Bestellung öffnet jedes Getränk sein Blatt mit der Koffein-Wahl, auch bei ≤ 40 % (dann ist „Mit Koffein“ gewählt). Die mittlere Zeile der Tabelle bleibt.
+
 | Anteil über die letzten 20 Positionen | Was die App tut |
 | --- | --- |
 | ≥ 60 % | fragt *„wieder entkoffeiniert?"* — mit **Ja** vorbelegt |

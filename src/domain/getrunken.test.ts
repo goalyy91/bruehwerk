@@ -113,7 +113,7 @@ describe('zuletztGenutzteBohne — die richtige Bohne (E7, 2)', () => {
   });
 });
 
-describe('koffeinVorbelegung — je Zubereitung (Nachzug 22.12.2026)', () => {
+describe('koffeinVorbelegung — je Getränk, ersatzweise je Zubereitung (28.12.2026)', () => {
   const GETRAENKE = [
     { id: 'espresso', zubereitung: 'espresso' },
     { id: 'cappu', zubereitung: 'espresso' },
@@ -129,7 +129,7 @@ describe('koffeinVorbelegung — je Zubereitung (Nachzug 22.12.2026)', () => {
   ];
 
   it('Cappuccino ist entkoffeiniert vorbelegt, Pour Over mit Koffein', () => {
-    expect(koffeinVorbelegung(echt, GETRAENKE, 'cappu', 'ich')).toMatchObject({ frage: true, vorbelegt: true, treffer: 10, von: 11 });
+    expect(koffeinVorbelegung(echt, GETRAENKE, 'cappu', 'ich')).toMatchObject({ frage: true, vorbelegt: true, treffer: 6, von: 7 });
     expect(vorbelegteAntwort(koffeinVorbelegung(echt, GETRAENKE, 'cappu', 'ich'))).toBe(true);
     expect(vorbelegteAntwort(koffeinVorbelegung(echt, GETRAENKE, 'pourover', 'ich'))).toBe(false);
   });
@@ -139,7 +139,16 @@ describe('koffeinVorbelegung — je Zubereitung (Nachzug 22.12.2026)', () => {
     expect(koffeinVorbelegung(echt, GETRAENKE, 'cappu', 'lena')).toMatchObject({ frage: true, vorbelegt: false, von: 0 });
   });
 
-  it('die letzten 20 derselben Zubereitung zählen, andere belegen keinen Platz', () => {
+  it('das Getränk selbst zählt vor den anderen derselben Zubereitung', () => {
+    const gemischt = [
+      ...Array.from({ length: 5 }, (_, i) => trink('cappu', 'entkoffeiniert', i)),
+      ...Array.from({ length: 15 }, (_, i) => trink('espresso', 'normal', 100 + i)),
+    ];
+    expect(vorbelegteAntwort(koffeinVorbelegung(gemischt, GETRAENKE, 'cappu', 'ich'))).toBe(true);
+    expect(vorbelegteAntwort(koffeinVorbelegung(gemischt, GETRAENKE, 'espresso', 'ich'))).toBe(false);
+  });
+
+  it('nie getrunken: die letzten 20 derselben Zubereitung zählen, andere belegen keinen Platz', () => {
     const viele = [
       ...Array.from({ length: 10 }, (_, i) => trink('cappu', 'normal', i)),
       ...Array.from({ length: 20 }, (_, i) => trink('cappu', 'entkoffeiniert', 100 + i)),

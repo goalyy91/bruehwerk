@@ -120,7 +120,7 @@
         einheit={offen.einheit ?? (offen.feld === 'zeit' ? 's' : undefined)}
         min={offen.min}
         max={offen.max}
-        startwert={offen.feld === 'kt' ? 120 : undefined}
+        startwert={offen.feld === 'kt' ? 120 : offen.feld === 'temperatur' ? 94 : undefined}
         groesse="gross"
       />
     </div>

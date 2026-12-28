@@ -242,9 +242,12 @@ nicht leerer Packung, überall dieselbe.
 
 Vorbelegte Fragen (Koffein, Kännchen, Bohne, Extra Shot) laufen dagegen über
 ein **festes Fenster der letzten 20 Positionen**, nicht über Decay — Koffein ist
-eine Gewohnheit, die sich ändert. **Koffein zählt nur Getränke derselben
-Zubereitung** (`domain/getrunken.ts::koffeinVorbelegung`): sonst drücken Pour
-Over mit Koffein den Entkoffeiniert-Anteil der Espresso-Getränke.
+eine Gewohnheit, die sich ändert. **Koffein zählt genau dieses Getränk**
+(`domain/getrunken.ts::koffeinVorbelegung`, Julian 28.12.2026); nur wer es noch
+nie trank, wird an seinen Getränken derselben Zubereitung gemessen. In der
+Bestellung öffnet jedes Getränk sein Blatt, für „Ich“ wie für alle: auch bei
+≤ 40 % steht die Wahl sichtbar da („Mit Koffein“ gewählt), nichts landet
+ungefragt in der Liste.
 
 | Anteil über 20 Positionen | Verhalten |
 | --- | --- |

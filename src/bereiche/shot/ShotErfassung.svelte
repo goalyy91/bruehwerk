@@ -86,6 +86,7 @@
   let mg = $state(0);
   let rpm = $state<number | undefined>(undefined);
   let kt = $state<number | undefined>(undefined);
+  let temperatur = $state<number | undefined>(undefined);
 
   /**
    * Fehler von vor dem 2026-09-08 (gefunden beim Preinfusion-Ausblenden):
@@ -138,6 +139,7 @@
     mg = p.ziel.mg;
     rpm = p.ziel.rpm;
     kt = p.ziel.kt;
+    temperatur = p.ziel.temperatur;
   }
 
   // E4: welche gemessenen Zeilen jemand angefasst hat (IstGegenZiel meldet es mit).
@@ -313,7 +315,7 @@
       // von der Zubereitung ab, gilt seine. Haelt die Einheit des Mahlgrads
       // (Klicks oder Skala) am Shot fest, auch wenn das Rezept spaeter wechselt.
       muehleId: muehle?.id,
-      ist: istAusErfassung({ input, mg, rpm, kt }, istWerte, profil.ziel),
+      ist: istAusErfassung({ input, mg, rpm, kt, temperatur }, istWerte, profil.ziel),
       istHerkunft: {},
       // E4: welche gemessenen Werte unberuehrt im Feld standen — der
       // Dial-in-Vorschlag liest sie nicht als Messung.
@@ -410,7 +412,7 @@
     const s = entwurf;
     try {
       if (eingestellt) {
-        const ziel = { ...profil.ziel, input: s.ist.input, mg: s.ist.mg, rpm: s.ist.rpm ?? profil.ziel.rpm, kt: s.ist.kt ?? profil.ziel.kt };
+        const ziel = { ...profil.ziel, input: s.ist.input, mg: s.ist.mg, rpm: s.ist.rpm ?? profil.ziel.rpm, kt: s.ist.kt ?? profil.ziel.kt, temperatur: s.ist.temperatur ?? profil.ziel.temperatur };
         await schreiben('profil', { ...profil, ziel, modus: 'eingefahren', dialinEndeAb: s.ts, zielHerkunft: undefined });
       } else {
         await schreiben('profil', { ...profil, dialinEndeAb: s.ts });
@@ -551,6 +553,9 @@
       {/if}
       {#if bruehgeraet?.ktEinstellbar}
         <Parameterkachel symbol="kessel" label="Kessel" wert={kt ?? ''} einheit="°C" marke={marke('kt')} onAendern={(w) => (kt = w)} />
+      {/if}
+      {#if bruehgeraet?.typ === 'pourover'}
+        <Parameterkachel symbol="kessel" label="Temperatur" wert={temperatur ?? ''} einheit="°C" onAendern={(w) => (temperatur = w)} />
       {/if}
     </div>
   </div>

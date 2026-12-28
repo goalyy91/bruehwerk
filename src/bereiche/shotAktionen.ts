@@ -143,7 +143,7 @@ export async function shotMitRezeptwerten(
     profilId: profil.id,
     setupId: profil.setupId,
     muehleId: bestand.muehleVonProfil(profil)?.id,
-    ist: istAusErfassung({ input: z.input, mg: z.mg, rpm: z.rpm, kt: z.kt }, {}, z),
+    ist: istAusErfassung({ input: z.input, mg: z.mg, rpm: z.rpm, kt: z.kt, temperatur: z.temperatur }, {}, z),
     istHerkunft: {},
     vorausgefuellt: ['output', 'pre', 'zeit'],
     portionen: extra.portionen ?? 1,

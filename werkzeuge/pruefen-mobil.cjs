@@ -460,13 +460,21 @@ async function durchlauf(page, thema, daten, teil) {
   await page.getByRole('button', { name: '+ Person' }).click();
   await warte(500);
   await page.getByRole('dialog').getByRole('textbox', { name: 'Vorname' }).fill(`Gast ${thema}`);
+  pruefe((await page.getByRole('dialog').getByRole('button', { name: 'Fertig', exact: true }).count()) === 0, `[${thema}] Person anlegen: kein „Fertig“, das den Namen verwirft`);
   await page.getByRole('dialog').getByRole('button', { name: 'Anlegen' }).click();
   await warte(700);
+  pruefe((await page.getByRole('group', { name: 'Für wen?' }).getByRole('button', { name: `Gast ${thema}` }).getAttribute('aria-pressed')) === 'true', `[${thema}] neue Person ist angelegt und ausgewählt`);
   await page.locator('.getraenke button', { hasText: /^Cappuccino$/ }).click();
   await warte(600);
   const dialog = page.getByRole('dialog');
   pruefe(await dialog.isVisible(), `[${thema}] Getränk antippen öffnet das Positionsblatt`);
   const mitKoffein = dialog.getByRole('button', { name: 'Mit Koffein' });
+  pruefe(
+    (await dialog.getByRole('switch', { name: 'Entkoffeiniert' }).count()) === 0 && (await dialog.getByRole('button', { name: 'Entkoffeiniert' }).count()) === 1,
+    `[${thema}] Koffein steht genau einmal zur Wahl`,
+  );
+  pruefe((await dialog.locator('[aria-pressed="true"]').count()) === 0, `[${thema}] ohne Vorgeschichte ist nichts vorbelegt`);
+  await ueberlauf('bestellung-koffein-offen');
   if (await mitKoffein.isVisible().catch(() => false)) {
     await mitKoffein.click();
     await warte(300);
@@ -753,9 +761,13 @@ async function e7(page, thema, { warte, geh, bestand, ueberlauf, bild }) {
   for (const [name, koffein] of [['Cappuccino', 'entkoffeiniert'], ['Pour Over', 'normal']]) {
     await page.locator('.getraenke button', { hasText: new RegExp(`^\\s*${name}`) }).click();
     await warte(600);
-    const offenesBlatt = await page.getByRole('dialog').isVisible().catch(() => false);
+    const wahl = page.getByRole('dialog').getByRole('button', { name: koffein === 'normal' ? 'Mit Koffein' : 'Entkoffeiniert' });
+    pruefe((await wahl.getAttribute('aria-pressed')) === 'true', `[${thema}] ${name} für mich fragt nach, vorbelegt ${koffein}`);
+    if (name === 'Cappuccino') await ueberlauf('bestellung-koffein-vorbelegt');
+    await page.getByRole('dialog').getByRole('button', { name: 'Hinzufügen' }).click();
+    await warte(700);
     const neu = await bestand((b) => b.positionen.find((p) => p.id === b.offeneBestellung()?.positionIds.at(-1))?.koffein);
-    pruefe(!offenesBlatt && neu === koffein, `[${thema}] ${name} kommt ohne Blatt ${koffein === 'normal' ? 'mit Koffein' : 'entkoffeiniert'} dazu`, `Blatt ${offenesBlatt}, ${neu}`);
+    pruefe(neu === koffein, `[${thema}] ${name} kommt ${koffein === 'normal' ? 'mit Koffein' : 'entkoffeiniert'} dazu`, `${neu}`);
   }
   await bild('bestellung-koffein');
   await planKnopf.click();
@@ -764,6 +776,29 @@ async function e7(page, thema, { warte, geh, bestand, ueberlauf, bild }) {
   pruefe(/\d Durchg(ang|änge) · geht weiter/.test(planText), `[${thema}] … und keine Dauer im Plan`, planText.replace(/\s+/g, ' ').slice(0, 500));
   await bestellungVerwerfen();
   await probeShotsWeg();
+
+  // ---- Pour Over: Wassertemperatur (28.12.2026) ------------------------------------
+  const po = await bestand((b) => {
+    const p = b.profile.find((x) => b.bruehgeraetVonProfil(x)?.typ === 'pourover' && x.ziel.temperatur !== undefined && x.gussplanId && b.kaffees.find((k) => k.id === x.kaffeeId)?.aktuelleChargeId);
+    return { kaffeeId: p.kaffeeId, profilId: p.id, temperatur: p.ziel.temperatur, getraenkId: b.getraenke.find((g) => g.name === 'Pour Over').id };
+  });
+  await geh({ name: 'shot', kaffeeId: po.kaffeeId, profilId: po.profilId, getraenkId: po.getraenkId });
+  const wasser = page.getByRole('textbox', { name: 'Temperatur' });
+  pruefe((await wasser.inputValue()) === String(po.temperatur), `[${thema}] Pour Over: die Erfassung zeigt die Wassertemperatur`, await wasser.inputValue());
+  await ueberlauf('erfassung-pour-over');
+  await wasser.scrollIntoViewIfNeeded();
+  await bild('erfassung-pour-over-werte');
+  await wasser.fill('91');
+  await wasser.blur();
+  await page.getByRole('button', { name: 'Passt', exact: true }).click();
+  await warte(900);
+  const poShot = await letzter();
+  pruefe(poShot.profilId === po.profilId && poShot.ist.temperatur === 91, `[${thema}] … und speichert sie am Shot`, JSON.stringify(poShot.ist));
+  await page.evaluate(async (id) => {
+    const { loeschen } = await import('/src/bereiche/bestand.svelte.ts');
+    await loeschen('shot', id);
+  }, poShot.id);
+  await warte(4500); // Quittung ausblenden lassen
 
   // ---- Snackbar mit zwei Aktionen -------------------------------------------------
   await geh({ name: 'historie' });

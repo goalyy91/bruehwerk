@@ -55,7 +55,7 @@
   }
 
   function geaendert(a: ZielWerte, b: ZielWerte): boolean {
-    const felder = ['input', 'mg', 'output', 'pre', 'zeit', 'kt', 'rpm'] as const;
+    const felder = ['input', 'mg', 'output', 'pre', 'zeit', 'kt', 'temperatur', 'rpm'] as const;
     return felder.some((f) => a[f] !== b[f]);
   }
 
@@ -165,6 +165,12 @@
               onAendern={(w) => (entwurf!.mg = w)}
             />
           </div>
+          {#if bruehgeraet?.typ === 'pourover'}
+            <div class="wert-zeile">
+              <span class="wert-label" aria-hidden="true">Temperatur</span>
+              <Stepper label="Temperatur" wert={entwurf.temperatur ?? null} schritt={1} stellen={0} min={0} max={100} startwert={94} einheit="°C" onAendern={(w) => (entwurf!.temperatur = w)} />
+            </div>
+          {/if}
         </div>
         {#if spur}<p class="spur">{spur}</p>{/if}
       </div>
