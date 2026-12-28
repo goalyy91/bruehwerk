@@ -82,10 +82,11 @@ export function zuletztGenutzteBohne(
 }
 
 /**
- * Koffein-Vorbelegung (K25) — nur aus Getränken derselben Zubereitung, davon
- * die letzten 20 der Person. Wer Espresso-Getränke entkoffeiniert und Pour
- * Over mit Koffein trinkt, hat zwei Gewohnheiten; in einem gemeinsamen
- * Fenster drückt die eine den Anteil der anderen unter die Schwelle.
+ * Koffein-Vorbelegung (K25) — aus den letzten 20 Malen, die die Person genau
+ * dieses Getränk trank (Julian, 28.12.2026: „die meistgetrunkene Variante
+ * innerhalb dieses Getränks“). Trank sie es noch nie, zählen ihre Getränke
+ * derselben Zubereitung. Andere Zubereitungen nie: wer Espresso-Getränke
+ * entkoffeiniert und Pour Over mit Koffein trinkt, hat zwei Gewohnheiten.
  *
  * `getraenke` sind alle, auch inaktive — sonst fiele deren Historie weg.
  */
@@ -98,7 +99,8 @@ export function koffeinVorbelegung(
   const zubereitung = getraenke.find((g) => g.id === getraenkId)?.zubereitung;
   const gleiche = new Set(getraenke.filter((g) => g.zubereitung === zubereitung).map((g) => g.id));
   const eigene = getrunken.filter((g) => g.personId === personId && gleiche.has(g.getraenkId)).sort((a, b) => a.ts - b.ts);
-  return vorbelegung(eigene.map((g) => g.koffein === 'entkoffeiniert'));
+  const genauDieses = eigene.filter((g) => g.getraenkId === getraenkId);
+  return vorbelegung((genauDieses.length > 0 ? genauDieses : eigene).map((g) => g.koffein === 'entkoffeiniert'));
 }
 
 /**

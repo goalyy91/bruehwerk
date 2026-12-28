@@ -8,6 +8,8 @@ export interface Eingestellt {
   readonly mg: number;
   readonly rpm?: number;
   readonly kt?: number;
+  /** Wassertemperatur, nur am Pour Over. */
+  readonly temperatur?: number;
 }
 
 export interface Gemessen {
@@ -40,6 +42,7 @@ export function istAusErfassung(eingestellt: Eingestellt, gemessen: Gemessen, zi
     mg: eingestellt.mg,
     rpm: eingestellt.rpm,
     kt: eingestellt.kt,
+    temperatur: eingestellt.temperatur,
     output: gemessen.output ?? ziel.output,
     pre: preinfusion(gemessen.pre, ziel.pre),
     zeit: gemessen.zeit ?? ziel.zeit,

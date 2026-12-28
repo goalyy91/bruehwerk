@@ -5,22 +5,22 @@
   //
   //   Für wen?          Personen als Chips (feste Reihenfolge, F-35), „Ich“
   //                     vorausgewählt, „+ Person“ öffnet ein Blatt.
-  //   Was trinkt Lena?  Getränke als Chips. Antippen fügt sofort eine
-  //                     Position hinzu; der Chip zeigt, wie viele es für
-  //                     diese Person sind („Cappuccino ×2“), ohne Snackbar (E7).
+  //   Was trinkt Lena?  Getränke als Chips. Antippen öffnet das Blatt, für
+  //                     jede Person gleich (Julian, 28.12.2026: vorher landete
+  //                     ein vorbelegtes Getränk ohne Rückfrage in der Liste);
+  //                     „Hinzufügen“ legt die Position an. Der Chip zeigt, wie
+  //                     viele es für diese Person sind („Cappuccino ×2“).
   //   Bestellt · 3      je Position Getränk (Serif), „für Lena · Bohne“, ×.
   //                     Entferntes lässt an seiner Stelle „Rückgängig“ stehen,
   //                     statt mit einer Snackbar die Liste zu verdecken (E7).
-  //                     Antippen öffnet das Blatt mit Bohne, entkoffeiniert,
+  //                     Antippen öffnet das Blatt mit Koffein, Bohne,
   //                     Extra Shot — Änderungen gelten sofort.
   //   unten fest        „Plan zeigen · 3 Getränke · ca. 5 Min“.
   //
-  // Vorbelegung nach den bestehenden Regeln, nichts davon geändert (K12,
-  // K25, 60/40-Tabelle): Koffein aus den letzten 20 Getränken der Person,
-  // die Bohne nach der einen Regel aus vorschlag.ts. Wo die Tabelle
-  // „fragen, ohne Vorbelegung“ sagt (40–60 %, oder noch nie bestellt), wird
-  // nicht geraten: dann öffnet sich das Blatt zuerst, und die Position
-  // entsteht erst mit der Antwort.
+  // Vorbelegung (K12, K25, 60/40-Tabelle): Koffein so, wie die Person dieses
+  // Getränk zuletzt meistens trank, die Bohne nach der einen Regel aus
+  // vorschlag.ts. Wo die Tabelle „ohne Vorbelegung“ sagt (40–60 %, oder noch
+  // nie bestellt), ist im Blatt nichts gewählt und „Hinzufügen“ gesperrt.
   //
   // Weggefallen (5.5): der Umschalter „Personen / Mengen“ und „für jemand
   // anderen“ als eigener Schritt.
@@ -87,6 +87,7 @@
   let personBlattOffen = $state(false);
   let personBlatt = $state<Sheet | undefined>();
   let neuerName = $state('');
+  let personFehler = $state('');
 
   async function personAnlegen() {
     const vorname = neuerName.trim();
@@ -101,10 +102,15 @@
       koffeinAnteil: 0,
       extraShotAnteil: 0,
     };
-    await schreiben('person', neu);
-    wer = neu.id;
-    neuerName = '';
-    personBlatt?.schliessen();
+    personFehler = '';
+    try {
+      await schreiben('person', neu);
+      wer = neu.id;
+      neuerName = '';
+      personBlatt?.schliessen();
+    } catch (e) {
+      personFehler = e instanceof Error ? e.message : String(e);
+    }
   }
 
   // ---- Was trinkt …? --------------------------------------------------------
@@ -155,7 +161,7 @@
     return positionen.filter((p) => p.getraenkId === getraenkId && p.personId === wer).length;
   }
 
-  async function getraenkAntippen(getraenkId: string) {
+  function getraenkAntippen(getraenkId: string) {
     fehler = '';
     if (!wer) {
       fehler = 'Erst eine Person anlegen.';
@@ -163,15 +169,6 @@
     }
     const koffein = koffeinVorschlag(getraenkId, wer);
     const kaffeeId = koffein ? bohnenVorschlag(getraenkId, koffein, wer) : undefined;
-    if (koffein && kaffeeId) {
-      try {
-        await positionSchreiben({ id: neueId(), personId: wer, getraenkId, kaffeeId, koffein, modifikatoren: [], ts: Date.now() });
-      } catch (e) {
-        fehler = e instanceof Error ? e.message : String(e);
-      }
-      return;
-    }
-    // Nicht raten (K25, mittlere Zeile): erst fragen, dann hinzufügen.
     entwurf = { personId: wer, getraenkId, koffein, kaffeeId, extraShot: false };
     blattPositionId = undefined;
     blattOffen = true;
@@ -309,6 +306,13 @@
     });
   }
 
+  /** Bei einer neuen Position zieht die Bohne mit; bei einer bestehenden erledigt das `blattAendern`. */
+  function koffeinWaehlen(koffein: Koffein) {
+    const d = blattDaten;
+    if (!d) return;
+    void blattAendern(blattPosition ? { koffein } : { koffein, kaffeeId: bohnenVorschlag(d.getraenkId, koffein, d.personId) });
+  }
+
   async function entwurfHinzufuegen() {
     const e = entwurf;
     if (!e?.koffein || !e.kaffeeId) return;
@@ -384,7 +388,7 @@
   <div class="getraenke" role="group" aria-label={wasFrage}>
     {#each getraenkeChips as g (g.id)}
       {@const anzahl = anzahlFuerWer(g.id)}
-      <button type="button" class="getraenk druck" class:gezaehlt={anzahl > 0} onclick={() => void getraenkAntippen(g.id)}>
+      <button type="button" class="getraenk druck" class:gezaehlt={anzahl > 0} onclick={() => getraenkAntippen(g.id)}>
         {g.name}{#if anzahl > 0}<span class="anzahl">×{anzahl}</span>{/if}
       </button>
     {/each}
@@ -428,8 +432,11 @@
 </div>
 {/if}
 
-<Sheet bind:this={personBlatt} bind:offen={personBlattOffen} titel="Person anlegen">
+<!-- „Abbrechen“, nicht „Fertig“: „Fertig“ schloss das Blatt und warf den
+     eingetippten Namen still weg (Julian, 28.12.2026). -->
+<Sheet bind:this={personBlatt} bind:offen={personBlattOffen} titel="Person anlegen" fertigText="Abbrechen">
   <Feld label="Vorname" modus="formular" bind:wert={neuerName} autocapitalize="words" onEnter={() => void personAnlegen()} />
+  {#if personFehler}<p class="fehler" role="alert">Nicht gespeichert: {personFehler}</p>{/if}
   <div class="blatt-knopf">
     <Knopf stufe="primaer" deaktiviert={!neuerName.trim()} onKlick={() => void personAnlegen()}>Anlegen</Knopf>
   </div>
@@ -441,30 +448,22 @@
       <p class="hinweis">Schon abgehakt — der Bezug ist gemacht.</p>
     {/if}
     <div class="blatt-felder">
-      <Blattliste>
-        <Schalter
-          label="Entkoffeiniert"
-          an={blattDaten.koffein === 'entkoffeiniert'}
-          meta={blattDaten.koffein === undefined ? 'noch offen — bitte wählen' : undefined}
+      <!-- Eine Wahl, nicht Schalter plus Chips: ein Schalter kann „noch
+           offen“ nicht zeigen (Julian, 28.12.2026). -->
+      <div>
+        <Auswahlchips
+          name="Koffein"
+          optionen={[{ wert: 'normal', label: 'Mit Koffein' }, { wert: 'entkoffeiniert', label: 'Entkoffeiniert' }]}
+          gewaehlt={blattDaten.koffein ? [blattDaten.koffein] : []}
+          pflicht
           deaktiviert={blattGesperrt}
-          onWahl={(a) => void blattAendern({ koffein: a ? 'entkoffeiniert' : 'normal', ...(blattPosition ? {} : { kaffeeId: undefined }) })}
+          onWahl={(w) => koffeinWaehlen(w[0] as Koffein)}
         />
-        {#if blattGetraenk.extraShotMoeglich}
+      </div>
+      {#if blattGetraenk.extraShotMoeglich}
+        <Blattliste>
           <Schalter label="Extra Shot" an={blattDaten.extraShot} deaktiviert={blattGesperrt} onWahl={(a) => void blattAendern({ extraShot: a })} />
-        {/if}
-      </Blattliste>
-      {#if !blattPosition && blattDaten.koffein === undefined}
-        <div class="koffein-wahl">
-          <Auswahlchips
-            name="Koffein"
-            optionen={[{ wert: 'normal', label: 'Mit Koffein' }, { wert: 'entkoffeiniert', label: 'Entkoffeiniert' }]}
-            gewaehlt={[]}
-            onWahl={(w) => {
-              const k = w[0] as Koffein | undefined;
-              if (k) void blattAendern({ koffein: k, kaffeeId: bohnenVorschlag(blattDaten!.getraenkId, k, blattDaten!.personId) });
-            }}
-          />
-        </div>
+        </Blattliste>
       {/if}
       {#if blattDaten.koffein}
         <Auswahl
@@ -627,9 +626,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--r4);
-  }
-  .koffein-wahl {
-    padding: 0 var(--r1);
   }
   .blatt-knopf {
     display: flex;

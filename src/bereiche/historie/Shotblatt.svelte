@@ -272,6 +272,9 @@
       {#if shot.ist.kt !== undefined}
         <Parameterkachel symbol="kessel" label="Kessel" wert={shot.ist.kt} einheit="°C" />
       {/if}
+      {#if shot.ist.temperatur !== undefined}
+        <Parameterkachel symbol="kessel" label="Temperatur" wert={shot.ist.temperatur} einheit="°C" />
+      {/if}
     </div>
   </div>
 
