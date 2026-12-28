@@ -19,7 +19,8 @@
  *   3. Klickwege aus E7 (Funktion e7): Begrüßung, untere Leiste, Bohne in der
  *      Kachel wechseln, Stift, „Passt“ mit Stern und Rückgängig ohne
  *      Snackbar, drei Getränke bestellen ohne verdeckte Liste, neue Packung
- *      Stufe 1 und 2 (die KI ist gemockt, nichts geht ins Netz).
+ *      Stufe 1 und 2 (die KI ist gemockt, nichts geht ins Netz), KI auf
+ *      Knopfdruck, Gussplan für den Hario Switch.
  *
  * Hell und dunkel, Bildschirme und E7-Wege laufen gleichzeitig, jeder in
  * seinem eigenen Browserkontext mit eigenem Bestand. Nur ein Teil:
@@ -925,6 +926,90 @@ async function e7(page, thema, { warte, geh, bestand, ueberlauf, bild }) {
   await fertig.click();
   await warte(1000);
   pruefe(await page.getByRole('dialog').getByText('Neue Packung, läuft zu langsam.').isVisible().catch(() => false), `[${thema}] Stufe 2 auch nach „Daneben“ in der Startkachel`);
+  await page.getByRole('dialog').getByRole('button', { name: 'Nicht jetzt' }).click();
+  await warte(900);
+
+  // ---- KI auf Knopfdruck (28.12.2026) -------------------------------------------------
+  await geh({ name: 'ki' });
+  await ueberlauf('ki-einstellungen');
+  await bild('ki-einstellungen');
+  await page.locator('button.zeile', { hasText: 'Dial-in-Vorschlag' }).click();
+  await warte(600);
+  await ueberlauf('ki-dialin-wann');
+  await page.getByRole('dialog').locator('button.zeile', { hasText: 'Auf Knopfdruck' }).last().click();
+  await warte(400);
+  await bild('ki-dialin-wann');
+  const modus = await bestand((b) => b.einstellungen.ki.funktionen.dialin);
+  pruefe(modus.an === true && modus.knopf === true, `[${thema}] Dial-in-Vorschlag lässt sich auf „Auf Knopfdruck“ stellen`, JSON.stringify(modus));
+  await page.getByRole('dialog').getByRole('button', { name: 'Fertig' }).click();
+  await warte(600);
+  await frisch();
+  await page.getByRole('button', { name: 'Anderes Getränk' }).click();
+  await page.locator('#anderes-getraenk').getByRole('button', { name: 'Cappuccino', exact: true }).click();
+  await warte(300);
+  const vorKnopf = anfragen.length;
+  await page.getByRole('button', { name: 'Daneben', exact: true }).click();
+  await warte(900);
+  const holen = page.getByRole('button', { name: 'Vorschlag holen' });
+  pruefe((await holen.isVisible()) && anfragen.length === vorKnopf, `[${thema}] Auf Knopfdruck: auch auf neuer Packung fragt nichts von selbst`);
+  await holen.click();
+  await warte(1000);
+  pruefe(anfragen.length === vorKnopf + 1 && (await page.getByRole('dialog').getByText('Neue Packung, läuft zu langsam.').isVisible()), `[${thema}] … und der Knopf am Shot holt die KI`);
+  await page.getByRole('dialog').getByRole('button', { name: 'Nicht jetzt' }).click();
+  await warte(900);
+  // Ein Vorschlag vom Regelwerk am Shot: die KI lässt sich dazuholen.
+  const regelShot = await page.evaluate(async () => {
+    const { bestand: b, schreiben } = await import('/src/bereiche/bestand.svelte.ts');
+    const s = JSON.parse(JSON.stringify([...b.shots].sort((x, y) => y.ts - x.ts)[0]));
+    await schreiben('shot', { ...s, vorschlag: { regelId: 'x', diagnose: 'Regel', empfehlungstext: 'Regel', zustand: 'abgelehnt', ts: Date.now(), quelle: 'regel' } });
+    return s.id;
+  });
+  await geh({ name: 'historieShot', shotId: regelShot });
+  await page.getByRole('button', { name: 'KI fragen' }).click();
+  await warte(1000);
+  pruefe(anfragen.length === vorKnopf + 2 && (await page.getByRole('dialog').getByText('Neue Packung, läuft zu langsam.').isVisible()), `[${thema}] „KI fragen“ holt die KI zu einem Regelwerk-Vorschlag dazu`);
+  await page.getByRole('dialog').getByRole('button', { name: 'Nicht jetzt' }).click();
+  await warte(900);
+
+  // ---- Gussplan für den Hario Switch (28.12.2026) ----------------------------------------
+  await page.evaluate(async (id) => {
+    const { bestand: b, schreiben } = await import('/src/bereiche/bestand.svelte.ts');
+    await schreiben('profil', { ...JSON.parse(JSON.stringify(b.profile.find((p) => p.id === id))), gussplanId: undefined });
+  }, po.profilId);
+  await geh({ name: 'profil', kaffeeId: po.kaffeeId, profilId: po.profilId });
+  const planTypen = () => bestand((b) => b.gusslpaene.at(-1).bausteine.map((x) => x.stellung ?? x.typ).join(' '));
+  await ueberlauf('gussplan-leer');
+  await page.getByRole('button', { name: /^Gussplan für den Switch anlegen/ }).click();
+  await warte(700);
+  pruefe((await planTypen()) === 'zu guss ziehen auf warten', `[${thema}] Switch-Plan: Ventil zu, Guss, Ziehen, Ventil auf`, await planTypen());
+  for (const schritt of ['Ventil', 'Ziehen lassen']) {
+    await page.getByRole('button', { name: '+ Schritt', exact: true }).click();
+    await warte(600);
+    if (schritt === 'Ventil') await ueberlauf('gussplan-hinzufuegen');
+    if (schritt === 'Ventil') await bild('gussplan-hinzufuegen');
+    await page.getByRole('dialog').locator('button.zeile', { hasText: schritt }).first().click();
+    await warte(900);
+    await ueberlauf(`gussplan-${schritt}`);
+    await bild(`gussplan-${schritt.split(' ')[0]}`);
+    const zu = page.getByRole('dialog').getByRole('button', { name: 'Fertig' });
+    pruefe(await zu.isVisible(), `[${thema}] ${schritt}: der neue Schritt öffnet sich gleich zum Einstellen`);
+    await zu.click();
+    await warte(700);
+  }
+  pruefe((await planTypen()) === 'zu guss ziehen auf warten zu ziehen', `[${thema}] Ventil und Ziehen lassen sich einbauen, das Ventil schlägt das Gegenteil vor`, await planTypen());
+  await page.getByText('Guss 1', { exact: true }).click();
+  await warte(600);
+  await page.getByRole('switch', { name: 'Andere Wassertemperatur' }).click();
+  await warte(500);
+  await ueberlauf('gussplan-guss-temperatur');
+  await bild('gussplan-guss-temperatur');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fertig' }).click();
+  await warte(700);
+  const gussTemp = await bestand((b) => b.gusslpaene.at(-1).bausteine.find((x) => x.typ === 'guss').temperaturAbweichend);
+  pruefe(gussTemp === po.temperatur, `[${thema}] Guss mit eigener Temperatur, Start beim Wert des Rezepts`, `${gussTemp}`);
+  await ueberlauf('gussplan-switch');
+  await page.getByText('Ziehen lassen').first().scrollIntoViewIfNeeded();
+  await bild('gussplan-switch');
 }
 
 main().catch((e) => {

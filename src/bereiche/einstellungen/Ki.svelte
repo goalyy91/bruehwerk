@@ -2,8 +2,9 @@
   // Einstellungen → KI (Lastenheft E4, Abschnitt 7, Mockup `A-E4-KI`).
   //
   // Oben die Kosten des Monats mit Balken bis zum App-Limit, dann die vier
-  // Funktionen (Name, Modell, Kosten, rechts Schalter; Antippen öffnet ein
-  // Blatt mit Modellwahl und — nur beim Dial-in — dem Auslöser), Grenzen,
+  // Funktionen (Name, Modell, Kosten, rechts wann sie fragt; Antippen öffnet
+  // ein Blatt mit „Wann?“ — automatisch, auf Knopfdruck, aus — und der
+  // Modellwahl), Grenzen,
   // Verbindung, und der Satz, was an die API geht.
   //
   // Kein Speichern-Knopf: jedes Feld speichert beim Verlassen (Feld
@@ -20,7 +21,7 @@
   import { kiLage, kiEinstellungenJetzt, kostenJetzt, kiEinstellungenAendern } from '../ki.svelte';
   import { zugangPruefen, zugangEntfernen, zugangLesen } from '../../daten/ki';
   import { KI_FUNKTIONEN, MODELL_IDS, MODELL_INFO, type KiFunktion, type ModellId } from '../../domain/ki/modelle';
-  import { FUNKTION_NAME, type DialinAusloeser } from '../../domain/ki/einstellungen';
+  import { FUNKTION_NAME, MODUS_NAME, kiModus, type DialinAusloeser, type KiModus } from '../../domain/ki/einstellungen';
   import { mitEinheit, zahl } from '../../domain/zahl';
 
   let { onZurueck }: { onZurueck: () => void } = $props();
@@ -47,15 +48,49 @@
     blattOffen = true;
   }
 
-  async function funktionSetzen(f: KiFunktion, teil: { an?: boolean; modell?: ModellId }) {
+  async function funktionSetzen(f: KiFunktion, teil: { modell: ModellId }) {
     await kiEinstellungenAendern((alt) => ({
       ...alt,
       funktionen: { ...alt.funktionen, [f]: { ...alt.funktionen[f], ...teil } },
     }));
   }
 
-  async function ausloeserSetzen(a: DialinAusloeser) {
-    await kiEinstellungenAendern((alt) => ({ ...alt, dialinAusloeser: a }));
+  interface WannOption {
+    readonly modus: KiModus;
+    /** Nur Dial-in: im Dial-in oder nach jedem „Daneben“. */
+    readonly ausloeser?: DialinAusloeser;
+    readonly titel: string;
+    readonly meta: string;
+  }
+  const AUS: WannOption = { modus: 'aus', titel: 'Aus', meta: 'Erscheint nicht' };
+  const WANN: Record<KiFunktion, readonly WannOption[]> = {
+    dialin: [
+      { modus: 'automatisch', ausloeser: 'knopf', titel: 'Automatisch im Dial-in', meta: 'Auch auf einer neuen Packung. Eingestellte Rezepte: auf Knopfdruck' },
+      { modus: 'automatisch', ausloeser: 'automatisch', titel: 'Automatisch bei jedem Daneben', meta: 'Auch bei eingestellten Rezepten' },
+      { modus: 'knopf', titel: 'Auf Knopfdruck', meta: 'Nie von selbst. „Vorschlag holen“ steht am Shot' },
+      { modus: 'aus', titel: 'Aus', meta: 'Das Regelwerk schlägt vor' },
+    ],
+    startwerte: [
+      { modus: 'automatisch', titel: 'Automatisch', meta: 'Sobald du einen Kaffee anlegst' },
+      { modus: 'knopf', titel: 'Auf Knopfdruck', meta: 'Im Rezept, solange es keinen Shot hat' },
+      AUS,
+    ],
+    muster: [
+      { modus: 'automatisch', titel: 'Automatisch', meta: 'Höchstens einmal pro Woche je Rezept' },
+      { modus: 'knopf', titel: 'Auf Knopfdruck', meta: 'Im Rezept, ab fünf Shots' },
+      AUS,
+    ],
+    verkostung: [{ modus: 'knopf', titel: 'Auf Knopfdruck', meta: 'Im Verkostungsbogen' }, AUS],
+  };
+  function istGewaehlt(f: KiFunktion, o: WannOption): boolean {
+    return kiModus(e, f) === o.modus && (o.ausloeser === undefined || e.dialinAusloeser === o.ausloeser);
+  }
+  async function wannSetzen(f: KiFunktion, o: WannOption) {
+    await kiEinstellungenAendern((alt) => ({
+      ...alt,
+      dialinAusloeser: o.ausloeser ?? alt.dialinAusloeser,
+      funktionen: { ...alt.funktionen, [f]: { ...alt.funktionen[f], an: o.modus !== 'aus', knopf: o.modus === 'knopf' } },
+    }));
   }
 
   // Verbindung
@@ -114,13 +149,12 @@
       titel={FUNKTION_NAME[f]}
       meta="{MODELL_INFO[e.funktionen[f].modell].name} · {euro(kosten.jeFunktion[f] ?? 0)}"
       onKlick={() => oeffnen(f)}
-      an={e.funktionen[f].an}
-      onSchalter={(an) => void funktionSetzen(f, { an })}
+      wert={MODUS_NAME[kiModus(e, f)]}
     />
   {/each}
 </Blattliste>
 <p class="erklaerung ausserhalb">
-  Dial-in aus: das Regelwerk schlägt vor. Die anderen aus: sie erscheinen nicht.
+  Auf Knopfdruck: die KI fragt nie von selbst, du holst sie am Shot oder im Rezept dazu.
 </p>
 
 <h2>Grenzen</h2>
@@ -205,6 +239,12 @@
 {#if blattFunktion}
   {@const f = blattFunktion}
   <Sheet bind:offen={blattOffen} titel={FUNKTION_NAME[f]}>
+    <h3 class="blatt-kopf">Wann?</h3>
+    <Blattliste>
+      {#each WANN[f] as o, i (i)}
+        <Zeile titel={o.titel} meta={o.meta} wert={istGewaehlt(f, o) ? '✓ gewählt' : undefined} chevron={false} onKlick={() => void wannSetzen(f, o)} />
+      {/each}
+    </Blattliste>
     <h3 class="blatt-kopf">Modell</h3>
     <Blattliste>
       {#each MODELL_IDS as m (m)}
@@ -217,26 +257,6 @@
         />
       {/each}
     </Blattliste>
-    {#if f === 'dialin'}
-      <h3 class="blatt-kopf">Nach dem Dial-in</h3>
-      <Blattliste>
-        <Zeile
-          titel="nur auf Knopfdruck"
-          meta="„Vorschlag holen“ nach einem Daneben"
-          wert={e.dialinAusloeser === 'knopf' ? '✓ gewählt' : undefined}
-          chevron={false}
-          onKlick={() => void ausloeserSetzen('knopf')}
-        />
-        <Zeile
-          titel="automatisch bei Daneben"
-          meta="wie im Dial-in"
-          wert={e.dialinAusloeser === 'automatisch' ? '✓ gewählt' : undefined}
-          chevron={false}
-          onKlick={() => void ausloeserSetzen('automatisch')}
-        />
-      </Blattliste>
-      <p class="erklaerung ausserhalb">Im Dial-in fragt Brühwerk nach jedem Daneben von selbst.</p>
-    {/if}
   </Sheet>
 {/if}
 

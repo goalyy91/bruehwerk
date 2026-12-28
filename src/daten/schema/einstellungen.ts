@@ -88,6 +88,8 @@ export const AppEinstellungen = z.object({
           z.enum(['dialin', 'startwerte', 'muster', 'verkostung']),
           z.object({
             an: z.boolean().optional(),
+            /** 28.12.2026 — an, fragt aber nie von selbst. */
+            knopf: z.boolean().optional(),
             modell: z.enum(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']).optional(),
           }),
         )

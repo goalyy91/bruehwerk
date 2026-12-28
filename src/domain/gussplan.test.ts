@@ -104,6 +104,28 @@ describe('bausteinZeile — dieselbe Formatierung fuer Editor und Ansicht', () =
     );
   });
 
+  it('Switch: Ventil, Ziehen und ein Guss mit anderer Temperatur', () => {
+    expect(bausteinZeile({ typ: 'ventil', stellung: 'zu' }, 'kumulativ')).toBe('schließen');
+    expect(bausteinZeile({ typ: 'ventil', stellung: 'auf' }, 'kumulativ')).toBe('öffnen');
+    expect(bausteinZeile({ typ: 'ziehen', dauer: 45 }, 'kumulativ')).toBe('45 s');
+    expect(bausteinZeile({ typ: 'ziehen', dauer: 120 }, 'kumulativ')).toBe('2:00 min');
+    expect(bausteinZeile({ typ: 'guss', zielmenge: 280, temperaturAbweichend: 70 }, 'kumulativ')).toBe('auf 280 g · 70 °C');
+  });
+
+  it('Switch-Schritte ändern das Wasser nicht, auch nicht beim Umrechnen', () => {
+    const plan = [
+      { typ: 'guss', zielmenge: 120 },
+      { typ: 'ventil', stellung: 'zu' },
+      { typ: 'guss', zielmenge: 280 },
+      { typ: 'ziehen', dauer: 60 },
+      { typ: 'ventil', stellung: 'auf' },
+    ] as const;
+    expect(gesamtwasser(plan, 'kumulativ')).toBe(280);
+    const je = umrechnen(plan as never, 'kumulativ', 'inkrementell');
+    expect(je[2]).toMatchObject({ zielmenge: 160 });
+    expect(gesamtwasser(je, 'inkrementell')).toBe(280);
+  });
+
   it('bypass: Menge, Temperatur nur wenn gesetzt', () => {
     expect(bausteinZeile({ typ: 'bypass', menge: 20 }, 'kumulativ')).toBe('20 g');
     expect(bausteinZeile({ typ: 'bypass', menge: 20, temperatur: 90 }, 'kumulativ')).toBe('20 g · 90 °C');

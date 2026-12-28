@@ -593,7 +593,7 @@ Ein Plan ist eine **Liste aus typisierten Schritten**. Jeder Baustein hat wenige
 
 #### Die Bausteine
 
-Recherchiert entlang dessen, was in der Pour-Over-Praxis tatsächlich als eigene Handlung beschrieben wird — und bewusst kurz gehalten. Sechs Typen decken praktisch jedes veröffentlichte Rezept ab:
+Recherchiert entlang dessen, was in der Pour-Over-Praxis tatsächlich als eigene Handlung beschrieben wird — und bewusst kurz gehalten. Sechs Typen decken praktisch jedes veröffentlichte V60-Rezept ab, zwei weitere kamen mit dem Hario Switch dazu:
 
 | Baustein | Felder | Wofür |
 | --- | --- | --- |
@@ -603,6 +603,8 @@ Recherchiert entlang dessen, was in der Pour-Over-Praxis tatsächlich als eigene
 | **Agitation** | Art: Schwenken · Rao Spin · Rühren · Klopfen | Eigener Schritt, weil er eigene Wirkung und eigene Risiken hat — nicht als Häkchen am Guss versteckt. |
 | **Warten** | bis Menge durchgelaufen *oder* feste Dauer | Drawdown. Die Stelle, an der der Plan auf die Realität wartet. |
 | **Bypass** | Menge · Temperatur | Wasser nach dem Brühen zugeben. Selten, aber wenn es fehlt, ist das Modell falsch. |
+| **Ventil** | schließen *oder* öffnen | Hario Switch (28.12.2026). Zu heißt Immersion, auf heißt Durchlauf; beides kann sich im selben Rezept abwechseln. |
+| **Ziehen lassen** | Dauer | Hario Switch. Der Kaffee steht bei geschlossenem Ventil im Wasser. Eigener Schritt, weil hier die Dauer der Wert ist, beim Warten der Durchlauf. |
 
 Beim *Muster* reichen drei Werte, die tatsächlich unterscheidbar sind: **Zentrum**, **Spirale**, **außen halten**. Feiner wird es nicht, weil feiner nicht mehr reproduzierbar ist — und alles, was du zusätzlich sagen willst, geht in die Notizzeile.
 
