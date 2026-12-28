@@ -58,7 +58,7 @@ describe('Einstellungen → KI', () => {
 
   it('Teilstand wird mit Vorgaben aufgefuellt', () => {
     const e = kiEinstellungen({ funktionen: { dialin: { modell: 'claude-sonnet-5-5' } }, limitEuro: 5 });
-    expect(e.funktionen.dialin).toEqual({ an: true, modell: 'claude-sonnet-5-5' });
+    expect(e.funktionen.dialin).toEqual({ an: true, knopf: false, modell: 'claude-sonnet-5-5' });
     expect(e.funktionen.verkostung.modell).toBe('claude-haiku-5-5');
     expect(e.limitEuro).toBe(5);
   });
@@ -74,6 +74,11 @@ describe('Einstellungen → KI', () => {
   });
 
   it('Ausloeser: im Dial-in immer automatisch, eingestellt nur, wenn so eingestellt', () => {
+    // 28.12.2026: „Auf Knopfdruck“ fragt nie von selbst, bleibt aber die KI.
+    const knopf = kiEinstellungen({ funktionen: { dialin: { knopf: true } }, dialinAusloeser: 'automatisch' });
+    expect(dialinAutomatisch('dialin', knopf)).toBe(false);
+    expect(dialinAutomatisch('eingefahren', knopf)).toBe(false);
+    expect(kiWeg(knopf, 'dialin', { verbunden: true, online: true, limitErreicht: false }).weg).toBe('ki');
     expect(dialinAutomatisch('dialin', KI_VORGABE)).toBe(true);
     expect(dialinAutomatisch('eingefahren', KI_VORGABE)).toBe(false);
     expect(dialinAutomatisch('eingefahren', kiEinstellungen({ dialinAusloeser: 'automatisch' }))).toBe(true);

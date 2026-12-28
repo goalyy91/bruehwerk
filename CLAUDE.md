@@ -302,7 +302,8 @@ derselben Röstung ist keine neue Packung. Nie beim Anlegen.
   und Drehzahl. Ohne Vergleich rät sie **keine** Richtung (der alte
   Chargenhinweis riet immer „feiner“). Das Rezept ändert sich dadurch nie.
 - **Stufe 2:** bis zum ersten „Passt“ auf der Packung kommt der
-  Dial-in-Vorschlag nach „Daneben“ von selbst, auch bei „Knopfdruck“.
+  Dial-in-Vorschlag nach „Daneben“ von selbst, auch bei eingestellten
+  Rezepten — außer die KI steht auf „Auf Knopfdruck“.
 
 ### Begrüßung — `domain/begruessung.ts` (E7)
 
@@ -547,6 +548,9 @@ getroffenen Annahmen in `docs/umbau/annahmen-e4.md`. Was man nicht
 - **Die Antwort wird geprüft, bevor sie etwas darf** (`domain/ki/dialin.ts`):
   höchstens zwei Änderungen, Werte auf der Skala und Schrittweite der Mühle,
   `alt` immer aus dem Rezept. Durchgefallen → Regelwerk.
+- **Drei Zustände je Funktion** (Julian, 28.12.2026, `kiModus`): automatisch,
+  auf Knopfdruck, aus. „Auf Knopfdruck“ fragt **nie** von selbst, auch nicht im
+  Dial-in oder auf neuer Packung; der Knopf steht am Shot bzw. im Rezept.
 - **Kein Vorschlag ist vorbelegt** (K12): „Nicht jetzt“ und „Übernehmen“ sind
   gleichwertig. Nach „Passt“ kommt nie ein Blatt — außer der Frage „Sitzt.
   Als Ausgangswert behalten?“ im Dial-in.

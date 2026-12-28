@@ -4,11 +4,19 @@
  */
 import { KI_FUNKTIONEN, STANDARD_MODELL, type KiFunktion, type ModellId } from './modelle';
 
+/** Fuer eingestellte Rezepte, solange die Funktion „automatisch“ laeuft. `knopf` = von selbst nur im Dial-in. */
 export type DialinAusloeser = 'knopf' | 'automatisch';
 
+/**
+ * Wann eine Funktion fragt (Julian, 28.12.2026): von selbst, nur wenn man
+ * es am Shot oder Rezept antippt, oder gar nicht. „Auf Knopfdruck“ heisst
+ * wirklich nie von selbst — auch nicht im Dial-in und auf neuer Packung.
+ */
+export type KiModus = 'automatisch' | 'knopf' | 'aus';
+
 export interface KiEinstellungen {
-  readonly funktionen: Readonly<Record<KiFunktion, { readonly an: boolean; readonly modell: ModellId }>>;
-  /** Nur fuer eingestellte Rezepte; im Dial-in fragt „Daneben“ immer automatisch. */
+  readonly funktionen: Readonly<Record<KiFunktion, { readonly an: boolean; readonly knopf: boolean; readonly modell: ModellId }>>;
+  /** Nur fuer eingestellte Rezepte; im Dial-in fragt „Daneben“ von selbst, ausser der Modus ist „knopf“. */
   readonly dialinAusloeser: DialinAusloeser;
   readonly limitEuro: number;
   readonly kursEuroJeDollar: number;
@@ -16,7 +24,7 @@ export interface KiEinstellungen {
 }
 
 export const KI_VORGABE: KiEinstellungen = {
-  funktionen: Object.fromEntries(KI_FUNKTIONEN.map((f) => [f, { an: true, modell: STANDARD_MODELL[f] }])) as KiEinstellungen['funktionen'],
+  funktionen: Object.fromEntries(KI_FUNKTIONEN.map((f) => [f, { an: true, knopf: false, modell: STANDARD_MODELL[f] }])) as KiEinstellungen['funktionen'],
   dialinAusloeser: 'knopf',
   limitEuro: 8,
   kursEuroJeDollar: 0.86,
@@ -24,7 +32,7 @@ export const KI_VORGABE: KiEinstellungen = {
 };
 
 type Teilweise = {
-  funktionen?: Partial<Record<KiFunktion, { an?: boolean; modell?: ModellId }>>;
+  funktionen?: Partial<Record<KiFunktion, { an?: boolean; knopf?: boolean; modell?: ModellId }>>;
   dialinAusloeser?: DialinAusloeser;
   limitEuro?: number;
   kursEuroJeDollar?: number;
@@ -38,7 +46,11 @@ export function kiEinstellungen(roh: Teilweise | undefined): KiEinstellungen {
     funktionen: Object.fromEntries(
       KI_FUNKTIONEN.map((name) => [
         name,
-        { an: f[name]?.an ?? KI_VORGABE.funktionen[name].an, modell: f[name]?.modell ?? KI_VORGABE.funktionen[name].modell },
+        {
+          an: f[name]?.an ?? KI_VORGABE.funktionen[name].an,
+          knopf: f[name]?.knopf ?? KI_VORGABE.funktionen[name].knopf,
+          modell: f[name]?.modell ?? KI_VORGABE.funktionen[name].modell,
+        },
       ]),
     ) as KiEinstellungen['funktionen'],
     dialinAusloeser: roh?.dialinAusloeser ?? KI_VORGABE.dialinAusloeser,
@@ -46,6 +58,13 @@ export function kiEinstellungen(roh: Teilweise | undefined): KiEinstellungen {
     kursEuroJeDollar: roh?.kursEuroJeDollar ?? KI_VORGABE.kursEuroJeDollar,
     ohneNetzRegelwerk: roh?.ohneNetzRegelwerk ?? KI_VORGABE.ohneNetzRegelwerk,
   };
+}
+
+/** Die Verkostung hat nie etwas von selbst getan — sie kennt nur „auf Knopfdruck“ und „aus“. */
+export function kiModus(e: KiEinstellungen, funktion: KiFunktion): KiModus {
+  const f = e.funktionen[funktion];
+  if (!f.an) return 'aus';
+  return f.knopf || funktion === 'verkostung' ? 'knopf' : 'automatisch';
 }
 
 export type KiWeg =
@@ -72,11 +91,18 @@ export function kiWeg(
 /**
  * Lastenheft 2, „Auslöser Dial-in“: im Dial-in automatisch nach jedem
  * „Daneben“; eingestellt nur auf Knopfdruck, ausser die Einstellung sagt
- * „automatisch bei Daneben“.
+ * „automatisch bei Daneben“. Im Modus „auf Knopfdruck“ nie.
  */
 export function dialinAutomatisch(modus: 'dialin' | 'eingefahren', e: KiEinstellungen): boolean {
+  if (kiModus(e, 'dialin') === 'knopf') return false;
   return modus === 'dialin' || e.dialinAusloeser === 'automatisch';
 }
+
+export const MODUS_NAME: Readonly<Record<KiModus, string>> = {
+  automatisch: 'Automatisch',
+  knopf: 'Auf Knopfdruck',
+  aus: 'Aus',
+};
 
 /** Die vier Funktionen, wie sie in Einstellungen → KI heißen (Lastenheft 7). */
 export const FUNKTION_NAME: Readonly<Record<KiFunktion, string>> = {

@@ -222,7 +222,7 @@ function pruefeSpielraumTyp(s: z.infer<typeof SpielraumSchema>): Spielraum {
 void pruefeSpielraumTyp;
 
 /**
- * Sechs typisierte Bausteine — "Pour Over: der Gussplan" in docs/konzept.md,
+ * Acht typisierte Bausteine (Ventil und Ziehen kamen mit dem Hario Switch) — "Pour Over: der Gussplan" in docs/konzept.md,
  * Abschnitt "Bausteine mit Notizzeile". Jeder traegt zusaetzlich `notiz`
  * fuer das, was kein Feld abdeckt.
  *
@@ -279,6 +279,20 @@ const BausteinBypass = z.object({
   notiz: z.string().optional(),
 });
 
+/** Hario Switch (28.12.2026): Ventil im Tropfer. Zu = Immersion, auf = Durchlauf. */
+const BausteinVentil = z.object({
+  typ: z.literal('ventil'),
+  stellung: z.enum(['zu', 'auf']),
+  notiz: z.string().optional(),
+});
+
+/** Ziehen lassen bei geschlossenem Ventil — anders als `warten` immer mit Dauer. */
+const BausteinZiehen = z.object({
+  typ: z.literal('ziehen'),
+  dauer: z.number().nonnegative(),
+  notiz: z.string().optional(),
+});
+
 /** Altbestand — Notion-Migration und alles vor der Typisierung. */
 const BausteinFrei = z.object({
   typ: z.literal('frei'),
@@ -295,6 +309,8 @@ export const GussBaustein = z.discriminatedUnion('typ', [
   BausteinAgitation,
   BausteinWarten,
   BausteinBypass,
+  BausteinVentil,
+  BausteinZiehen,
   BausteinFrei,
 ]);
 export type GussBaustein = z.infer<typeof GussBaustein>;

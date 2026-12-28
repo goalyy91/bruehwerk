@@ -28,7 +28,7 @@
   import Knopf from '../../muster/Knopf.svelte';
   import { untereAktion } from '../../muster/untereAktion';
   import { kiVorschlagAnzeige } from '../../domain/ki/dialin';
-  import { ausShotVorschlag, dialinFragtAutomatisch, vorschlagAblehnen, vorschlagUebernehmen } from '../ki.svelte';
+  import { ausShotVorschlag, dialinFragtAutomatisch, vorschlagAblehnen, vorschlagUebernehmen, wegFuer } from '../ki.svelte';
 
   let { shotId, onZurueck, onOeffnenVerkostung }: { shotId: string; onZurueck: () => void; onOeffnenVerkostung: () => void } = $props();
 
@@ -156,7 +156,13 @@
     !!shot && !!profil && !bestand.shots.some((s) => s.profilId === shot.profilId && s.ts > shot.ts) && dialinFragtAutomatisch(profil, shot),
   );
 
+  // 28.12.2026: steht am Shot nur ein Vorschlag vom Regelwerk (KI war aus,
+  // offline, am Limit), lässt sich die KI hier nachträglich dazuholen.
+  const kiFragbar = $derived(!!shot?.vorschlag && shot.vorschlag.quelle !== 'llm' && shot.vorschlag.zustand !== 'uebernommen' && wegFuer('dialin').weg === 'ki');
+
   let blattOffen = $state(false);
+  /** Neues Blatt je „KI fragen“ — das alte hält sonst sein erstes Ergebnis fest. */
+  let blattNr = $state(0);
   async function vorschlagHolen() {
     try {
       await befundeSichern();
@@ -334,6 +340,11 @@
           />
         </div>
       {/if}
+      {#if kiFragbar}
+        <div class="knopfreihe">
+          <Knopf stufe="sekundaer" onKlick={() => { blattNr += 1; void vorschlagHolen(); }}>KI fragen</Knopf>
+        </div>
+      {/if}
       {#if fehler}<p class="fehler">{fehler}</p>{/if}
     </div>
   {:else if shot.befunde.length > 0 || shot.vorschlag}
@@ -382,7 +393,9 @@
     <p class="freitext">„{shot.freitext}“</p>
   {/if}
 
-  <DialinBlatt bind:offen={blattOffen} {shot} />
+  {#key blattNr}
+    <DialinBlatt bind:offen={blattOffen} {shot} />
+  {/key}
 {/if}
 
 <style>

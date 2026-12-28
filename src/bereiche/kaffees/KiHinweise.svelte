@@ -9,10 +9,16 @@
   //                            nur, wenn das Modell es nahelegt und das
   //                            Rezept eingestellt ist.
   //
+  // Im Modus „auf Knopfdruck“ steht hier je Funktion eine Zeile zum Anfordern
+  // (28.12.2026): Startwerte, solange das Rezept keinen Shot hat; Muster ab
+  // fünf Shots.
   // Ist die Funktion ausgeschaltet, steht hier nichts (Lastenheft 2).
   import Blattliste from '../../muster/Blattliste.svelte';
+  import Zeile from '../../muster/Zeile.svelte';
+  import { bestand } from '../bestand.svelte';
+  import { MUSTER_MIN_NEUE_SHOTS } from '../../domain/ki/weitere';
   import Knopf from '../../muster/Knopf.svelte';
-  import { funktionAn, startwerteUebernehmen, startwerteAblehnen, musterGesehen, dialinNeuStarten } from '../ki.svelte';
+  import { funktionAn, modusFuer, musterHolen, rueckfallSatz, startwerteHolen, type KiAusgang, startwerteUebernehmen, startwerteAblehnen, musterGesehen, dialinNeuStarten } from '../ki.svelte';
   import { parameterName, wertText } from '../../domain/ki/dialin';
   import { mitEinheit } from '../../domain/zahl';
   import { alsMinutenSekunden } from '../../domain/zeit';
@@ -27,6 +33,28 @@
   const muster = $derived(
     profil.kiMuster?.satz && !profil.kiMuster.gesehen && funktionAn('muster') ? profil.kiMuster : undefined,
   );
+
+  const anzahlShots = $derived(bestand.shots.filter((s) => s.profilId === profil.id).length);
+  const startwerteKnopf = $derived(!startwerte && anzahlShots === 0 && modusFuer('startwerte') === 'knopf');
+  const musterKnopf = $derived(!muster && anzahlShots >= MUSTER_MIN_NEUE_SHOTS && modusFuer('muster') === 'knopf');
+
+  let laeuft = $state(false);
+  let meldung = $state('');
+  async function anfordern(hole: () => Promise<KiAusgang>, nichts: string) {
+    if (laeuft) return;
+    laeuft = true;
+    meldung = '';
+    try {
+      const a = await hole();
+      if (a === 'nichts') meldung = nichts;
+      // Der Offline-Satz verspricht ein Nachholen, das es nur im Dial-in gibt.
+      else if (a !== 'ok') meldung = a === 'offline' ? 'Kein Netz.' : (rueckfallSatz(a) ?? '');
+    } catch (e) {
+      meldung = e instanceof Error ? e.message : String(e);
+    } finally {
+      laeuft = false;
+    }
+  }
 
   const startwerteText = $derived.by(() => {
     if (!startwerte) return '';
@@ -80,6 +108,22 @@
   </section>
 {/if}
 
+{#if startwerteKnopf || musterKnopf || meldung}
+  <section class="ki-hinweis" aria-label="KI fragen">
+    {#if startwerteKnopf || musterKnopf}
+      <Blattliste>
+        {#if startwerteKnopf}
+          <Zeile titel={laeuft ? 'Überlege …' : 'Startwerte vorschlagen lassen'} akzent chevron={false} deaktiviert={laeuft} onKlick={() => void anfordern(() => startwerteHolen(profil.kaffeeId, profil.id), 'Dazu habe ich keinen Vorschlag.')} />
+        {/if}
+        {#if musterKnopf}
+          <Zeile titel={laeuft ? 'Schaue mir deine Shots an …' : 'Nach einem Muster schauen'} akzent chevron={false} deaktiviert={laeuft} onKlick={() => void anfordern(() => musterHolen(profil), 'Mir fällt kein Muster auf.')} />
+        {/if}
+      </Blattliste>
+    {/if}
+    {#if meldung}<p class="meta meldung" role="status">{meldung}</p>{/if}
+  </section>
+{/if}
+
 <style>
   .ki-hinweis {
     margin: 0 0 var(--r4);
@@ -92,6 +136,9 @@
     font-size: var(--fs-meta);
     color: var(--gedaempft);
     margin: 0 0 var(--r1);
+  }
+  .meldung {
+    margin-top: var(--r2);
   }
   .werte {
     font-family: var(--schrift-sans);

@@ -15,10 +15,11 @@ import { bestand, schreiben } from './bestand.svelte';
 import { melden } from '../muster/snackbar.svelte';
 import { suchtAufNeuerPackung } from './vorschlag';
 import { neueId } from '../daten/id';
+import type { ModellId } from '../domain/ki/modelle';
 import { kiAnfrage, istOnline, zugangBeobachten, zugangLesen, zugangPruefen, type KiFehlergrund, type KiZugang } from '../daten/ki';
 import type { Shot, Vorschlag } from '../daten/schema';
 import type { SammlungWert } from '../daten/ablage';
-import { kiEinstellungen, kiWeg, dialinAutomatisch, type KiEinstellungen, type KiWeg } from '../domain/ki/einstellungen';
+import { kiEinstellungen, kiWeg, dialinAutomatisch, type KiEinstellungen, type KiWeg, kiModus, type KiModus } from '../domain/ki/einstellungen';
 import { monatskosten, limitErreicht, monatsBeginn, type Monatskosten } from '../domain/ki/kosten';
 import type { KiFunktion, Nutzung } from '../domain/ki/modelle';
 import {
@@ -100,6 +101,11 @@ export function wegFuer(funktion: KiFunktion): KiWeg {
 /** Ist die Funktion überhaupt sichtbar? Aus = nicht sichtbar (Lastenheft 2, außer Dial-in). */
 export function funktionAn(funktion: KiFunktion): boolean {
   return kiEinstellungenJetzt().funktionen[funktion].an;
+}
+
+/** Automatisch, auf Knopfdruck oder aus (domain/ki/einstellungen.ts). */
+export function modusFuer(funktion: KiFunktion): KiModus {
+  return kiModus(kiEinstellungenJetzt(), funktion);
 }
 
 export async function kiEinstellungenAendern(aenderung: (e: KiEinstellungen) => KiEinstellungen): Promise<void> {
@@ -214,9 +220,10 @@ export type RueckfallGrund = Exclude<KiWeg, { weg: 'ki' }>['grund'] | KiFehlergr
  * Wann der Vorschlag nach „Daneben“ von selbst kommt — Rezept im Dial-in,
  * die Einstellung sagt „automatisch“, oder (E7, Stufe 2) der Shot sucht noch
  * auf einer neuen Packung. Woher er kommt, entscheiden weiter KI-Schalter,
- * Limit und Rueckfall (dialinVorschlagHolen).
+ * Limit und Rueckfall (dialinVorschlagHolen). Modus „auf Knopfdruck“: nie.
  */
 export function dialinFragtAutomatisch(profil: Profil, shot: Shot): boolean {
+  if (modusFuer('dialin') === 'knopf') return false;
   return dialinAutomatisch(profil.modus, kiEinstellungenJetzt()) || suchtAufNeuerPackung(shot);
 }
 
@@ -383,6 +390,8 @@ export function ausShotVorschlag(v: Vorschlag): DialinVorschlag {
 export async function vorschlagAmShotAblegen(shotId: string, e: DialinErgebnis & { art: 'vorschlag' }): Promise<void> {
   const shot = bestand.shots.find((s) => s.id === shotId);
   if (!shot) return;
+  // Ein Rückfall des Regelwerks überschreibt keine schon getroffene Entscheidung.
+  if (e.vorschlag.quelle === 'regel' && shot.vorschlag && shot.vorschlag.zustand !== 'offen') return;
   const nachholen = e.vorschlag.quelle === 'regel' && (e.rueckfall === 'offline' || e.rueckfall === 'zeit' || e.rueckfall === 'server');
   await schreiben('shot', { ...shot, vorschlag: alsShotVorschlag(e.vorschlag, 'offen', { modell: e.modell, nachholen }) });
 }
@@ -479,18 +488,25 @@ function letzterShot(profilId: string): Shot | undefined {
 /* 4.2 Startwerte neuer Kaffee                                         */
 /* ------------------------------------------------------------------ */
 
+/** Was eine angeforderte Anfrage gebracht hat: etwas, nichts, oder den Grund, warum sie nicht lief. */
+export type KiAusgang = 'ok' | 'nichts' | RueckfallGrund;
+
 /**
  * Nach dem Anlegen eines Kaffees: je Rezept Startwerte, als offener
  * Vorschlag am Rezept (profil.kiStartwerte). Läuft im Hintergrund; ohne KI
- * passiert nichts („Ohne KI: wie heute“).
+ * passiert nichts („Ohne KI: wie heute“). Mit `nurProfilId` nur für ein
+ * Rezept — der Knopf im Rezept (Modus „auf Knopfdruck“).
  */
-export async function startwerteHolen(kaffeeId: string): Promise<void> {
+export async function startwerteHolen(kaffeeId: string, nurProfilId?: string): Promise<KiAusgang> {
   const weg = wegFuer('startwerte');
-  if (weg.weg !== 'ki') return;
+  if (weg.weg !== 'ki') {
+    if (weg.grund === 'limit' && nurProfilId) limitHinweisEinmal();
+    return weg.grund;
+  }
   const kaffee = bestand.kaffees.find((k) => k.id === kaffeeId);
-  if (!kaffee) return;
-  const profile = bestand.profileVon(kaffeeId);
-  if (profile.length === 0) return;
+  if (!kaffee) return 'nichts';
+  const profile = bestand.profileVon(kaffeeId).filter((p) => !nurProfilId || p.id === nurProfilId);
+  if (profile.length === 0) return 'nichts';
   const rezepte: StartRezept[] = profile.map((p) => ({
     rezeptId: p.id,
     zubereitung: zubereitungName(p),
@@ -512,9 +528,10 @@ export async function startwerteHolen(kaffeeId: string): Promise<void> {
   const antwort = await kiAnfrage('startwerte', weg.modell, kontext);
   if (antwort.art === 'fehler') {
     if (antwort.nutzung) await nutzungBuchen('startwerte', antwort.nutzung);
-    return;
+    return antwort.grund;
   }
   await nutzungBuchen('startwerte', antwort.nutzung);
+  let geschrieben = false;
   for (const s of pruefeStartwerte(antwort.ergebnis, rezepte)) {
     const p = bestand.profile.find((x) => x.id === s.rezeptId);
     if (!p || bestand.shots.some((x) => x.profilId === p.id)) continue; // schon geloggt — zu spaet fuer Startwerte
@@ -522,7 +539,9 @@ export async function startwerteHolen(kaffeeId: string): Promise<void> {
       ...p,
       kiStartwerte: { ziel: s.ziel, begruendung: s.begruendung, zustand: 'offen', ts: Date.now(), modell: antwort.nutzung.modell },
     });
+    geschrieben = true;
   }
+  return geschrieben ? 'ok' : 'nichts';
 }
 
 /** „Übernehmen“: Startwerte werden Ziel, Herkunft geschätzt (K54). */
@@ -546,9 +565,43 @@ export async function startwerteAblehnen(profil: Profil): Promise<void> {
 
 let musterLaeuft = false;
 
+/** Ein Blick auf ein Rezept: fragt, bucht, legt den Satz (oder keinen) ab. */
+async function musterFuer(p: Profil, kaffee: SammlungWert['kaffee'], modell: ModellId, jetzt: number): Promise<KiAusgang> {
+  const kontext = baueMusterKontext({
+    jetzt,
+    kaffee: { name: kaffee.name, roester: kaffee.roester },
+    packung: packungVon(kaffee),
+    rezept: rezeptKern(p),
+    zubereitung: zubereitungName(p),
+    shots: bestand.shots.filter((s) => s.profilId === p.id).map(shotKern),
+  });
+  const antwort = await kiAnfrage('muster', modell, kontext);
+  if (antwort.art === 'fehler') {
+    if (antwort.nutzung) await nutzungBuchen('muster', antwort.nutzung);
+    return antwort.grund;
+  }
+  await nutzungBuchen('muster', antwort.nutzung);
+  const m = pruefeMuster(antwort.ergebnis);
+  const aktuell = bestand.profile.find((x) => x.id === p.id);
+  if (!aktuell) return 'nichts';
+  await schreiben('profil', { ...aktuell, kiMuster: { ts: jetzt, satz: m?.satz, dialinNeu: m?.dialinNeu || undefined } });
+  return m?.satz ? 'ok' : 'nichts';
+}
+
+/** Der Knopf im Rezept (Modus „auf Knopfdruck“) — ohne Wochenabstand. */
+export async function musterHolen(profil: Profil): Promise<KiAusgang> {
+  const weg = wegFuer('muster');
+  if (weg.weg !== 'ki') {
+    if (weg.grund === 'limit') limitHinweisEinmal();
+    return weg.grund;
+  }
+  const kaffee = bestand.kaffees.find((k) => k.id === profil.kaffeeId);
+  return kaffee ? musterFuer(profil, kaffee, weg.modell, Date.now()) : 'nichts';
+}
+
 /** Beim App-Start: je aktivem Rezept höchstens einmal pro Woche. Still, keine Unterbrechung. */
 export async function musterPruefen(jetzt = Date.now()): Promise<void> {
-  if (musterLaeuft) return;
+  if (musterLaeuft || modusFuer('muster') !== 'automatisch') return;
   const weg = wegFuer('muster');
   if (weg.weg !== 'ki') return;
   musterLaeuft = true;
@@ -559,24 +612,8 @@ export async function musterPruefen(jetzt = Date.now()): Promise<void> {
       const shots = bestand.shots.filter((s) => s.profilId === p.id);
       if (!musterFaellig(p.kiMuster?.ts, shots.map((s) => s.ts), jetzt)) continue;
       if (wegFuer('muster').weg !== 'ki') return; // Limit kann unterwegs fallen
-      const kontext = baueMusterKontext({
-        jetzt,
-        kaffee: { name: kaffee.name, roester: kaffee.roester },
-        packung: packungVon(kaffee),
-        rezept: rezeptKern(p),
-        zubereitung: zubereitungName(p),
-        shots: shots.map(shotKern),
-      });
-      const antwort = await kiAnfrage('muster', weg.modell, kontext);
-      if (antwort.art === 'fehler') {
-        if (antwort.nutzung) await nutzungBuchen('muster', antwort.nutzung);
-        return;
-      }
-      await nutzungBuchen('muster', antwort.nutzung);
-      const m = pruefeMuster(antwort.ergebnis);
-      const aktuell = bestand.profile.find((x) => x.id === p.id);
-      if (!aktuell) continue;
-      await schreiben('profil', { ...aktuell, kiMuster: { ts: jetzt, satz: m?.satz, dialinNeu: m?.dialinNeu || undefined } });
+      const ausgang = await musterFuer(p, kaffee, weg.modell, jetzt);
+      if (ausgang !== 'ok' && ausgang !== 'nichts') return;
     }
   } finally {
     musterLaeuft = false;

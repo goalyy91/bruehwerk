@@ -4,18 +4,7 @@ import { _datenbankZuruecksetzen } from '../daten/db';
 import { alle } from '../daten/ablage';
 import { _kiUmgebungSetzen } from '../daten/ki';
 import { bestand, schreiben } from './bestand.svelte';
-import {
-  kiLage,
-  dialinVorschlagHolen,
-  regelDialin,
-  vorschlagUebernehmen,
-  vorschlagAblehnen,
-  ausShotVorschlag,
-  uebernommenerVorschlag,
-  offenerVorschlag,
-  vorschlagAmShotAblegen,
-  nachholen,
-} from './ki.svelte';
+import { kiLage, dialinVorschlagHolen, regelDialin, vorschlagUebernehmen, vorschlagAblehnen, ausShotVorschlag, uebernommenerVorschlag, offenerVorschlag, vorschlagAmShotAblegen, nachholen, dialinFragtAutomatisch, musterHolen, musterPruefen } from './ki.svelte';
 import { snackbar, rueckgaengigAusloesen, verwerfen } from '../muster/snackbar.svelte';
 import { MUEHLE_SCULPTOR, BRUEHGERAET_MOZZAFIATO, SETUP_ESPRESSO, SYMPTOME_STAMM } from '../daten/stammdaten';
 import type { Shot, Profil, Kaffee } from '../daten/schema';
@@ -225,6 +214,27 @@ describe('KI im Dial-in (E4)', () => {
     if (e.art !== 'vorschlag') throw new Error('erwartet Vorschlag');
     await vorschlagAmShotAblegen('s1', e);
     expect(offenerVorschlag('p1')?.vorschlag.diagnose).toBe('Sauer und zu schnell – unterextrahiert');
+  });
+
+  it('Auf Knopfdruck: fragt im Dial-in nicht von selbst, der Knopf holt trotzdem die KI', async () => {
+    kiAntwortet(GUTE_ANTWORT);
+    await schreiben('shot', shot('s1', T0));
+    const imDialin = { ...PROFIL, modus: 'dialin' as const };
+    expect(dialinFragtAutomatisch(imDialin, bestand.shots[0]!)).toBe(true);
+    bestand.einstellungen = { ki: { funktionen: { dialin: { knopf: true } } } } as never;
+    expect(dialinFragtAutomatisch(imDialin, bestand.shots[0]!)).toBe(false);
+    const e = await dialinVorschlagHolen(bestand.shots[0]!);
+    expect(e).toMatchObject({ art: 'vorschlag', vorschlag: { quelle: 'llm' } });
+  });
+
+  it('Muster auf Knopfdruck: nichts beim Start, eine Anfrage beim Antippen', async () => {
+    kiAntwortet({ satz: 'Seit zwei Wochen laufen deine Shots schneller.', dialinNeu: false });
+    for (let i = 0; i < 6; i++) await schreiben('shot', shot(`m${i}`, T0 + i));
+    bestand.einstellungen = { ki: { funktionen: { muster: { knopf: true } } } } as never;
+    await musterPruefen(T0 + 100);
+    expect(anfragen).toBe(0);
+    await musterHolen(bestand.profile[0]!);
+    expect(anfragen).toBe(1);
   });
 
   it('Nachholen: offline abgelegter Regelwerk-Vorschlag wird durch die KI ersetzt, solange der Shot der letzte ist', async () => {

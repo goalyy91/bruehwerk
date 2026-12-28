@@ -23,6 +23,7 @@
  */
 
 import { zahl } from './zahl';
+import { alsMinutenSekunden } from './zeit';
 
 export type Lesart = 'kumulativ' | 'inkrementell';
 
@@ -38,10 +39,12 @@ export type WartenModus = 'bis-durchgelaufen' | 'feste-dauer';
 export type GussplanBaustein =
   | { readonly typ: 'vorbereiten'; readonly filterSpuelen?: boolean; readonly gefaessVorwaermen?: boolean; readonly notiz?: string }
   | { readonly typ: 'bloom'; readonly menge: number; readonly dauer?: number; readonly notiz?: string }
-  | { readonly typ: 'guss'; readonly zielmenge: number; readonly dauer?: number; readonly muster?: GussMuster; readonly notiz?: string }
+  | { readonly typ: 'guss'; readonly zielmenge: number; readonly dauer?: number; readonly muster?: GussMuster; readonly temperaturAbweichend?: number; readonly notiz?: string }
   | { readonly typ: 'agitation'; readonly art?: AgitationArt; readonly notiz?: string }
   | { readonly typ: 'warten'; readonly modus?: WartenModus; readonly dauer?: number; readonly notiz?: string }
   | { readonly typ: 'bypass'; readonly menge: number; readonly temperatur?: number; readonly notiz?: string }
+  | { readonly typ: 'ventil'; readonly stellung: 'zu' | 'auf'; readonly notiz?: string }
+  | { readonly typ: 'ziehen'; readonly dauer: number; readonly notiz?: string }
   | { readonly typ: 'frei'; readonly menge: number; readonly dauer?: number; readonly rolle?: string };
 
 /** Regel 8/Sprache: lesbare Labels statt der rohen Typ-Werte im Zeilenkopf. */
@@ -52,6 +55,8 @@ export const BAUSTEIN_LABEL: Record<GussplanBaustein['typ'], string> = {
   agitation: 'Agitation',
   warten: 'Warten',
   bypass: 'Bypass',
+  ventil: 'Ventil',
+  ziehen: 'Ziehen lassen',
   frei: 'Frei (Migration)',
 };
 
@@ -72,7 +77,7 @@ export function bausteinZeile(b: GussplanBaustein, lesart: Lesart): string {
     case 'bloom':
       return `${zahl(b.menge)} g${b.dauer !== undefined ? ` · ${zahl(b.dauer)} s` : ''}`;
     case 'guss':
-      return `${lesart === 'kumulativ' ? 'auf' : '+'} ${zahl(b.zielmenge)} g${b.dauer ? ` · ${zahl(b.dauer)} s` : ''}${b.muster ? ` · ${b.muster}` : ''}`;
+      return `${lesart === 'kumulativ' ? 'auf' : '+'} ${zahl(b.zielmenge)} g${b.dauer ? ` · ${zahl(b.dauer)} s` : ''}${b.muster ? ` · ${b.muster}` : ''}${b.temperaturAbweichend !== undefined ? ` · ${zahl(b.temperaturAbweichend)} °C` : ''}`;
     case 'agitation':
       return b.art ?? '—';
     case 'warten':
@@ -84,6 +89,10 @@ export function bausteinZeile(b: GussplanBaustein, lesart: Lesart): string {
       return b.notiz ? `bis ${b.notiz}` : 'bis';
     case 'bypass':
       return `${zahl(b.menge)} g${b.temperatur ? ` · ${zahl(b.temperatur)} °C` : ''}`;
+    case 'ventil':
+      return b.stellung === 'zu' ? 'schließen' : 'öffnen';
+    case 'ziehen':
+      return b.dauer < 60 ? `${zahl(b.dauer)} s` : `${alsMinutenSekunden(b.dauer)} min`;
     case 'frei':
       return `${b.rolle ?? 'Baustein'}${b.menge ? ` · ${zahl(b.menge)} g` : ''}${b.dauer ? ` · ${zahl(b.dauer)} s` : ''}`;
   }

@@ -104,7 +104,7 @@
     }
   }
 
-  async function gussplanAnlegen() {
+  async function gussplanAnlegen(art: 'durchlauf' | 'switch' = 'durchlauf') {
     if (!profil) return;
     speicherFehler = undefined;
     const neu: Gussplan = {
@@ -112,12 +112,21 @@
       name: bestand.rezeptName(profil),
       gesamtwasser: profil.ziel.output || 1,
       lesart: 'kumulativ',
-      bausteine: [
-        { typ: 'bloom', menge: Math.round(profil.ziel.input * 2), dauer: 30 },
-        { typ: 'guss', zielmenge: Math.round(profil.ziel.output * 0.5) },
-        { typ: 'guss', zielmenge: profil.ziel.output },
-        { typ: 'warten', modus: 'bis-durchgelaufen' },
-      ],
+      bausteine:
+        art === 'switch'
+          ? [
+              { typ: 'ventil', stellung: 'zu' },
+              { typ: 'guss', zielmenge: profil.ziel.output },
+              { typ: 'ziehen', dauer: 120 },
+              { typ: 'ventil', stellung: 'auf' },
+              { typ: 'warten', modus: 'bis-durchgelaufen' },
+            ]
+          : [
+              { typ: 'bloom', menge: Math.round(profil.ziel.input * 2), dauer: 30 },
+              { typ: 'guss', zielmenge: Math.round(profil.ziel.output * 0.5) },
+              { typ: 'guss', zielmenge: profil.ziel.output },
+              { typ: 'warten', modus: 'bis-durchgelaufen' },
+            ],
     };
     try {
       await schreiben('gussplan', neu);
@@ -190,12 +199,15 @@
 
   // ---- Hinzufügen ---------------------------------------------------------
   let neuOffen = $state(false);
+  let danachOeffnen: string | undefined;
   let neuBlatt = $state<Sheet | undefined>();
   const NEU: { typ: GussBaustein['typ']; titel: string; meta: string }[] = [
     { typ: 'bloom', titel: 'Bloom', meta: 'Vorquellen' },
     { typ: 'guss', titel: 'Guss', meta: 'Wasser bis Zielmenge' },
     { typ: 'agitation', titel: 'Agitation', meta: 'Schwenken, Rühren' },
     { typ: 'warten', titel: 'Warten', meta: 'Durchlaufen lassen' },
+    { typ: 'ventil', titel: 'Ventil', meta: 'Switch: schließen oder öffnen' },
+    { typ: 'ziehen', titel: 'Ziehen lassen', meta: 'Switch: Kaffee steht im Wasser' },
     { typ: 'bypass', titel: 'Bypass', meta: 'Wasser nachgießen' },
     { typ: 'vorbereiten', titel: 'Vorbereiten', meta: 'Spülen, vorwärmen' },
   ];
@@ -203,6 +215,8 @@
   function hinzufuegen(typ: GussBaustein['typ']) {
     if (!gussplan) return;
     const naechsteZiel = gussplan.lesart === 'kumulativ' ? Math.round(summe + 50) : 50;
+    // Das nächste Ventil ist das Gegenteil des letzten; ohne eines wird erst geschlossen.
+    const ventilZuletzt = gussplan.bausteine.findLast((b) => b.typ === 'ventil')?.stellung;
     const neu: GussBaustein =
       typ === 'vorbereiten'
         ? { typ, filterSpuelen: true, gefaessVorwaermen: false }
@@ -214,13 +228,24 @@
               ? { typ, art: 'schwenken' }
               : typ === 'warten'
                 ? { typ, modus: 'bis-durchgelaufen' }
-                : { typ: 'bypass', menge: 20 };
+                : typ === 'ventil'
+                  ? { typ, stellung: ventilZuletzt === 'zu' ? 'auf' : 'zu' }
+                  : typ === 'ziehen'
+                    ? { typ, dauer: 60 }
+                    : { typ: 'bypass', menge: 20 };
     const k = neueId();
     schluessel = [...schluessel, k];
     void planSpeichern([...gussplan.bausteine, neu]);
+    // Gleich zum Einstellen öffnen — aber erst, wenn die Auswahl wirklich zu
+    // ist: ihr Zurück im Verlauf schlösse das neue Blatt sonst gleich mit.
+    danachOeffnen = k;
     neuBlatt?.schliessen();
-    // Gleich zum Einstellen öffnen — der neue Schritt steht am Ende.
-    offenerSchluessel = k;
+  }
+
+  function auswahlGeschlossen() {
+    if (!danachOeffnen) return;
+    offenerSchluessel = danachOeffnen;
+    danachOeffnen = undefined;
     blattOffen = true;
   }
 </script>
@@ -231,6 +256,7 @@
   <h2>Gussplan</h2>
   <Blattliste>
     <Zeile titel="Gussplan anlegen" meta="Bloom, zwei Güsse, Warten — danach anpassen" akzent chevron={false} onKlick={() => void gussplanAnlegen()} />
+    <Zeile titel="Gussplan für den Switch anlegen" meta="Ventil zu, Guss, Ziehen, Ventil auf — danach anpassen" akzent chevron={false} onKlick={() => void gussplanAnlegen('switch')} />
   </Blattliste>
 {:else}
   <h2>Gussplan</h2>
@@ -300,6 +326,17 @@
               onWahl={(w) => aendern({ ...b, muster: w as never })}
             />
           </div>
+          <!-- Konzept „Temperatur abweichend?“ — typisch am Switch: heiß durchlaufen, kühler ziehen lassen. -->
+          <Blattliste>
+            <Schalter
+              label="Andere Wassertemperatur"
+              an={b.temperaturAbweichend !== undefined}
+              onWahl={(a) => aendern({ ...b, temperaturAbweichend: a ? (profil?.ziel.temperatur ?? 94) : undefined })}
+            />
+          </Blattliste>
+          {#if b.temperaturAbweichend !== undefined}
+            <div class="stepzeile"><span class="steplabel">Temperatur</span><Stepper label="Temperatur" groesse="gross" wert={b.temperaturAbweichend} schritt={1} stellen={0} min={0} max={100} einheit="°C" onAendern={(w) => aendern({ ...b, temperaturAbweichend: w })} /></div>
+          {/if}
         {:else if b.typ === 'agitation'}
           <div class="wahl">
             <span class="steplabel">Art</span>
@@ -329,6 +366,18 @@
           {#if b.modus === 'feste-dauer'}
             <div class="stepzeile"><span class="steplabel">Dauer</span><Stepper label="Dauer" groesse="gross" wert={b.dauer ?? null} startwert={30} schritt={5} min={0} einheit="s" onAendern={(w) => aendern({ ...b, dauer: w })} /></div>
           {/if}
+        {:else if b.typ === 'ventil'}
+          <Segment
+            name="Ventil"
+            optionen={[
+              { wert: 'zu', label: 'Schließen' },
+              { wert: 'auf', label: 'Öffnen' },
+            ]}
+            wert={b.stellung}
+            onWahl={(w) => aendern({ ...b, stellung: w === 'auf' ? 'auf' : 'zu' })}
+          />
+        {:else if b.typ === 'ziehen'}
+          <div class="stepzeile"><span class="steplabel">Dauer</span><Stepper label="Dauer" groesse="gross" wert={b.dauer} schritt={15} stellen={0} min={0} einheit="s" onAendern={(w) => aendern({ ...b, dauer: w })} /></div>
         {:else if b.typ === 'bypass'}
           <div class="stepzeile"><span class="steplabel">Menge</span><Stepper label="Menge" groesse="gross" wert={b.menge} schritt={5} min={0} einheit="g" onAendern={(w) => aendern({ ...b, menge: w })} /></div>
         {:else if b.typ === 'vorbereiten'}
@@ -355,7 +404,7 @@
     {/if}
   </Sheet>
 
-  <Sheet bind:this={neuBlatt} bind:offen={neuOffen} titel="Schritt hinzufügen" fertigText="Abbrechen">
+  <Sheet bind:this={neuBlatt} bind:offen={neuOffen} titel="Schritt hinzufügen" fertigText="Abbrechen" onGeschlossen={auswahlGeschlossen}>
     <Blattliste>
       {#each NEU as n (n.typ)}
         <Zeile titel={n.titel} meta={n.meta} chevron={false} onKlick={() => hinzufuegen(n.typ)} />
