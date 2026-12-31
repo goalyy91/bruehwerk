@@ -26,6 +26,7 @@
   import Segment from '../../muster/Segment.svelte';
   import Schalter from '../../muster/Schalter.svelte';
   import Knopf from '../../muster/Knopf.svelte';
+  import { stufenBeispiel } from '../../domain/mahlskala';
   import { grundskala, skalaBereinigt } from '../../domain/rezept';
   import type { Muehle } from '../../daten/schema';
 
@@ -111,6 +112,7 @@
     bind:wert={() => entwurf.skala.max, (w) => (entwurf.skala = { ...entwurf.skala, max: (w ?? 0) })}
   />
 </div>
+{#if entwurf.skala.typ === 'numerisch'}
 <div class="formularzeile">
   <Feld
     label="Schritt"
@@ -120,6 +122,19 @@
     bind:wert={() => entwurf.skala.schritt, (w) => (entwurf.skala = { ...entwurf.skala, schritt: (w ?? 0) })}
   />
 </div>
+{:else}
+<div class="formularzeile">
+  <Feld
+    label="Stufen je Zahl"
+    typ="zahl"
+    modus="formular"
+    anordnung="links"
+    stellen={0}
+    hinweis={(entwurf.skala.stufen ?? 1) > 1 ? stufenBeispiel(entwurf.skala.stufen ?? 1) : 'Nur ganze Klicks: 15 · 16'}
+    bind:wert={() => entwurf.skala.stufen ?? 1, (w) => (entwurf.skala = { ...entwurf.skala, stufen: Math.min(10, Math.max(1, Math.round(w ?? 1))) })}
+  />
+</div>
+{/if}
 <!-- E4 (Lastenheft 8): Regelwerk und KI lesen die Richtung von hier.
      Fehlt sie, gilt „höher = gröber“ (Sculptor, C5 Pro, K6). -->
 <div class="formularzeile spalte">

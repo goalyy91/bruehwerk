@@ -10,6 +10,7 @@
  */
 import { alle, schreiben as ablageSchreiben, loeschen as ablageLoeschen, type SammlungWert } from '../daten/ablage';
 import { seedFallsLeer } from '../daten/seed';
+import { MUEHLE_C5_PRO } from '../daten/stammdaten';
 import { bestandUmstellen } from '../daten/umstellung';
 import { speicherSichern, type SpeicherZustand } from '../daten/speicher';
 import type { Sammlung } from '../daten/db';
@@ -143,7 +144,11 @@ class Bestand {
       this.kinutzung = kinutzung;
       this.beobachtungen = beobachtungen;
       // Hier statt je Bildschirm: Stepper, Regelwerk und KI lesen dieselbe Skala.
-      this.muehlen = muehlen.map((m) => ({ ...m, skala: skalaBereinigt(m.skala) }));
+      // Die C5 Pro lag vor dem 31.12.2026 ohne Stufen im Gerät.
+      this.muehlen = muehlen.map((m) => ({
+        ...m,
+        skala: skalaBereinigt(m.id === MUEHLE_C5_PRO.id && m.skala.typ === 'klicks' ? { stufen: MUEHLE_C5_PRO.skala.stufen, ...m.skala } : m.skala),
+      }));
       this.bruehgeraete = bruehgeraete;
       this.zubehoer = zubehoer;
       this.setups = setups;

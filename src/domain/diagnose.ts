@@ -11,6 +11,9 @@
  * die Staerke aus den Befunden, die sie selbst betrifft.
  */
 
+import type { SkalaKern } from './rezept';
+import { ausLinear, linearerSchritt, mahlLinear } from './mahlskala';
+
 /**
  * Eigener Typ statt Import aus daten/schema/common — domain/ darf nichts aus
  * daten/ importieren (siehe CLAUDE.md "Architektur: die Schichten", umgekehrt
@@ -401,6 +404,16 @@ export function diagnostiziereEigen(befunde: readonly Befund[], chips: readonly 
     }
   }
   return undefined;
+}
+
+/**
+ * Wie berechneNeuenWert, aber mit der Muehle: ein Schritt ist eine Stellung,
+ * auch wenn die Zahlen Stufen haben (15,2 → 16,0, domain/mahlskala.ts).
+ */
+export function neuerWert(aenderung: Aenderung, aktuell: number, muehle: { readonly skala: SkalaKern; readonly richtung?: 'hoeher-groeber' | 'hoeher-feiner' } | undefined): number {
+  if (aenderung.parameter !== 'mg') return berechneNeuenWert(aenderung, aktuell);
+  const linear = berechneNeuenWert(aenderung, mahlLinear(aktuell, muehle?.skala), linearerSchritt(muehle?.skala), muehle?.richtung !== 'hoeher-feiner');
+  return ausLinear(linear, muehle?.skala);
 }
 
 /**

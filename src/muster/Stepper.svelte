@@ -30,6 +30,8 @@
     groesse = 'normal',
     deaktiviert = false,
     startwert,
+    weiter,
+    runden,
   }: {
     /** Zugänglicher Name („Mahlgrad“). Sichtbar setzt ihn der Aufrufer, z. B. Messzeile. */
     label: string;
@@ -46,6 +48,10 @@
     deaktiviert?: boolean;
     /** Wovon der erste Schritt ausgeht, solange `wert` leer ist (z. B. das Ziel). */
     startwert?: number;
+    /** Ungleichmäßige Skala (Klicks mit Stufen: 15,2 → 16,0): liefert den Nachbarwert statt `schritt`. */
+    weiter?: (wert: number, richtung: 1 | -1) => number;
+    /** Bringt einen getippten Wert auf einen, den es gibt. */
+    runden?: (wert: number) => number;
   } = $props();
 
   const nachkomma = $derived(stellen ?? (String(schritt).split('.')[1]?.length ?? 0));
@@ -75,7 +81,7 @@
     const basis = wert ?? startwert ?? min ?? 0;
     // Aus „leer“ heraus zeigt der erste Tipp den Startwert selbst.
     if (wert === null || wert === undefined) return setzen(basis);
-    return setzen(basis + richtung * schritt);
+    return setzen(weiter ? weiter(basis, richtung) : basis + richtung * schritt);
   }
 
   // ---- Gedrückt halten ----
@@ -133,7 +139,7 @@
     if (!bearbeiten) return;
     if (uebernehmen) {
       const z = liesZahl(entwurf);
-      if (z !== null) setzen(z);
+      if (z !== null) setzen(runden ? runden(z) : z);
     }
     bearbeiten = false;
     await tick();

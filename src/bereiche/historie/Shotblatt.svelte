@@ -13,9 +13,9 @@
   import { hatStern, urteilStufe, zusammenfassung } from '../../domain/tasting';
   import { sternUmschalten, sternGesperrt } from '../shotAktionen';
   import SternKnopf from '../../muster/SternKnopf.svelte';
-  import { fuerMuehle, mahlLabel } from '../../domain/rezept';
+  import { fuerMuehle, mahlLabel, mahlText } from '../../domain/rezept';
   import { bildeMessreihe, messreiheSatz } from '../../domain/messreihe';
-  import { ermittleDiagnose, berechneNeuenWert, type Befund, type RegelParameter } from '../../domain/diagnose';
+  import { ermittleDiagnose, neuerWert, type Befund, type RegelParameter } from '../../domain/diagnose';
   import Blattliste from '../../muster/Blattliste.svelte';
   import Kopfzeile from '../../muster/Kopfzeile.svelte';
   import Parameterkachel from '../../muster/Parameterkachel.svelte';
@@ -117,7 +117,7 @@
     const istWert = shot.ist[aenderung.parameter];
     if (istWert === undefined || (istWert >= reihe.min && istWert <= reihe.max)) return undefined;
     const einheit = aenderung.parameter === 'mg' && muehle?.skala.typ === 'klicks' ? 'Klicks' : EINHEIT_PARAMETER[aenderung.parameter];
-    return `${messreiheSatz(reihe, einheit)} bisher · Vorschlag entfällt`;
+    return `${messreiheSatz(reihe, einheit, aenderung.parameter === 'mg' ? (w) => mahlText(w, muehle?.skala) : undefined)} bisher · Vorschlag entfällt`;
   });
 
   // Ein bereits an diesem Shot haengender Vorschlag bleibt sichtbar und
@@ -188,10 +188,6 @@
     }
   }
 
-  function mgSchrittgroesse(parameter: RegelParameter): number {
-    return parameter === 'mg' && muehle ? muehle.skala.schritt : 1;
-  }
-
   // Anders als "Später" im Alltagspfad (bleibt "offen", K10 — man wird beim
   // naechsten Shot erneut gefragt) ist eine Ablehnung hier eine bewusste,
   // nachtraegliche Entscheidung: sie speichert "abgelehnt" und macht damit
@@ -214,11 +210,10 @@
           alt: ergebnis.aenderung ? (shot.ist[ergebnis.aenderung.parameter] ?? profil.ziel[ergebnis.aenderung.parameter]) : undefined,
           neu:
             ergebnis.aenderung && uebernommen
-              ? berechneNeuenWert(
+              ? neuerWert(
                   ergebnis.aenderung,
                   shot.ist[ergebnis.aenderung.parameter] ?? profil.ziel[ergebnis.aenderung.parameter] ?? 0,
-                  mgSchrittgroesse(ergebnis.aenderung.parameter),
-                  muehle?.richtung !== 'hoeher-feiner',
+                  muehle,
                 )
               : undefined,
           quelle: 'regel',
@@ -271,7 +266,7 @@
     <h2>Parameter</h2>
     <div class="parameter-raster">
       <Parameterkachel symbol="input" label="Input" wert={shot.ist.input} einheit="g" />
-      <Parameterkachel symbol="mahlgrad" label={mahlLabel(muehle?.skala.typ)} wert={shot.ist.mg} />
+      <Parameterkachel symbol="mahlgrad" label={mahlLabel(muehle?.skala.typ)} wert={mahlText(shot.ist.mg, muehle?.skala)} />
       {#if shot.ist.rpm !== undefined}
         <Parameterkachel symbol="drehzahl" label="Drehzahl" wert={shot.ist.rpm} einheit="rpm" />
       {/if}

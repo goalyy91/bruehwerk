@@ -360,6 +360,15 @@ Das RPM-Feld erscheint nur, wenn die gebundene Mühle eine Drehzahl hat
 (`Muehle.rpmEinstellbar`). Eine Handmühle hat keine, und ein leeres Feld wäre
 kein Zustand, sondern eine offene Frage.
 
+### Klicks mit Stufen — `domain/mahlskala.ts` (31.12.2026)
+
+Julians Klickmühle hat drei Stufen je Zahl: 15,0 · 15,1 · 15,2 · **16,0**.
+„15,2“ ist eine Stellung, keine Dezimalzahl. Gespeichert wird, was am
+Einstellring steht; die Stufenzahl steht an der Mühle (`skala.stufen`, fehlt =
+ganze Klicks). **Wer mit Mahlwerten rechnet, geht über `mahlLinear` und
+`ausLinear`**, nie `mg + schritt`: sonst entstehen 15,3 bis 15,9, die es nicht
+gibt, und in der Verlaufskurve eine Lücke vor jeder ganzen Zahl.
+
 ### Übungsmodus: verdecktes Ziehen, keine offene Nummer — `domain/leitner.ts`, `domain/uebung.ts` (Aromapaket Etappe 6)
 
 **Die App gibt den Kandidatenkreis eines Übungsdurchgangs zu keinem Zeitpunkt

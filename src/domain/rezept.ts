@@ -6,6 +6,7 @@
  * rechnet nur: Namen, wirksame Geraete, Startwerte, Begriffe je Muehle,
  * Blend-Summe. Kein idb, kein Svelte (tests/schichten.test.ts).
  */
+import { stufenJeZahl } from './mahlskala';
 import { zahl, mitEinheit } from './zahl';
 import { alsMinutenSekunden } from './zeit';
 
@@ -102,6 +103,8 @@ export interface SkalaKern {
   readonly min: number;
   readonly max: number;
   readonly schritt: number;
+  /** Nur Klickmuehlen: Stufen je Zahl, 3 = 15,0 · 15,1 · 15,2 · 16,0 (domain/mahlskala.ts). Fehlt = ganze Klicks. */
+  readonly stufen?: number;
 }
 
 /** „Klicks“ an der Klickmuehle (K6), „Mahlgrad“ an der stufenlosen Skala (Sculptor). */
@@ -119,30 +122,36 @@ export function grundskala<T extends SkalaTyp>(typ: T): { typ: T; min: number; m
   return { typ, ...GRUNDSKALA[typ] };
 }
 
+/** Julians Klickmuehle: 15,0 · 15,1 · 15,2 · 16,0. */
+export const STUFEN_VORGABE = 3;
+
 /**
- * Eine Klickmuehle kennt nur ganze Klicks (Julian, 31.12.2026: „Die Klickzahl
- * laesst sich nicht durch Plus und Minus veraendern“). Wer eine Muehle neu
- * anlegte und auf „Klicks“ stellte, behielt Schritt 0,1 und Maximum 10 der
- * Dezimalskala: jeder Schritt wurde auf den alten Klick zurueckgerundet.
- * Eine Dezimalskala bleibt, wie sie ist.
+ * Raeumt eine Klickskala auf, die noch Werte der Dezimalskala traegt (Julian,
+ * 31.12.2026: „Die Klickzahl laesst sich nicht durch Plus und Minus
+ * veraendern“). Wer eine Muehle neu anlegte und auf „Klicks“ stellte, behielt
+ * Schritt 0,1 und Maximum 10: jeder Schritt wurde auf den alten Klick
+ * zurueckgerundet. Ein Schritt unter 1 heisst an einer Klickmuehle, dass es
+ * zwischen den Zahlen Stufen gibt. Eine Dezimalskala bleibt, wie sie ist.
  */
 export function skalaBereinigt<T extends SkalaKern>(skala: T): T {
   if (skala.typ !== 'klicks') return skala;
   const schritt = Math.max(1, Math.round(skala.schritt));
   const { min, max } = skala.max <= GRUNDSKALA.numerisch.max ? GRUNDSKALA.klicks : skala;
-  if (schritt === skala.schritt && min === skala.min && max === skala.max) return skala;
-  return { ...skala, min, max, schritt };
+  const stufen = skala.stufen ?? (skala.schritt < 1 ? STUFEN_VORGABE : undefined);
+  if (schritt === skala.schritt && min === skala.min && max === skala.max && stufen === skala.stufen) return skala;
+  return { ...skala, min, max, schritt, ...(stufen !== undefined ? { stufen } : {}) };
 }
 
-/** Nachkommastellen der Skala: Klicks ganzzahlig, sonst so fein wie die Schrittweite (0,05 → 2). */
-export function mahlStellen(skala: Pick<SkalaKern, 'typ' | 'schritt'> | undefined): number {
+/** Nachkommastellen der Skala: ganze Klicks 0, Klicks mit Stufen 1, sonst so fein wie die Schrittweite (0,05 → 2). */
+export function mahlStellen(skala: Pick<SkalaKern, 'typ' | 'schritt' | 'stufen'> | undefined): number {
+  if (stufenJeZahl(skala) > 1) return 1;
   if (!skala || skala.typ === 'klicks') return 0;
   return String(skala.schritt).split('.')[1]?.length ?? 0;
 }
 
-/** „2,55“ bzw. „65 Klicks“ — immer mit den Stellen der Skala. */
-export function mahlText(mg: number, skala: Pick<SkalaKern, 'typ' | 'schritt'> | undefined, mitWort = false): string {
-  const text = zahl(mg, { stellen: mahlStellen(skala), fest: skala?.typ !== 'klicks' });
+/** „2,55“, „65 Klicks“ bzw. „15,0 Klicks“ — immer mit den Stellen der Skala. */
+export function mahlText(mg: number, skala: Pick<SkalaKern, 'typ' | 'schritt' | 'stufen'> | undefined, mitWort = false): string {
+  const text = zahl(mg, { stellen: mahlStellen(skala), fest: skala?.typ !== 'klicks' || stufenJeZahl(skala) > 1 });
   return mitWort && skala?.typ === 'klicks' ? `${text} Klicks` : text;
 }
 

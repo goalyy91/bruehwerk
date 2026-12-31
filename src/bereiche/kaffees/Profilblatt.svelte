@@ -44,6 +44,7 @@
   import ZielwertKacheln from './ZielwertKacheln.svelte';
   import KiHinweise from './KiHinweise.svelte';
   import Auswahl from '../../muster/Auswahl.svelte';
+  import { ausLinear, linearerSchritt, mahlLinear } from '../../domain/mahlskala';
   import { mahlText, startwerteAusZubereitung, wirksameGeraete } from '../../domain/rezept';
   import { istStartwert } from '../rezepte';
   import type { Profil } from '../../daten/schema';
@@ -135,8 +136,10 @@
   const verlaufShots = $derived(
     bestand.shots.filter((s) => s.profilId === profilId).sort((a, b) => a.ts - b.ts),
   );
+  /** Mahlgrad auf der gleichmäßigen Achse: 15,2 → 16,0 ist ein Schritt, keine acht (domain/mahlskala.ts). */
+  const linear = (mg: number) => mahlLinear(mg, muehle?.skala);
   const mgSpanne = $derived.by(() => {
-    const werte = verlaufShots.map((s) => s.ist.mg);
+    const werte = verlaufShots.map((s) => linear(s.ist.mg));
     if (werte.length === 0) return undefined;
     const min = Math.min(...werte);
     const max = Math.max(...werte);
@@ -163,11 +166,11 @@
   // zeigen: die Beschriftung soll ein Wert sein, den man an der Muehle
   // tatsaechlich einstellen kann (K6, "MG 65" nur mit Muehle eindeutig).
   function formatMg(mg: number): string {
-    const schritt = muehle?.skala.schritt ?? 1;
+    const schritt = linearerSchritt(muehle?.skala);
     const gerundet = Math.round(mg / schritt) * schritt;
     // E2: dieselbe Schreibweise wie ueberall (domain/rezept.ts::mahlText) —
     // vorher rundete die Stellenzahl 0,05 auf eine Stelle („2,6“ statt „2,55“).
-    return mahlText(gerundet, muehle?.skala);
+    return mahlText(ausLinear(gerundet, muehle?.skala), muehle?.skala);
   }
 
   // Temperaturwechsel als zweites Ereignis (Rueckmeldung 2026-09-17): ein
@@ -185,7 +188,7 @@
   const verlaufPunkte = $derived(
     verlaufShots.map((s, i) => ({
       x: normiereFolge(i),
-      y: normiereMg(s.ist.mg),
+      y: normiereMg(linear(s.ist.mg)),
       zustand:
         s.urteil === 'daneben'
           ? ('kritisch' as const)
@@ -209,12 +212,13 @@
   const verlaufTotzonen = $derived.by(() => {
     const spanne = mgSpanne;
     if (!spanne || spanne.max === spanne.min) return [];
-    const toleranz = (muehle?.skala.schritt ?? (spanne.max - spanne.min) / 10) * 3;
+    const toleranz = (muehle ? linearerSchritt(muehle.skala) : (spanne.max - spanne.min) / 10) * 3;
     const aktuelleShots =
       letzterTemperaturWechsel !== undefined ? verlaufShots.slice(letzterTemperaturWechsel) : verlaufShots;
     return findeTotzonen(
-      aktuelleShots.map((s) => ({ mg: s.ist.mg, daneben: s.urteil === 'daneben' })),
+      aktuelleShots.map((s) => ({ mg: linear(s.ist.mg), daneben: s.urteil === 'daneben' })),
       toleranz,
+      muehle?.skala.stufen ? formatMg : undefined,
     ).map((z) => ({ vonY: normiereMg(z.von), bisY: normiereMg(z.bis), wort: z.satz }));
   });
   const verlaufEreignisse = $derived([

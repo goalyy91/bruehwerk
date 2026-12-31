@@ -12,6 +12,7 @@
   import Sheet from '../../muster/Sheet.svelte';
   import Stepper from '../../muster/Stepper.svelte';
   import type { ParameterSymbol } from '../../muster/Parametersymbol.svelte';
+  import { aufStufe, naechsteStufe } from '../../domain/mahlskala';
   import { mahlLabel, mahlStellen, mahlText } from '../../domain/rezept';
   import { zeitText } from '../../domain/rezept';
   import type { Bruehgeraet, Muehle, Profil } from '../../daten/schema';
@@ -120,6 +121,8 @@
         einheit={offen.einheit ?? (offen.feld === 'zeit' ? 's' : undefined)}
         min={offen.min}
         max={offen.max}
+        weiter={offen.feld === 'mg' ? (w, r) => naechsteStufe(w, r, muehle?.skala) : undefined}
+        runden={offen.feld === 'mg' ? (w) => aufStufe(w, muehle?.skala) : undefined}
         startwert={offen.feld === 'kt' ? 120 : offen.feld === 'temperatur' ? 94 : undefined}
         groesse="gross"
       />

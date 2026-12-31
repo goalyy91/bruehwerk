@@ -45,7 +45,8 @@ export const MUEHLE_C5_PRO: Muehle = {
   id: 'muehle-c5-pro',
   name: 'Timemore Chestnut C5 Pro',
   kurzname: 'C5 Pro',
-  skala: { typ: 'klicks', min: 0, max: 200, schritt: 1 },
+  // Drei Stufen je Zahl: 15,0 · 15,1 · 15,2 · 16,0 (Julian, 31.12.2026).
+  skala: { typ: 'klicks', min: 0, max: 200, schritt: 1, stufen: 3 },
   rpmEinstellbar: false,
 };
 

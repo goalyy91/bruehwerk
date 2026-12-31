@@ -40,7 +40,7 @@ const ANTEIL_DANEBEN = 0.8;
  * ein paar Muehle-Schritte). Ein Band zaehlt erst ab SCHWELLE Treffern als
  * Totzone — ein einzelner daneben-Shot ist noch kein toter Bereich.
  */
-export function findeTotzonen(punkte: readonly MgPunkt[], toleranz: number): readonly Totzone[] {
+export function findeTotzonen(punkte: readonly MgPunkt[], toleranz: number, format: (wert: number) => string = formatiere): readonly Totzone[] {
   const werte = punkte
     .filter((p) => p.daneben)
     .map((p) => p.mg)
@@ -69,7 +69,7 @@ export function findeTotzonen(punkte: readonly MgPunkt[], toleranz: number): rea
     const bis = c[c.length - 1]!;
     const gesamt = punkte.filter((p) => p.mg >= von - EPSILON && p.mg <= bis + EPSILON).length;
     if (gesamt < SCHWELLE || c.length < ANTEIL_DANEBEN * gesamt - EPSILON) return [];
-    const bereich = von === bis ? formatiere(von) : `${formatiere(von)}–${formatiere(bis)}`;
+    const bereich = von === bis ? format(von) : `${format(von)}–${format(bis)}`;
     return [{ von, bis, anzahl: c.length, gesamt, satz: `${bereich}: ${c.length} von ${gesamt} daneben` }];
   });
 }

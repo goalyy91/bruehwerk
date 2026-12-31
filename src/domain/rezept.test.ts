@@ -53,9 +53,9 @@ describe('Begriffe folgen der Muehle', () => {
     expect(mahlText(65, { typ: 'klicks', schritt: 1 }, true)).toBe('65 Klicks');
   });
 
-  it('Klickskala: nur ganze Klicks, die uebrig gebliebenen Dezimalgrenzen fallen weg', () => {
-    expect(skalaBereinigt({ typ: 'klicks', min: 0, max: 10, schritt: 0.1 })).toEqual({ typ: 'klicks', min: 0, max: 200, schritt: 1 });
-    expect(skalaBereinigt({ typ: 'klicks', min: 10, max: 240, schritt: 0.5 })).toEqual({ typ: 'klicks', min: 10, max: 240, schritt: 1 });
+  it('Klickskala: uebrig gebliebene Dezimalgrenzen fallen weg, ein Schritt unter 1 heisst Stufen', () => {
+    expect(skalaBereinigt({ typ: 'klicks', min: 0, max: 10, schritt: 0.1 })).toEqual({ typ: 'klicks', min: 0, max: 200, schritt: 1, stufen: 3 });
+    expect(skalaBereinigt({ typ: 'klicks', min: 10, max: 240, schritt: 0.5, stufen: 1 })).toEqual({ typ: 'klicks', min: 10, max: 240, schritt: 1, stufen: 1 });
   });
 
   it('gueltige Skalen bleiben unveraendert', () => {

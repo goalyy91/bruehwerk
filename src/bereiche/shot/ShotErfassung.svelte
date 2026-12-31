@@ -23,6 +23,7 @@
   import { quittieren, sternUmschalten } from '../shotAktionen';
   import SternKnopf from '../../muster/SternKnopf.svelte';
   import { hatStern } from '../../domain/tasting';
+  import { aufStufe } from '../../domain/mahlskala';
   import { fuerMuehle, mahlLabel, mahlText } from '../../domain/rezept';
   import { neueId } from '../../daten/id';
   import { istAusErfassung } from '../../domain/erfassung';
@@ -546,6 +547,8 @@
         label={mahlLabel(muehle?.skala.typ)}
         wert={mg}
         marke={marke('mg')}
+        format={(w) => mahlText(w, muehle?.skala)}
+        runden={(w) => aufStufe(w, muehle?.skala)}
         onAendern={(w) => (mg = w)}
       />
       {#if muehle?.rpmEinstellbar}
