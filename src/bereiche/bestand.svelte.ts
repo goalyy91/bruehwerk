@@ -14,7 +14,7 @@ import { bestandUmstellen } from '../daten/umstellung';
 import { speicherSichern, type SpeicherZustand } from '../daten/speicher';
 import type { Sammlung } from '../daten/db';
 import { chargeAusgeschieden, naechsteAktiveCharge, benoetigtProBezug } from '../domain/vorrat';
-import { rezeptName, wirksameGeraete } from '../domain/rezept';
+import { rezeptName, skalaBereinigt, wirksameGeraete } from '../domain/rezept';
 
 class Bestand {
   kaffees = $state<SammlungWert['kaffee'][]>([]);
@@ -142,7 +142,8 @@ class Bestand {
       this.riechprotokoll = riechprotokoll;
       this.kinutzung = kinutzung;
       this.beobachtungen = beobachtungen;
-      this.muehlen = muehlen;
+      // Hier statt je Bildschirm: Stepper, Regelwerk und KI lesen dieselbe Skala.
+      this.muehlen = muehlen.map((m) => ({ ...m, skala: skalaBereinigt(m.skala) }));
       this.bruehgeraete = bruehgeraete;
       this.zubehoer = zubehoer;
       this.setups = setups;

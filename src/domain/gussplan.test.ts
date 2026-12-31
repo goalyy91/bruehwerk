@@ -79,6 +79,7 @@ describe('bausteinZeile — dieselbe Formatierung fuer Editor und Ansicht', () =
       'Filter spülen · Gefäß vorwärmen',
     );
     expect(bausteinZeile({ typ: 'vorbereiten', filterSpuelen: false, gefaessVorwaermen: false }, 'kumulativ')).toBe('—');
+    expect(bausteinZeile({ typ: 'vorbereiten', filterSpuelen: false, gefaessVorwaermen: false, notiz: 'Wasser auf 85' }, 'kumulativ')).toBe('');
   });
 
   it('bloom: Menge und Dauer', () => {

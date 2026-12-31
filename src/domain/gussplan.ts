@@ -73,7 +73,8 @@ export const BAUSTEIN_LABEL: Record<GussplanBaustein['typ'], string> = {
 export function bausteinZeile(b: GussplanBaustein, lesart: Lesart): string {
   switch (b.typ) {
     case 'vorbereiten':
-      return [b.filterSpuelen && 'Filter spülen', b.gefaessVorwaermen && 'Gefäß vorwärmen'].filter(Boolean).join(' · ') || '—';
+      // Nur eine Notiz, nichts angehakt: dann ist die Notiz der Inhalt, kein „—“ darueber.
+      return [b.filterSpuelen && 'Filter spülen', b.gefaessVorwaermen && 'Gefäß vorwärmen'].filter(Boolean).join(' · ') || (b.notiz ? '' : '—');
     case 'bloom':
       return `${zahl(b.menge)} g${b.dauer !== undefined ? ` · ${zahl(b.dauer)} s` : ''}`;
     case 'guss':

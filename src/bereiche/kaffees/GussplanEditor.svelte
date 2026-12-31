@@ -81,6 +81,8 @@
     readonly baustein: GussBaustein;
     readonly titel: string;
     readonly detail: string;
+    /** Freie Zeile des Schritts; bei „warten“ steckt sie schon im Detail. */
+    readonly notiz?: string;
   }
   const eintraege = $derived.by((): Eintrag[] => {
     if (!gussplan) return [];
@@ -88,7 +90,7 @@
     return gussplan.bausteine.map((b, i) => {
       let titel: string = BAUSTEIN_LABEL[b.typ];
       if (b.typ === 'guss') titel = `Guss ${++gussNr}`;
-      return { k: schluessel[i] ?? `stelle-${i}`, index: i, baustein: b, titel, detail: bausteinZeile(b as never, gussplan.lesart) };
+      return { k: schluessel[i] ?? `stelle-${i}`, index: i, baustein: b, titel, detail: bausteinZeile(b as never, gussplan.lesart), notiz: b.typ === 'warten' || b.typ === 'frei' ? undefined : b.notiz };
     });
   });
 
@@ -208,8 +210,8 @@
     { typ: 'warten', titel: 'Warten', meta: 'Durchlaufen lassen' },
     { typ: 'ventil', titel: 'Ventil', meta: 'Switch: schließen oder öffnen' },
     { typ: 'ziehen', titel: 'Ziehen lassen', meta: 'Switch: Kaffee steht im Wasser' },
-    { typ: 'bypass', titel: 'Bypass', meta: 'Wasser nachgießen' },
-    { typ: 'vorbereiten', titel: 'Vorbereiten', meta: 'Spülen, vorwärmen' },
+    { typ: 'bypass', titel: 'Bypass', meta: 'Wasser in den fertigen Kaffee' },
+    { typ: 'vorbereiten', titel: 'Vorbereiten', meta: 'Spülen, vorwärmen, Notiz' },
   ];
 
   function hinzufuegen(typ: GussBaustein['typ']) {
@@ -290,7 +292,8 @@
         <span class="nr zahl" aria-hidden="true">{e.index + 1}</span>
         <span class="text">
           <span class="titel">{e.titel}</span>
-          <span class="detail">{e.detail}</span>
+          {#if e.detail}<span class="detail">{e.detail}</span>{/if}
+          {#if e.notiz}<span class="detail">{e.notiz}</span>{/if}
         </span>
       </span>
     {/snippet}
@@ -388,7 +391,7 @@
         {:else if b.typ === 'frei'}
           <p class="hilfe">Altbestand aus der Notion-Übernahme — nur ansehbar.</p>
         {/if}
-        {#if b.typ !== 'frei' && b.typ !== 'vorbereiten'}
+        {#if b.typ !== 'frei'}
           <Feld
             label={b.typ === 'warten' ? 'Bis' : 'Notiz'}
             modus="sofort"

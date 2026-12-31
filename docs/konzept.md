@@ -597,12 +597,12 @@ Recherchiert entlang dessen, was in der Pour-Over-Praxis tatsächlich als eigene
 
 | Baustein | Felder | Wofür |
 | --- | --- | --- |
-| **Vorbereiten** | Filter spülen ja/nein · Gefäß vorwärmen ja/nein | Einmal am Anfang. Zählt nicht zum Brühwasser. |
+| **Vorbereiten** | Filter spülen ja/nein · Gefäß vorwärmen ja/nein · Notiz | Einmal am Anfang. Zählt nicht zum Brühwasser. |
 | **Bloom** | Menge (absolut oder × Input) · Dauer | Entgasen und gleichmäßig durchfeuchten. In fast jedem Rezept der erste Schritt. |
 | **Guss** | Zielmenge · Dauer *oder* Gießgeschwindigkeit · Muster · Temperatur abweichend? | Der Arbeitsbaustein. Mehrfach hintereinander ergibt Pulse-Pouring, einmal groß ergibt einen kontinuierlichen Guss. |
 | **Agitation** | Art: Schwenken · Rao Spin · Rühren · Klopfen | Eigener Schritt, weil er eigene Wirkung und eigene Risiken hat — nicht als Häkchen am Guss versteckt. |
 | **Warten** | bis Menge durchgelaufen *oder* feste Dauer | Drawdown. Die Stelle, an der der Plan auf die Realität wartet. |
-| **Bypass** | Menge · Temperatur | Wasser nach dem Brühen zugeben. Selten, aber wenn es fehlt, ist das Modell falsch. |
+| **Bypass** | Menge · Temperatur | Wasser nach dem Brühen in den fertigen Kaffee geben. Selten, aber wenn es fehlt, ist das Modell falsch. Nicht gemeint: kaltes Wasser in den Kocher — das ändert nur die Temperatur der nächsten Güsse und zählt nicht extra zum Brühwasser. |
 | **Ventil** | schließen *oder* öffnen | Hario Switch (28.12.2026). Zu heißt Immersion, auf heißt Durchlauf; beides kann sich im selben Rezept abwechseln. |
 | **Ziehen lassen** | Dauer | Hario Switch. Der Kaffee steht bei geschlossenem Ventil im Wasser. Eigener Schritt, weil hier die Dauer der Wert ist, beim Warten der Durchlauf. |
 

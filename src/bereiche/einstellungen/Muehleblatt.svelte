@@ -26,6 +26,7 @@
   import Segment from '../../muster/Segment.svelte';
   import Schalter from '../../muster/Schalter.svelte';
   import Knopf from '../../muster/Knopf.svelte';
+  import { grundskala, skalaBereinigt } from '../../domain/rezept';
   import type { Muehle } from '../../daten/schema';
 
   let {
@@ -39,7 +40,7 @@
   const bestehend = $derived(muehleId ? bestand.muehlen.find((m) => m.id === muehleId) : undefined);
 
   function leererEntwurf(): Muehle {
-    return { id: neueId(), name: '', skala: { typ: 'numerisch', min: 0, max: 10, schritt: 0.1 }, rpmEinstellbar: false };
+    return { id: neueId(), name: '', skala: grundskala('numerisch'), rpmEinstellbar: false };
   }
 
   // bestehend liefert nur die Startbelegung (Bearbeiten-Fall); danach lebt
@@ -51,9 +52,19 @@
   let entwurf = $state<Muehle>(untrack(() => (bestehend ? $state.snapshot(bestehend) : leererEntwurf())));
   let fehler = $state<string | undefined>(undefined);
 
+  /** Andere Skalenart, andere Grenzen: 0–10 in Zehnteln passt zu keiner Klickmühle. */
+  function skalaTypWechseln(typ: 'numerisch' | 'klicks') {
+    if (typ === entwurf.skala.typ) return;
+    entwurf.skala = bestehend?.skala.typ === typ ? $state.snapshot(bestehend.skala) : grundskala(typ);
+  }
+
   async function speichern() {
     fehler = undefined;
-    const zumSchreiben: Muehle = entwurf.rpmEinstellbar ? entwurf : { ...entwurf, rpmBereich: undefined };
+    const zumSchreiben: Muehle = {
+      ...entwurf,
+      skala: skalaBereinigt(entwurf.skala),
+      rpmBereich: entwurf.rpmEinstellbar ? entwurf.rpmBereich : undefined,
+    };
     try {
       await schreiben('muehle', zumSchreiben);
       onZurueck();
@@ -75,7 +86,7 @@
   <Segment
     optionen={[{ wert: 'numerisch', label: 'numerisch' }, { wert: 'klicks', label: 'Klicks' }]}
     wert={entwurf.skala.typ}
-    onWahl={(w) => (entwurf.skala = { ...entwurf.skala, typ: w as 'numerisch' | 'klicks' })}
+    onWahl={(w) => skalaTypWechseln(w as 'numerisch' | 'klicks')}
   />
 </div>
 <!-- Rueckmeldung 2026-09-07 ("Kaesten in Kaesten"): Werteliste bringt ihre

@@ -109,6 +109,31 @@ export function mahlLabel(typ: SkalaTyp | undefined): string {
   return typ === 'klicks' ? 'Klicks' : 'Mahlgrad';
 }
 
+/** Startbelegung einer neuen Muehle — bewusst weit, keine Herstellerangabe. */
+const GRUNDSKALA: Readonly<Record<SkalaTyp, Omit<SkalaKern, 'typ'>>> = {
+  numerisch: { min: 0, max: 10, schritt: 0.1 },
+  klicks: { min: 0, max: 200, schritt: 1 },
+};
+
+export function grundskala<T extends SkalaTyp>(typ: T): { typ: T; min: number; max: number; schritt: number } {
+  return { typ, ...GRUNDSKALA[typ] };
+}
+
+/**
+ * Eine Klickmuehle kennt nur ganze Klicks (Julian, 31.12.2026: „Die Klickzahl
+ * laesst sich nicht durch Plus und Minus veraendern“). Wer eine Muehle neu
+ * anlegte und auf „Klicks“ stellte, behielt Schritt 0,1 und Maximum 10 der
+ * Dezimalskala: jeder Schritt wurde auf den alten Klick zurueckgerundet.
+ * Eine Dezimalskala bleibt, wie sie ist.
+ */
+export function skalaBereinigt<T extends SkalaKern>(skala: T): T {
+  if (skala.typ !== 'klicks') return skala;
+  const schritt = Math.max(1, Math.round(skala.schritt));
+  const { min, max } = skala.max <= GRUNDSKALA.numerisch.max ? GRUNDSKALA.klicks : skala;
+  if (schritt === skala.schritt && min === skala.min && max === skala.max) return skala;
+  return { ...skala, min, max, schritt };
+}
+
 /** Nachkommastellen der Skala: Klicks ganzzahlig, sonst so fein wie die Schrittweite (0,05 → 2). */
 export function mahlStellen(skala: Pick<SkalaKern, 'typ' | 'schritt'> | undefined): number {
   if (!skala || skala.typ === 'klicks') return 0;

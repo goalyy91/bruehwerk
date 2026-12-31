@@ -20,7 +20,8 @@
  *      Kachel wechseln, Stift, „Passt“ mit Stern und Rückgängig ohne
  *      Snackbar, drei Getränke bestellen ohne verdeckte Liste, neue Packung
  *      Stufe 1 und 2 (die KI ist gemockt, nichts geht ins Netz), KI auf
- *      Knopfdruck, Gussplan für den Hario Switch.
+ *      Knopfdruck, Gussplan für den Hario Switch, Notiz bei „Vorbereiten“,
+ *      Klicks mit Plus und Minus an einer selbst angelegten Mühle.
  *
  * Hell und dunkel, Bildschirme und E7-Wege laufen gleichzeitig, jeder in
  * seinem eigenen Browserkontext mit eigenem Bestand. Nur ein Teil:
@@ -1010,6 +1011,49 @@ async function e7(page, thema, { warte, geh, bestand, ueberlauf, bild }) {
   await ueberlauf('gussplan-switch');
   await page.getByText('Ziehen lassen').first().scrollIntoViewIfNeeded();
   await bild('gussplan-switch');
+
+  // ---- Notiz bei „Vorbereiten“ (31.12.2026) ------------------------------------------------
+  await page.getByRole('button', { name: '+ Schritt', exact: true }).click();
+  await warte(600);
+  await page.getByRole('dialog').locator('button.zeile', { hasText: 'Vorbereiten' }).click();
+  await warte(900);
+  const notizText = 'Kocher auf 94 °C, 70 g kaltes Wasser bereitstellen';
+  await page.getByRole('dialog').getByLabel('Notiz').fill(notizText);
+  await ueberlauf('gussplan-vorbereiten');
+  await bild('gussplan-vorbereiten');
+  await page.getByRole('dialog').getByRole('button', { name: 'Fertig' }).click();
+  await warte(700);
+  const notiz = await bestand((b) => b.gusslpaene.at(-1).bausteine.at(-1).notiz);
+  pruefe(notiz === notizText && (await page.getByText(notizText).isVisible()), `[${thema}] Vorbereiten: Notiz gespeichert und im Plan zu sehen`, `${notiz}`);
+  await page.getByText(notizText).scrollIntoViewIfNeeded();
+  await ueberlauf('gussplan-mit-notiz');
+  await page.getByText(notizText).scrollIntoViewIfNeeded();
+  await bild('gussplan-mit-notiz');
+
+  // ---- Klicks mit Plus und Minus (31.12.2026) ----------------------------------------------
+  // Eine selbst angelegte Klickmühle behielt Schritt 0,1 und Maximum 10 der Dezimalskala.
+  await page.evaluate(async (id) => {
+    const { bestand: b, schreiben } = await import('/src/bereiche/bestand.svelte.ts');
+    const profil = JSON.parse(JSON.stringify(b.profile.find((p) => p.id === id)));
+    await schreiben('muehle', { id: 'pruefen-klickmuehle', name: 'Handmühle', skala: { typ: 'klicks', min: 0, max: 10, schritt: 0.1 }, rpmEinstellbar: false });
+    await schreiben('profil', { ...profil, muehleId: 'pruefen-klickmuehle', ziel: { ...profil.ziel, mg: 24 } });
+  }, po.profilId);
+  await page.reload();
+  await warte(1200);
+  await geh({ name: 'profil', kaffeeId: po.kaffeeId, profilId: po.profilId });
+  await page.locator('.parameter-raster button', { hasText: 'Klicks' }).click();
+  await warte(600);
+  const klicks = async () => (await page.getByRole('spinbutton', { name: 'Klicks' }).innerText()).trim();
+  const gesehen = [];
+  for (const richtung of ['erhöhen', 'erhöhen', 'verringern', 'verringern', 'verringern']) {
+    await page.getByRole('button', { name: `Klicks ${richtung}` }).click();
+    gesehen.push(await klicks());
+  }
+  pruefe(gesehen.join(' ') === '25 26 25 24 23', `[${thema}] Klicks lassen sich mit Plus und Minus einzeln stellen`, gesehen.join(' '));
+  await page.getByRole('dialog').getByRole('button', { name: 'Fertig' }).click();
+  await warte(700);
+  const mg = await bestand((b, id) => b.profile.find((p) => p.id === id).ziel.mg, po.profilId);
+  pruefe(mg === 23, `[${thema}] Die Klickzahl ist gespeichert`, `${mg}`);
 }
 
 main().catch((e) => {

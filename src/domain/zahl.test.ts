@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { zahl, mitEinheit, liesZahl, EINHEIT_ABSTAND as A } from './zahl';
+import { zahl, mitEinheit, liesZahl, wirksameGrenzen, EINHEIT_ABSTAND as A } from './zahl';
 
 describe('zahl — deutsch, ohne Ausnahmen (Lastenheft E1, Audit F-30)', () => {
   it('schreibt das Komma', () => {
@@ -69,5 +69,20 @@ describe('liesZahl', () => {
   });
   it('liest zurück, was zahl() schreibt', () => {
     for (const w of [0, 2.55, 17.8, 250, -0.4, 93]) expect(liesZahl(zahl(w))).toBe(w);
+  });
+});
+
+describe('wirksameGrenzen — eine Grenze, die der Wert schon überschreitet, gilt nicht', () => {
+  it('innerhalb und ohne Wert: unverändert', () => {
+    expect(wirksameGrenzen(5, 0, 10)).toEqual({ min: 0, max: 10 });
+    expect(wirksameGrenzen(10, 0, 10)).toEqual({ min: 0, max: 10 });
+    expect(wirksameGrenzen(null, 0, 10)).toEqual({ min: 0, max: 10 });
+  });
+  it('über dem Maximum: nach oben offen, kein Sprung auf das Maximum', () => {
+    expect(wirksameGrenzen(24, 0, 10)).toEqual({ min: 0, max: undefined });
+  });
+  it('unter dem Minimum: frei bis 0, nie ins Negative', () => {
+    expect(wirksameGrenzen(5, 10, 240)).toEqual({ min: 0, max: 240 });
+    expect(wirksameGrenzen(0, 0.1)).toEqual({ min: 0, max: undefined });
   });
 });
