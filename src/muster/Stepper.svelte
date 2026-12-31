@@ -15,7 +15,7 @@
   // Zugänglich als spinbutton: Pfeiltasten auf dem Wert zählen, Enter öffnet
   // die Eingabe. Die Knöpfe tragen „… verringern“ / „… erhöhen“.
   import { tick } from 'svelte';
-  import { zahl, liesZahl } from '../domain/zahl';
+  import { zahl, liesZahl, wirksameGrenzen } from '../domain/zahl';
   import { tippen } from './haptik.svelte';
 
   let {
@@ -30,6 +30,8 @@
     groesse = 'normal',
     deaktiviert = false,
     startwert,
+    weiter,
+    runden,
   }: {
     /** Zugänglicher Name („Mahlgrad“). Sichtbar setzt ihn der Aufrufer, z. B. Messzeile. */
     label: string;
@@ -46,17 +48,22 @@
     deaktiviert?: boolean;
     /** Wovon der erste Schritt ausgeht, solange `wert` leer ist (z. B. das Ziel). */
     startwert?: number;
+    /** Ungleichmäßige Skala (Klicks mit Stufen: 15,2 → 16,0): liefert den Nachbarwert statt `schritt`. */
+    weiter?: (wert: number, richtung: 1 | -1) => number;
+    /** Bringt einen getippten Wert auf einen, den es gibt. */
+    runden?: (wert: number) => number;
   } = $props();
 
   const nachkomma = $derived(stellen ?? (String(schritt).split('.')[1]?.length ?? 0));
   const anzeige = $derived(wert === null || wert === undefined ? '—' : zahl(wert, { stellen: nachkomma, fest: true }));
-  const amMin = $derived(min !== undefined && wert !== null && wert !== undefined && wert <= min);
-  const amMax = $derived(max !== undefined && wert !== null && wert !== undefined && wert >= max);
+  const grenzen = $derived(wirksameGrenzen(wert, min, max));
+  const amMin = $derived(grenzen.min !== undefined && wert !== null && wert !== undefined && wert <= grenzen.min);
+  const amMax = $derived(grenzen.max !== undefined && wert !== null && wert !== undefined && wert >= grenzen.max);
 
   function begrenzt(w: number): number {
     let r = w;
-    if (min !== undefined) r = Math.max(min, r);
-    if (max !== undefined) r = Math.min(max, r);
+    if (grenzen.min !== undefined) r = Math.max(grenzen.min, r);
+    if (grenzen.max !== undefined) r = Math.min(grenzen.max, r);
     // 3,6 + 0,05 ist binär 3,6499999…; auf die Anzeigegenauigkeit runden.
     return Number(r.toFixed(nachkomma));
   }
@@ -74,7 +81,7 @@
     const basis = wert ?? startwert ?? min ?? 0;
     // Aus „leer“ heraus zeigt der erste Tipp den Startwert selbst.
     if (wert === null || wert === undefined) return setzen(basis);
-    return setzen(basis + richtung * schritt);
+    return setzen(weiter ? weiter(basis, richtung) : basis + richtung * schritt);
   }
 
   // ---- Gedrückt halten ----
@@ -132,7 +139,7 @@
     if (!bearbeiten) return;
     if (uebernehmen) {
       const z = liesZahl(entwurf);
-      if (z !== null) setzen(z);
+      if (z !== null) setzen(runden ? runden(z) : z);
     }
     bearbeiten = false;
     await tick();
@@ -208,8 +215,8 @@
         aria-label={label}
         aria-valuenow={wert ?? undefined}
         aria-valuetext={wert === null || wert === undefined ? 'kein Wert' : `${anzeige}${einheit ? ` ${einheit}` : ''}`}
-        aria-valuemin={min}
-        aria-valuemax={max}
+        aria-valuemin={grenzen.min}
+        aria-valuemax={grenzen.max}
         aria-disabled={deaktiviert || undefined}
         onclick={oeffnen}
         onkeydown={wertTaste}

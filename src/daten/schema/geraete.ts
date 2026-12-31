@@ -12,6 +12,8 @@ export const MuehleSkala = z.object({
   min: z.number(),
   max: z.number(),
   schritt: z.number().positive(),
+  /** Nur Klicks: Stufen je Zahl (domain/mahlskala.ts). 3 = 15,0 · 15,1 · 15,2 · 16,0; fehlt = ganze Klicks. */
+  stufen: z.number().int().min(1).max(10).optional(),
 });
 
 /** rpm ist die zweite Mahlachse (siehe CLAUDE.md) — nicht jede Muehle hat sie. */

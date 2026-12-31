@@ -14,6 +14,7 @@
   import { untrack } from 'svelte';
   import { bestand, schreiben } from '../bestand.svelte';
   import { shotMitRezeptwerten } from '../shotAktionen';
+  import { aufStufe, naechsteStufe } from '../../domain/mahlskala';
   import { mahlLabel, mahlStellen } from '../../domain/rezept';
   import Sheet from '../../muster/Sheet.svelte';
   import Stepper from '../../muster/Stepper.svelte';
@@ -118,6 +119,8 @@
             stellen={mahlStellen(muehle?.skala)}
             min={muehle?.skala.min}
             max={muehle?.skala.max}
+            weiter={(w, r) => naechsteStufe(w, r, muehle?.skala)}
+            runden={(w) => aufStufe(w, muehle?.skala)}
             onAendern={(w) => setzen('mg', w)}
           />
         </div>

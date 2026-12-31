@@ -26,6 +26,8 @@
   import Segment from '../../muster/Segment.svelte';
   import Schalter from '../../muster/Schalter.svelte';
   import Knopf from '../../muster/Knopf.svelte';
+  import { stufenBeispiel } from '../../domain/mahlskala';
+  import { grundskala, skalaBereinigt } from '../../domain/rezept';
   import type { Muehle } from '../../daten/schema';
 
   let {
@@ -39,7 +41,7 @@
   const bestehend = $derived(muehleId ? bestand.muehlen.find((m) => m.id === muehleId) : undefined);
 
   function leererEntwurf(): Muehle {
-    return { id: neueId(), name: '', skala: { typ: 'numerisch', min: 0, max: 10, schritt: 0.1 }, rpmEinstellbar: false };
+    return { id: neueId(), name: '', skala: grundskala('numerisch'), rpmEinstellbar: false };
   }
 
   // bestehend liefert nur die Startbelegung (Bearbeiten-Fall); danach lebt
@@ -51,9 +53,19 @@
   let entwurf = $state<Muehle>(untrack(() => (bestehend ? $state.snapshot(bestehend) : leererEntwurf())));
   let fehler = $state<string | undefined>(undefined);
 
+  /** Andere Skalenart, andere Grenzen: 0–10 in Zehnteln passt zu keiner Klickmühle. */
+  function skalaTypWechseln(typ: 'numerisch' | 'klicks') {
+    if (typ === entwurf.skala.typ) return;
+    entwurf.skala = bestehend?.skala.typ === typ ? $state.snapshot(bestehend.skala) : grundskala(typ);
+  }
+
   async function speichern() {
     fehler = undefined;
-    const zumSchreiben: Muehle = entwurf.rpmEinstellbar ? entwurf : { ...entwurf, rpmBereich: undefined };
+    const zumSchreiben: Muehle = {
+      ...entwurf,
+      skala: skalaBereinigt(entwurf.skala),
+      rpmBereich: entwurf.rpmEinstellbar ? entwurf.rpmBereich : undefined,
+    };
     try {
       await schreiben('muehle', zumSchreiben);
       onZurueck();
@@ -75,7 +87,7 @@
   <Segment
     optionen={[{ wert: 'numerisch', label: 'numerisch' }, { wert: 'klicks', label: 'Klicks' }]}
     wert={entwurf.skala.typ}
-    onWahl={(w) => (entwurf.skala = { ...entwurf.skala, typ: w as 'numerisch' | 'klicks' })}
+    onWahl={(w) => skalaTypWechseln(w as 'numerisch' | 'klicks')}
   />
 </div>
 <!-- Rueckmeldung 2026-09-07 ("Kaesten in Kaesten"): Werteliste bringt ihre
@@ -100,6 +112,7 @@
     bind:wert={() => entwurf.skala.max, (w) => (entwurf.skala = { ...entwurf.skala, max: (w ?? 0) })}
   />
 </div>
+{#if entwurf.skala.typ === 'numerisch'}
 <div class="formularzeile">
   <Feld
     label="Schritt"
@@ -109,6 +122,19 @@
     bind:wert={() => entwurf.skala.schritt, (w) => (entwurf.skala = { ...entwurf.skala, schritt: (w ?? 0) })}
   />
 </div>
+{:else}
+<div class="formularzeile">
+  <Feld
+    label="Stufen je Zahl"
+    typ="zahl"
+    modus="formular"
+    anordnung="links"
+    stellen={0}
+    hinweis={(entwurf.skala.stufen ?? 1) > 1 ? stufenBeispiel(entwurf.skala.stufen ?? 1) : 'Nur ganze Klicks: 15 · 16'}
+    bind:wert={() => entwurf.skala.stufen ?? 1, (w) => (entwurf.skala = { ...entwurf.skala, stufen: Math.min(10, Math.max(1, Math.round(w ?? 1))) })}
+  />
+</div>
+{/if}
 <!-- E4 (Lastenheft 8): Regelwerk und KI lesen die Richtung von hier.
      Fehlt sie, gilt „höher = gröber“ (Sculptor, C5 Pro, K6). -->
 <div class="formularzeile spalte">

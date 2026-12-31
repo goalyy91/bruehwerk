@@ -27,6 +27,7 @@
   import AuswahlListe from '../../muster/AuswahlListe.svelte';
   import Knopf from '../../muster/Knopf.svelte';
   import type { Setup } from '../../daten/schema';
+  import { aufStufe } from '../../domain/mahlskala';
   import { mahlLabel, mahlStellen } from '../../domain/rezept';
 
   let {
@@ -116,7 +117,7 @@
     <Feld label="Input" typ="zahl" modus="formular" anordnung="links" einheit="g" stellen={1} platzhalter="aus dem Gerät" bind:wert={() => startwert('input'), (w) => startwertSetzen('input', w)} />
   </div>
   <div class="formularzeile">
-    <Feld label={mahlLabel(muehle?.skala.typ)} typ="zahl" modus="formular" anordnung="links" stellen={mahlStellen(muehle?.skala)} platzhalter="zuletzt an der Mühle" bind:wert={() => startwert('mg'), (w) => startwertSetzen('mg', w)} />
+    <Feld label={mahlLabel(muehle?.skala.typ)} typ="zahl" modus="formular" anordnung="links" stellen={mahlStellen(muehle?.skala)} platzhalter="zuletzt an der Mühle" bind:wert={() => startwert('mg'), (w) => startwertSetzen('mg', w === null ? w : aufStufe(w, muehle?.skala))} />
   </div>
   <div class="formularzeile">
     <Feld label="Output" typ="zahl" modus="formular" anordnung="links" einheit="g" stellen={1} platzhalter="aus dem Gerät" bind:wert={() => startwert('output'), (w) => startwertSetzen('output', w)} />

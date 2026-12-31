@@ -32,6 +32,8 @@
      */
     mmss = false,
     marke,
+    format = (w) => zahl(w, { stellen: 2 }),
+    runden = (w) => w,
     onAendern,
   }: {
     symbol: ParameterSymbol;
@@ -45,25 +47,30 @@
      * beim naechsten Shot nach einem uebernommenen Dial-in-Vorschlag.
      */
     marke?: string;
+    /** Schreibweise der Zahl, z. B. „15,0“ an einer Klickmühle mit Stufen. */
+    format?: (wert: number) => string;
+    /** Bringt einen getippten Wert auf einen, den es gibt. */
+    runden?: (wert: number) => number;
     onAendern?: (wert: number) => void;
   } = $props();
 
   const id = $props.id();
   const leer = $derived(wert === undefined || wert === '');
   const angezeigterWert = $derived(
-    leer ? '' : typeof wert === 'number' ? (mmss ? alsMinutenSekunden(wert) : zahl(wert, { stellen: 2 })) : String(wert),
+    leer ? '' : typeof wert === 'number' ? (mmss ? alsMinutenSekunden(wert) : format(wert)) : String(wert),
   );
 
   function aendern(e: Event) {
     const feld = e.currentTarget as HTMLInputElement;
     const roh = feld.value.trim();
-    const neu = roh === '' ? null : mmss ? ausMinutenSekunden(roh) : liesZahl(roh);
+    const gelesen = roh === '' ? null : mmss ? ausMinutenSekunden(roh) : liesZahl(roh);
+    const neu = gelesen === null ? null : runden(gelesen);
     if (neu === null || (mmss && neu === 0 && roh !== '0')) {
       feld.value = angezeigterWert;
       return;
     }
     onAendern?.(neu);
-    feld.value = mmss ? alsMinutenSekunden(neu) : zahl(neu, { stellen: 2 });
+    feld.value = mmss ? alsMinutenSekunden(neu) : format(neu);
   }
 </script>
 

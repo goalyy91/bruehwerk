@@ -5,6 +5,7 @@ import {
   wirksameGeraete,
   mahlLabel,
   mahlText,
+  skalaBereinigt,
   fuerMuehle,
   zielZeile,
   aehnlichstesRezept,
@@ -50,6 +51,18 @@ describe('Begriffe folgen der Muehle', () => {
     expect(mahlText(2.55, { typ: 'numerisch', schritt: 0.05 })).toBe('2,55');
     expect(mahlText(2.5, { typ: 'numerisch', schritt: 0.05 })).toBe('2,50');
     expect(mahlText(65, { typ: 'klicks', schritt: 1 }, true)).toBe('65 Klicks');
+  });
+
+  it('Klickskala: uebrig gebliebene Dezimalgrenzen fallen weg, ein Schritt unter 1 heisst Stufen', () => {
+    expect(skalaBereinigt({ typ: 'klicks', min: 0, max: 10, schritt: 0.1 })).toEqual({ typ: 'klicks', min: 0, max: 200, schritt: 1, stufen: 3 });
+    expect(skalaBereinigt({ typ: 'klicks', min: 10, max: 240, schritt: 0.5, stufen: 1 })).toEqual({ typ: 'klicks', min: 10, max: 240, schritt: 1, stufen: 1 });
+  });
+
+  it('gueltige Skalen bleiben unveraendert', () => {
+    const k6 = { typ: 'klicks', min: 10, max: 240, schritt: 1 } as const;
+    const sculptor = { typ: 'numerisch', min: 0, max: 10, schritt: 0.05 } as const;
+    expect(skalaBereinigt(k6)).toBe(k6);
+    expect(skalaBereinigt(sculptor)).toBe(sculptor);
   });
 
   it('Diagnosetexte sprechen an der Klickmuehle von Klicks', () => {

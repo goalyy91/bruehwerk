@@ -17,6 +17,8 @@ import { altersTage } from '../vorrat';
 import { passte, sucheAufNeuerPackung } from '../packung';
 import { pruefeSpielraum, type Spielraum } from '../spielraum';
 import { zahl } from '../zahl';
+import { aufStufe, stufenBeispiel, stufenJeZahl } from '../mahlskala';
+import { mahlText } from '../rezept';
 import { MODELL_INFO, istModell } from './modelle';
 import type { Diagnose } from '../diagnose';
 
@@ -28,7 +30,7 @@ export type Richtung = 'hoeher-groeber' | 'hoeher-feiner';
 
 export interface MuehleKern {
   readonly name: string;
-  readonly skala: { readonly typ: 'numerisch' | 'klicks'; readonly min: number; readonly max: number; readonly schritt: number };
+  readonly skala: { readonly typ: 'numerisch' | 'klicks'; readonly min: number; readonly max: number; readonly schritt: number; readonly stufen?: number };
   readonly rpmEinstellbar: boolean;
   readonly rpmBereich?: { readonly min: number; readonly max: number; readonly schritt: number };
   /** Fehlt: hoeher = groeber (alle Muehlen im Bestand). */
@@ -203,6 +205,12 @@ function packungsKontext(e: DialinEingabe): { felder: Record<string, unknown>; n
   };
 }
 
+/** Schrittweite fuer das Modell; bei Stufen das Beispiel, sonst laese es 15.2 als Dezimalzahl. */
+export function schrittweiteText(s: MuehleKern['skala']): number | string {
+  const stufen = stufenJeZahl(s);
+  return stufen > 1 ? `${stufen} Stufen je Zahl, keine Dezimalzahl: ${stufenBeispiel(stufen)}` : s.schritt;
+}
+
 /**
  * Der Kontext an das Modell (Lastenheft 4.1). Keine Personennamen, keine
  * Aromaschul-Daten (Abschnitt 9) — die Eingabe kennt beides gar nicht.
@@ -254,7 +262,7 @@ export function baueDialinKontext(e: DialinEingabe): Record<string, unknown> {
             skala: e.muehle.skala.typ === 'klicks' ? 'Klicks' : 'Mahlgrad-Skala',
             min: e.muehle.skala.min,
             max: e.muehle.skala.max,
-            schrittweite: e.muehle.skala.schritt,
+            schrittweite: schrittweiteText(e.muehle.skala),
             richtung: (e.muehle.richtung ?? 'hoeher-groeber') === 'hoeher-groeber' ? 'höher = gröber' : 'höher = feiner',
             drehzahl: e.muehle.rpmEinstellbar
               ? e.muehle.rpmBereich
@@ -335,6 +343,11 @@ const SCHRITT: Readonly<Record<Exclude<KiParameter, 'mg' | 'rpm'>, number>> = {
   pre: 1,
 };
 
+/** Auf eine Stellung, die es an der Muehle gibt: Stufe (15,2 → 16,0) oder Schrittweite. */
+export function mahlwertRunden(wert: number, s: MuehleKern['skala']): number {
+  return stufenJeZahl(s) > 1 ? aufStufe(wert, s) : runde(wert, s.schritt, s.min);
+}
+
 function runde(wert: number, schritt: number, basis = 0): number {
   const r = basis + Math.round((wert - basis) / schritt) * schritt;
   return Math.round(r * 1000) / 1000;
@@ -363,7 +376,7 @@ export function pruefeDialinAntwort(antwort: DialinAntwort, rahmen: Rahmen): Pru
       case 'mg': {
         const s = rahmen.muehle?.skala;
         if (!s) return { ok: false, grund: 'keine Mühle' };
-        neu = runde(a.neu, s.schritt, s.min);
+        neu = mahlwertRunden(a.neu, s);
         if (neu < s.min - 1e-9 || neu > s.max + 1e-9) return { ok: false, grund: 'Mahlgrad außerhalb der Skala' };
         break;
       }
@@ -454,7 +467,7 @@ export function parameterName(p: KiParameter, skalaTyp?: 'numerisch' | 'klicks')
 export function wertText(p: KiParameter, wert: number, skala?: MuehleKern['skala']): string {
   switch (p) {
     case 'mg':
-      if (skala?.typ === 'klicks') return zahl(wert, { stellen: 0 });
+      if (skala?.typ === 'klicks') return mahlText(wert, skala);
       return zahl(wert, { stellen: nachkomma(skala?.schritt ?? 0.01), fest: true });
     case 'kt':
       return `${zahl(wert, { stellen: 0 })}\u00A0°C`;

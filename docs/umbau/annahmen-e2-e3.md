@@ -149,8 +149,8 @@ Stand 2 holt, liest sie erst nach seinem eigenen Update. Eine Datei von Stand 1
 
 ## Gerätepark (Julian, 18.12.2026)
 
-**A26 · Neue Mühle Timemore Chestnut C5 Pro:** Handmühle, Klicks, Schritt 1,
-ohne Drehzahl, Standard für Pour Over, Moka 1 Tasse, Moka 3 Tassen und Cold
+**A26 · Neue Mühle Timemore Chestnut C5 Pro:** Handmühle, Klicks, drei Stufen
+je Zahl (15,0 · 15,1 · 15,2 · 16,0; Julian, 31.12.2026), ohne Drehzahl, Standard für Pour Over, Moka 1 Tasse, Moka 3 Tassen und Cold
 Brew. **Skala 0–200 ist eine Annahme, keine Herstellerangabe** — bewusst
 großzügig, damit der Stepper nie an einer echten Einstellung stoppt. *Ändern:*
 Einstellungen → Geräte → Chestnut C5 Pro → Min/Max, sobald du deinen Bereich

@@ -26,6 +26,6 @@ export function innerhalbMessreihe(reihe: Messreihe | undefined, wert: number): 
 }
 
 /** "30 bis 42 g" — ein Satz, keine Zahl allein, K67/K75. */
-export function messreiheSatz(reihe: Messreihe, einheit: string): string {
-  return `${reihe.min} bis ${reihe.max} ${einheit}`;
+export function messreiheSatz(reihe: Messreihe, einheit: string, format: (wert: number) => string = String): string {
+  return `${format(reihe.min)} bis ${format(reihe.max)} ${einheit}`;
 }

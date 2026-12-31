@@ -12,6 +12,7 @@
   import { shotKorrigieren, shotLoeschen, sternUmschalten, sternGesperrt } from '../shotAktionen';
   import { hatStern, urteilStufe } from '../../domain/tasting';
   import SternKnopf from '../../muster/SternKnopf.svelte';
+  import { aufStufe, naechsteStufe } from '../../domain/mahlskala';
   import { mahlLabel, mahlStellen, mahlText } from '../../domain/rezept';
   import { mitEinheit } from '../../domain/zahl';
   import Sheet from '../../muster/Sheet.svelte';
@@ -162,6 +163,8 @@
               stellen={mahlStellen(muehle?.skala)}
               min={muehle?.skala.min}
               max={muehle?.skala.max}
+              weiter={(w, r) => naechsteStufe(w, r, muehle?.skala)}
+              runden={(w) => aufStufe(w, muehle?.skala)}
               onAendern={(w) => (entwurf!.mg = w)}
             />
           </div>

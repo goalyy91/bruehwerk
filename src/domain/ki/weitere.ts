@@ -7,7 +7,7 @@
  */
 import type { MusterAntwort, StartwerteAntwort, VerkostungAntwort } from './antworten';
 import type { KaffeeKern, MaschineKern, MuehleKern, PackungKern, RezeptKern, ShotKern, Werte } from './dialin';
-import { vorausgefuellteWerte } from './dialin';
+import { mahlwertRunden, schrittweiteText, vorausgefuellteWerte } from './dialin';
 import { altersTage } from '../vorrat';
 
 const TAG = 86_400_000;
@@ -44,7 +44,7 @@ function muehleText(m: MuehleKern | undefined) {
     skala: m.skala.typ === 'klicks' ? 'Klicks' : 'Mahlgrad-Skala',
     min: m.skala.min,
     max: m.skala.max,
-    schrittweite: m.skala.schritt,
+    schrittweite: schrittweiteText(m.skala),
     richtung: (m.richtung ?? 'hoeher-groeber') === 'hoeher-groeber' ? 'höher = gröber' : 'höher = feiner',
     drehzahl: m.rpmEinstellbar ? 'einstellbar' : 'keine',
   };
@@ -104,7 +104,7 @@ export function pruefeStartwerte(antwort: StartwerteAntwort, rezepte: readonly S
     const rahmen = rezepte.find((x) => x.rezeptId === r.rezeptId);
     if (!rahmen || aus.some((a) => a.rezeptId === r.rezeptId)) continue;
     const s = rahmen.muehle?.skala;
-    const mg = s ? runde(r.mg, s.schritt, s.min) : r.mg;
+    const mg = s ? mahlwertRunden(r.mg, s) : r.mg;
     if (s && (mg < s.min - 1e-9 || mg > s.max + 1e-9)) continue;
     if (!(r.input > 0 && r.input < 200 && r.output >= 0 && r.output < 2000 && r.zeit >= 0)) continue;
     const ziel: Werte = {
@@ -144,6 +144,7 @@ export interface MusterEingabe {
   readonly packung?: PackungKern;
   readonly rezept: RezeptKern;
   readonly zubereitung: string;
+  readonly muehle?: MuehleKern;
   readonly shots: readonly ShotKern[];
 }
 
@@ -157,6 +158,7 @@ export function baueMusterKontext(e: MusterEingabe): Record<string, unknown> {
     kaffee: e.kaffee.name,
     ...(e.packung ? { packung: { roestdatumVorTagen: altersTage(e.packung.roestdatum, e.jetzt), eingefroren: e.packung.eingefroren } } : {}),
     rezept: { zubereitung: e.zubereitung, name: e.rezept.name, ziel: e.rezept.ziel, modus: e.rezept.modus === 'dialin' ? 'im Dial-in' : 'eingestellt' },
+    ...(e.muehle && (e.muehle.skala.stufen ?? 1) > 1 ? { mahlskala: schrittweiteText(e.muehle.skala) } : {}),
     shots: shots.map((s) => {
       const vor = vorausgefuellteWerte(s, e.rezept.ziel);
       return {

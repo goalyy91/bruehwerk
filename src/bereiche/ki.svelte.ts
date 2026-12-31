@@ -46,7 +46,7 @@ import {
   type StartRezept,
   type VerkostungEingabe,
 } from '../domain/ki/weitere';
-import { ermittleDiagnose, berechneNeuenWert, type RegelParameter } from '../domain/diagnose';
+import { ermittleDiagnose, neuerWert, type RegelParameter } from '../domain/diagnose';
 import { bildeMessreihe } from '../domain/messreihe';
 import { alsNaht } from '../domain/vorschlag';
 
@@ -227,11 +227,6 @@ export function dialinFragtAutomatisch(profil: Profil, shot: Shot): boolean {
   return dialinAutomatisch(profil.modus, kiEinstellungenJetzt()) || suchtAufNeuerPackung(shot);
 }
 
-/** Schrittweite fuer das Regelwerk: Mahlgrad aus der Muehle, sonst 1. */
-function schrittFuer(parameter: RegelParameter, muehle: SammlungWert['muehle'] | undefined): number {
-  return parameter === 'mg' && muehle ? muehle.skala.schritt : 1;
-}
-
 /**
  * Das Regelwerk als Rückfall (Lastenheft 8). Rechnet vom Ist des Shots
  * (Audit F-06: vorher vom Ziel — wer schon feiner gemahlen hatte, bekam
@@ -263,7 +258,7 @@ export function regelDialin(shot: Shot): DialinErgebnis {
   if (reihe && ist !== undefined && (ist < reihe.min || ist > reihe.max)) return { art: 'keiner', grund: 'ausserhalb-messreihe' };
 
   const basis = ist ?? profil.ziel[a.parameter] ?? 0;
-  let neu = berechneNeuenWert(a, basis, schrittFuer(a.parameter, muehle), muehle?.richtung !== 'hoeher-feiner');
+  let neu = neuerWert(a, basis, muehle);
   if (a.parameter === 'mg' && muehle) neu = Math.min(muehle.skala.max, Math.max(muehle.skala.min, neu));
   return { art: 'vorschlag', vorschlag: regelVorschlag(ergebnis, profil.ziel[a.parameter], neu) };
 }
@@ -573,6 +568,7 @@ async function musterFuer(p: Profil, kaffee: SammlungWert['kaffee'], modell: Mod
     packung: packungVon(kaffee),
     rezept: rezeptKern(p),
     zubereitung: zubereitungName(p),
+    muehle: muehleKern(bestand.muehleVonProfil(p)),
     shots: bestand.shots.filter((s) => s.profilId === p.id).map(shotKern),
   });
   const antwort = await kiAnfrage('muster', modell, kontext);

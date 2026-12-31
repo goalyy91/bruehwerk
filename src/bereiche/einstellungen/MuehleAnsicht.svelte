@@ -81,7 +81,9 @@
         { label: 'Typ', wert: muehle.skala.typ === 'numerisch' ? 'Numerisch' : 'Klicks' },
         { label: 'Min', wert: muehle.skala.min },
         { label: 'Max', wert: muehle.skala.max },
-        { label: 'Schritt', wert: muehle.skala.schritt },
+        muehle.skala.typ === 'klicks'
+          ? { label: 'Stufen je Zahl', wert: muehle.skala.stufen ?? 1 }
+          : { label: 'Schritt', wert: muehle.skala.schritt },
       ]}
     />
   </section>

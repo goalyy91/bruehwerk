@@ -68,6 +68,20 @@ export function mitEinheit(wert: number, einheit: string, optionen: ZahlOptionen
 }
 
 /**
+ * Grenzen eines Steppers beim aktuellen Wert. Liegt der Wert selbst schon
+ * ausserhalb, ist die Grenze falsch, nicht der Wert (die Skalen der Muehlen
+ * sind nicht gemessen): sonst waere „+“ gesperrt, und „−“ spraenge von 24
+ * auf das Maximum 10. Nach unten bleibt bei 0 Schluss.
+ */
+export function wirksameGrenzen(wert: number | null | undefined, min?: number, max?: number): { min?: number; max?: number } {
+  if (wert === null || wert === undefined) return { min, max };
+  return {
+    min: min !== undefined && wert < min ? Math.min(0, wert) : min,
+    max: max !== undefined && wert > max ? undefined : max,
+  };
+}
+
+/**
  * Liest „2,55“, „2.55“, „ 17,8 “ und „−3“. Leer oder unlesbar → `null`,
  * nie 0: ein leeres Feld ist kein Messwert (K64).
  * Tausenderpunkte werden nicht erkannt — „1.250“ ist hier 1,25. In einem
